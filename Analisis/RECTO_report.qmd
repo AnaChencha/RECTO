@@ -1,0 +1,1641 @@
+---
+title: "RECTO_report"
+date: today
+format: 
+  html:
+    fontsize: medium
+    embed-resources: true
+    html-table-processing: none
+    self-contained-math: true
+    toc: true
+    toc-title: Contents
+execute:
+  echo: false
+  warning: false
+  editor_options:
+    chunk_output_type: console
+---
+
+Elaborado por: Ana Elsa Huerta Hernández
+
+
+```{r}
+#| label: load-packages
+#| include: false
+
+library(readxl)
+library(tidyverse)
+library(ggplot2)
+library(gtsummary)
+library(broom)
+library(car)
+library(rstatix)
+library(ggpubr)
+library(cutpointr)
+library(vegan)
+library(ggtext)
+library(ggrepel)
+library(ggbreak)
+library(pals) 
+library(data.table)
+
+recto_DB <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Recto_analisis.xlsx", sheet = "recto_DB",
+                   col_names = TRUE)
+
+
+microbiota_long_nofilter <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Microbiota_join.xlsx", 
+                                      sheet = "microbiota_long_nofilter", col_names = TRUE)
+
+microbiota_long_filter <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Microbiota_join.xlsx", 
+                                      sheet = "microbiota_long_filter_mas10por", col_names = TRUE)
+
+metadata <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Microbiota_join.xlsx", 
+                                      sheet = "metadata", col_names = TRUE)
+
+
+nmds_genus_b <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Microbiota_join.xlsx", 
+                                      sheet = "nmds_genus_b", col_names = TRUE)
+
+nmds_genus_PT <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Microbiota_join.xlsx", 
+                                      sheet = "nmds_genus_PT", col_names = TRUE)
+
+Response_nofilter <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Microbiota_join.xlsx", 
+                                      sheet = "Response_nofilter", col_names = TRUE)
+
+Response_filter <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Microbiota_join.xlsx", 
+                                      sheet = "Response_filter", col_names = TRUE)
+
+ctDNA_genes <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\ctDNA_analisis.xlsx",
+                         sheet = "ctDNA_genes", col_names = TRUE)
+
+citometria <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\citometria_analisis.xlsx",
+                         sheet = "cytometry_selected", col_names = TRUE)
+
+cytometry_long <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\citometria_analisis.xlsx",
+                         sheet = "cytometry_long", col_names = TRUE)
+
+cytometry_wide <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\citometria_analisis.xlsx",
+                         sheet = "cytometry_wide", col_names = TRUE)
+
+```
+
+# Tabla general
+
+En el grupo de "Good reponders" se encuentran todos aquellos pacientes que fueron TRG 1 y aquellos que siguiendo con la estrategia de W&W, cuenten con un seguimiento de al menos 2 años desde el fin de la neoadyuvancia y sigan en respuesta. En el grupo de "Bad responders" se encuentran el resto de categorías Mandard (TRG 2-5) y aquellos pacientes que aún no teniendo cirugía (por no querer operarse) hayan tenido una respuesta incompleta en las pruebas post-neoadyuvancia. 
+
+También hemos excluido aquellos pacientes que por complicaciones, solo tuvieron 1 o 2 ciclos de tratamiento (hemos excluido tres que en un principio eran esquema RAPIDO, uno "Good response" ---- BT617 y 2 "Bad response"---- BT1013 y BB16390). Para tomar en cuenta que el BT963 hizo esquema rápido y lo terminó, pero tuvo muerte prematura por toxicidad, no tuvo reevaluación -- ¿podríamos incluirlo como Bad response?
+
+```{r}
+#| label: tbl-General-todos
+#| tbl-cap: Características generales de todos los pacientes incluidos
+
+Tabla_general <- recto_DB %>% 
+  drop_na(mandard) %>% 
+  select(mandard, sexo, edad_diagnostico, peso, talla, IMC, IMC_cat, alcohol, tabaco, esquema, QTesquema, MMRp, grado_diferenciacion,
+         TNM_cT, TNM_cN, TNM_cM, localizacion, margen_afectacion, EMVI, afectacion_esfinter, respuesta_RM, respuesta_endoscopia,
+         calidad_mesorrecto, margen_reseccion_ap, invasion_lifovascular, invasion_perineural, adyuvancia, tumor_mucinoso) %>% 
+  tbl_summary(by = mandard, type = list(where(is.numeric) ~ "continuous",
+                                                       all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Tabla_general
+```
+
+# Resonancia
+
+De los pacientes 37 pacientes incluidos en el grupo de "Bad response", 3 son mucinosos (BT701, BT1014, BT1069) y no tienen datos de difusión de la resonancia magnética, dos ambas pruebas (basal y post-tratamiento) salieron artefactadas (BT927 y BT979) y dos tienen artefactada o es de mala calidad la segunda resonancia (BT1243 y BT1225). De los Good responders hay un paciente (BT1141) en el cual ambas resonancias (basal y post-tratamiento) salen artefactadas. 
+
+```{r}
+#| label: tbl-Resonancia-parametros-basal
+#| tbl-cap: Parámetros de la difusión de la Resonancia Magnética
+
+Tabla_resonancia <- recto_DB %>% 
+  drop_na(mandard) %>% 
+  select(mandard, difusion_mean1, difusion_mean2, dif_mean_por, difusion_median1, difusion_median2, dif_median_por,
+         difusion_simetria1, difusion_simetria2, dif_simetria_por, difusion_curtosis1, difusion_curtosis2,
+         dif_curtosis_por) %>% 
+  tbl_summary(by = mandard, type = list(where(is.numeric) ~ "continuous",
+                                                       all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Tabla_resonancia
+```
+
+# Microbiome
+
+## Alpha diversity
+
+```{r}
+#| label: tbl-diversidad-alpha-basal
+#| tbl-cap: Diversidad alfa en la muestra basal entre Good responders y Bad responders
+
+microbiota_gdiversity <- microbiota_long_nofilter %>%
+  select(sample, genus, count, moment, mandard) %>%
+  drop_na(genus) %>%
+  group_by(sample, moment, genus) %>%
+  summarize(count = sum(count), .groups = "drop") %>%
+  group_by(sample)%>%
+  summarize(sobs = specnumber(count),
+            simpson = diversity(count, index = "simpson"),
+            invsimpson = diversity(count, index = "invsimpson"),
+            shannon = diversity(count, index = "shannon"),
+            n = sum(count))%>%
+  inner_join(metadata, by = "sample")
+
+t_alpha_diversity_basal <-
+  microbiota_gdiversity %>% 
+  filter(moment == "basal") %>% 
+  select(mandard, sobs, simpson, invsimpson, shannon) %>% 
+  tbl_summary(by = mandard,
+            type = list(where(is.numeric) ~ "continuous")) %>%
+  add_p() 
+t_alpha_diversity_basal
+```
+
+```{r}
+#| label: tbl-diversidad-alpha-presurgery
+#| tbl-cap: Diversidad alfa en la muestra post-neoadyuvancia entre Good responders y Bad responders
+
+t_alpha_diversity_PT <-
+  microbiota_gdiversity %>% 
+  filter(moment == "pre_surgery") %>% 
+  select(mandard, sobs, simpson, invsimpson, shannon) %>% 
+  tbl_summary(by = mandard,
+              type = list(where(is.numeric) ~ "continuous")) %>%
+  add_p() 
+t_alpha_diversity_PT
+```
+
+## Beta diversity
+
+```{r}
+#| label: fig-nmds-genus-basal
+#| fig-cap: NMDS analysis of genus Bray-Curtis distance at baseline sample. PERMANOVA p = 0.28
+
+centroid_genus_b <- nmds_genus_b %>%
+  group_by(mandard) %>%
+  dplyr::summarize(NMDS1 = mean(NMDS1), NMDS2 = mean(NMDS2))
+
+nmds_genus_b %>%
+  ggplot(aes(x=NMDS1, y=NMDS2, color= mandard))+
+  geom_point(size = 4)+
+  stat_ellipse(show.legend = FALSE)+
+  geom_point(data=centroid_genus_b, size=5, shape =21, color="black",
+             aes(fill=mandard), show.legend = FALSE) +
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  scale_fill_manual(values = c("red", "chartreuse4"))+
+  labs(title= "NMDS: Genus b-diversity in basal sample")+
+  theme_classic()+
+  theme(plot.title = element_text(size = 18, face = "bold"), 
+        legend.text = element_text(size = 12), 
+        legend.title = element_blank(),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 14),
+        axis.title = element_text(size = 15),
+        legend.position = "right")
+```
+
+```{r}
+#| label: fig-nmds-genus-post-treatment
+#| fig-cap: NMDS analysis of genus Bray-Curtis distance in the post-treatment sample. PERMANOVA p = 0.42
+
+centroid_genus_PT <- nmds_genus_PT %>%
+  group_by(mandard) %>%
+  dplyr::summarize(NMDS1 = mean(NMDS1), NMDS2 = mean(NMDS2))
+
+nmds_genus_PT %>%
+  ggplot(aes(x=NMDS1, y=NMDS2, color= mandard))+
+  geom_point(size = 4)+
+  stat_ellipse(show.legend = FALSE)+
+  geom_point(data=centroid_genus_PT, size=5, shape =21, color="black",
+             aes(fill=mandard), show.legend = FALSE) +
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  scale_fill_manual(values = c("red", "chartreuse4"))+
+  labs(title= "NMDS: Genus b-diversity in post-treatment sample")+
+  theme_classic()+
+  theme(plot.title = element_text(size = 18, face = "bold"), 
+        legend.text = element_text(size = 12), 
+        legend.title = element_blank(),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 14),
+        axis.title = element_text(size = 15),
+        legend.position = "right")
+```
+
+## Relative abundance
+
+### Phylum
+
+```{r}
+#| label: fig-phylum-abundanciarelativa-basal
+#| fig-cap: Relative abundance graph of the phylum bacteria in the baseline sample
+#| fig-asp: 1
+
+phylum_graph_basal <- microbiota_long_filter %>%
+  filter(moment == "basal") %>% 
+  drop_na(phylum) %>% 
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count), .groups = "drop") %>%
+  group_by(phylum) %>% 
+  mutate(rel_abund_total = sum(rel_abund)) %>%
+  ggplot(aes(x= mandard, y = rel_abund, fill = reorder(phylum, rel_abund_total)))+
+  geom_bar(stat = "identity", position = "fill")+
+  scale_y_continuous(labels = scales::percent_format(scale = 100))+
+  scale_fill_manual(values = c("#808000", "#ffd8b1", "#e6194B", "#aaffc3", "#4363d8", 
+                               "#f58231", "#911eb4", "#bfef45", "#9A6324", "#3cb44b", 
+                               "#fffac8", "#000075", "#f032e6", "#42d4f4", "#ffe119",
+                               "#469990"))+
+  theme_classic()+
+  labs(title= "Phylum relative abundance: basal")+
+  xlab("") + ylab("Relative abundance (%)")+
+  theme(axis.title = element_text(face = "bold", size = 16),
+        axis.text = element_text(face = "bold", size = 14),
+        plot.title = element_text(size = 20, face = "bold", hjust = 0.5),
+        legend.position = "right", legend.title = element_blank())
+phylum_graph_basal
+```
+
+```{r}
+#| label: fig-phylum-abundanciarelativa-post-treatment
+#| fig-cap: Relative abundance graph of the phylum bacteria in the post-treatment sample
+#| fig-asp: 1
+
+phylum_graph_PT <- microbiota_long_filter %>%
+  filter(moment == "pre_surgery") %>% 
+  drop_na(phylum) %>% 
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count), .groups = "drop") %>%
+  group_by(phylum) %>% 
+  mutate(rel_abund_total = sum(rel_abund)) %>%
+  ggplot(aes(x= mandard, y = rel_abund, fill = reorder(phylum, rel_abund_total)))+
+  geom_bar(stat = "identity", position = "fill")+
+  scale_y_continuous(labels = scales::percent_format(scale = 100))+
+  scale_fill_manual(values = c("#800000", "#808000", "#ffd8b1", "#e6194B", "#aaffc3", "#4363d8", 
+                               "#f58231", "#911eb4", "#bfef45", "#9A6324", "#3cb44b", 
+                               "#fffac8", "#000075", "#f032e6", "#42d4f4", "#ffe119",
+                               "#469990"))+
+  theme_classic()+
+  labs(title= "Phylum relative abundance: post-treatment")+
+  xlab("") + ylab("Relative abundance (%)")+
+  theme(axis.title = element_text(face = "bold", size = 16),
+        axis.text = element_text(face = "bold", size = 14),
+        plot.title = element_text(size = 20, face = "bold", hjust = 0.5),
+        legend.position = "right", legend.title = element_blank())
+phylum_graph_PT
+```
+
+### Family
+
+```{r}
+#| label: fig-family-abundanciarelativa-basal
+#| fig-cap: Relative abundance graph of the family bacteria in the baseline sample
+#| fig-asp: 1
+
+family_graph_basal <- microbiota_long_filter %>%
+  filter(moment == "basal") %>% 
+  drop_na(family) %>% 
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count), .groups = "drop") %>%
+  group_by(family) %>% 
+  mutate(rel_abund_total = sum(rel_abund)) %>% #corte 0.275 
+  mutate(family = case_when(rel_abund_total < 0.275 ~ "other", 
+                            TRUE ~ family), 
+         rel_abund_total = case_when(family == "other" ~ 0, 
+                                     TRUE ~ rel_abund_total)) %>%
+  ggplot(aes(x= mandard, y = rel_abund, fill = reorder(family, rel_abund_total)))+
+  geom_bar(stat = "identity", position = "fill")+
+  scale_y_continuous(labels = scales::percent_format(scale = 100))+
+  scale_fill_manual(values = c("gray", "#800000", "#dcbeff", "#808000", "#ffd8b1", "#e6194B", 
+                               "#aaffc3", "#4363d8", "#f58231", "#911eb4", "#bfef45", 
+                               "#9A6324", "#3cb44b", "#fffac8", "#000075", "#f032e6", 
+                               "#42d4f4", "#ffe119", "#fabed4", "#469990"))+
+  theme_classic()+
+  labs(title= "Family relative abundance: basal")+
+  xlab("") + ylab("Relative abundance (%)")+
+  theme(axis.title = element_text(face = "bold", size = 16),
+        axis.text = element_text(face = "bold", size = 14),
+        plot.title = element_text(size = 20, face = "bold", hjust = 0.5),
+        legend.position = "right", legend.title = element_blank())
+family_graph_basal
+```
+
+```{r}
+#| label: fig-family-abundanciarelativa-post-treatment
+#| fig-cap: Relative abundance graph of the family bacteria in the post-treatment sample
+#| fig-asp: 1
+
+family_graph_PT <- microbiota_long_filter %>%
+  filter(moment == "pre_surgery") %>% 
+  drop_na(family) %>% 
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count), .groups = "drop") %>%
+  group_by(family) %>% 
+  mutate(rel_abund_total = sum(rel_abund)) %>% #corte 0.232 
+  mutate(family = case_when(rel_abund_total < 0.232 ~ "other", 
+                            TRUE ~ family), 
+         rel_abund_total = case_when(family == "other" ~ 0, 
+                                     TRUE ~ rel_abund_total)) %>%
+  ggplot(aes(x= mandard, y = rel_abund, fill = reorder(family, rel_abund_total)))+
+  geom_bar(stat = "identity", position = "fill")+
+  scale_y_continuous(labels = scales::percent_format(scale = 100))+
+  scale_fill_manual(values = c("gray", "#800000", "#dcbeff", "#808000", "#ffd8b1", "#e6194B", 
+                               "#aaffc3", "#4363d8", "#f58231", "#911eb4", "#bfef45", 
+                               "#9A6324", "#3cb44b", "#fffac8", "#000075", "#f032e6", 
+                               "#42d4f4", "#ffe119", "#fabed4", "#469990"))+
+  theme_classic()+
+  labs(title= "Family relative abundance: post-treatment")+
+  xlab("") + ylab("Relative abundance (%)")+
+  theme(axis.title = element_text(face = "bold", size = 16),
+        axis.text = element_text(face = "bold", size = 14),
+        plot.title = element_text(size = 20, face = "bold", hjust = 0.5),
+        legend.position = "right", legend.title = element_blank())
+family_graph_PT
+```
+
+### Genus
+
+```{r}
+#| label: fig-genus-abundanciarelativa-basal
+#| fig-cap: Relative abundance graph of the genus bacteria in the baseline sample
+#| fig-asp: 1
+
+genus_graph_basal <- microbiota_long_filter %>%
+  filter(moment == "basal") %>% 
+  drop_na(genus) %>% 
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count), .groups = "drop") %>%
+  group_by(genus) %>% 
+  mutate(rel_abund_total = sum(rel_abund)) %>% #corte 0.310 
+  mutate(genus = case_when(rel_abund_total < 0.310 ~ "other", 
+                           TRUE ~ genus), 
+         rel_abund_total = case_when(genus == "other" ~ 0, 
+                                     TRUE ~ rel_abund_total)) %>%
+  ggplot(aes(x= mandard, y = rel_abund, fill = reorder(genus, rel_abund_total)))+
+  geom_bar(stat = "identity", position = "fill")+
+  scale_y_continuous(labels = scales::percent_format(scale = 100))+
+  scale_fill_manual(values = c("gray", "#800000", "#dcbeff", "#808000", "#ffd8b1", "#e6194B", 
+                               "#aaffc3", "#4363d8", "#f58231", "#911eb4", "#bfef45", 
+                               "#9A6324", "#3cb44b", "#fffac8", "#000075", "#f032e6", 
+                               "#42d4f4", "#ffe119", "#fabed4", "#469990"))+
+  theme_classic()+
+  labs(title= "Genus relative abundance: basal")+
+  xlab("") + ylab("Relative abundance (%)")+
+  theme(axis.title = element_text(face = "bold", size = 16),
+        axis.text = element_text(face = "bold", size = 14),
+        plot.title = element_text(size = 20, face = "bold", hjust = 0.5),
+        legend.position = "right", legend.title = element_blank())
+genus_graph_basal
+```
+
+```{r}
+#| label: fig-genus-abundanciarelativa-post-treatment
+#| fig-cap: Relative abundance graph of the genus bacteria in the post-treatment sample
+#| fig-asp: 1
+
+genus_graph_PT <- microbiota_long_filter %>%
+  filter(moment == "pre_surgery") %>% 
+  drop_na(genus) %>% 
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count), .groups = "drop") %>%
+  group_by(genus) %>% 
+  mutate(rel_abund_total = sum(rel_abund)) %>% #corte 0.258 
+  mutate(genus = case_when(rel_abund_total < 0.258 ~ "other", 
+                           TRUE ~ genus), 
+         rel_abund_total = case_when(genus == "other" ~ 0, 
+                                     TRUE ~ rel_abund_total)) %>%
+  ggplot(aes(x= mandard, y = rel_abund, fill = reorder(genus, rel_abund_total)))+
+  geom_bar(stat = "identity", position = "fill")+
+  scale_y_continuous(labels = scales::percent_format(scale = 100))+
+  scale_fill_manual(values = c("gray", "#800000", "#dcbeff", "#808000", "#ffd8b1", "#e6194B", 
+                               "#aaffc3", "#4363d8", "#f58231", "#911eb4", "#bfef45", 
+                               "#9A6324", "#3cb44b", "#fffac8", "#000075", "#f032e6", 
+                               "#42d4f4", "#ffe119", "#fabed4", "#469990"))+
+  theme_classic()+
+  labs(title= "Genus relative abundance: post-treatment")+
+  xlab("") + ylab("Relative abundance (%)")+
+  theme(axis.title = element_text(face = "bold", size = 16),
+        axis.text = element_text(face = "bold", size = 14),
+        plot.title = element_text(size = 20, face = "bold", hjust = 0.5),
+        legend.position = "right", legend.title = element_blank())
+genus_graph_PT
+```
+
+## Comparisons
+
+Se realizaron comparaciones entre Good responders y Bad responders tanto en familias de bacterias y generos específicos. Esto se hizo tomando en cuenta el filtro del 10 %. En cada caso se presentan las bacterias más significativamente diferentes en un gráfico de cajas y puntos y un gráfico que representa el Log 2 Fold change, calculado en base a la media y tomando como grupo de "Bad response" como referencia con la siguiente fórmula: log2FC = log2((meanGoodresponse + 1/1000000) / (meanBadresponse +1/1000000)); se podría también calcular en base a la mediana, cambiarían un poco los resultados; se añadió el factor de 1/1000000 siempre, para que en aquellos casos en donde la media era 0, se pudiera calcular el logaritmo. 
+
+El punto de corte de lo significativo lo hemos puesto en p< 0.05 porque estamos en modo exploratorio, idealmente al hacer comparaciones múltiples tendríamos que quedarnos con la p ajustada o restringir la p, por ejemplo a p< 0.01. 
+
+### Basal
+
+#### Family
+
+```{r}
+family_composite_basal <- 
+  microbiota_long_filter %>%
+  filter(moment == "basal") %>%
+  group_by(codigo_BB, mandard, family) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count))
+
+
+sig_family_basal <- family_composite_basal %>%
+  nest(data = -family) %>%
+  mutate(test = map(.x=data, ~wilcox.test(rel_abund~mandard, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.05) %>%
+  select(family, p.value, p.adjust) %>% 
+  arrange(p.value) %>% print(n=50)
+```
+
+```{r}
+fold_change_family <- family_composite_basal %>%
+  inner_join(sig_family_basal, by = "family") %>% 
+  group_by(family, mandard) %>%
+  dplyr::summarize(mean = mean(rel_abund), .groups = "drop") %>%
+  pivot_wider(names_from = mandard, values_from = mean) %>% 
+  mutate(log2FC = log2((`Good response`+1/1000000) / (`Bad response`+1/1000000)))
+```
+
+```{r}
+#| label: fig-family-significant-basal
+#| fig-cap: Most significant family bacteria in basal sample
+#| fig-width: 10
+
+family_composite_basal %>%
+  inner_join(sig_family_basal, by = "family") %>%
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(mandard = factor(mandard)) %>% 
+  ggplot(aes(x=reorder(family, p.value), y=rel_abund, color= mandard, fill= mandard)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Distinctive family by response: basal",
+       caption = "")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Bad response", "Good response"),
+                     values = c("red", "chartreuse4"))+
+  scale_fill_manual(NULL, breaks = c("Bad response", "Good response"),
+                    values = c("red", "chartreuse4"))+
+  labs(x = NULL, y="Log 10 Relative abundance %")+
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+
+```{r}
+#| label: fig-family-significant-basal-LFC
+#| fig-cap: Bar plot representation of Log2 fold change in family in basal sample. A negative value implies a mean decrease in the Good response group, comparing with Bad responders, while a positive value represents a mean increase. 
+
+
+fold_change_family %>% 
+  ggplot(aes(x = log2FC, y = reorder(family, -log2FC)))+
+  geom_bar(stat = "identity") +
+  theme_classic()+
+  geom_vline(xintercept = 0)+
+  theme(axis.text.y = element_text(size= 11, face = "italic"),
+        axis.text.x = element_text(size = 12, face = "bold"),
+        axis.title.y = element_blank(), 
+        axis.ticks.y = element_blank(),
+        axis.title.x = element_text(size = 14, face = "bold"), 
+        axis.line.y = element_blank())
+```
+
+#### Genus
+
+```{r}
+genus_composite_basal <- 
+  microbiota_long_filter %>%
+  filter(moment == "basal") %>%
+  group_by(codigo_BB, mandard, genus) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count)) 
+  
+
+sig_genus_basal <- genus_composite_basal %>%
+  nest(data = -genus) %>%
+  mutate(test = map(.x=data, ~wilcox.test(rel_abund~mandard, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.05) %>%
+  select(genus, p.value, p.adjust) %>% 
+  arrange(p.value) %>%  print(n=50)
+```
+
+```{r}
+fold_change_genus_2 <- genus_composite_basal %>%
+  inner_join(sig_genus_basal, by = "genus") %>% 
+  group_by(genus, mandard) %>%
+  dplyr::summarize(mean = mean(rel_abund), .groups = "drop") %>%
+  pivot_wider(names_from = mandard, values_from = mean) %>% 
+  mutate(log2FC = log2((`Good response`+1/1000000) / (`Bad response`+1/1000000)))
+```
+
+```{r}
+#| label: fig-genus-significant-basal
+#| fig-cap: Most significant genus bacteria in basal sample
+#| fig-width: 10
+
+genus_composite_basal %>%
+  inner_join(sig_genus_basal, by = "genus") %>%
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(mandard = factor(mandard)) %>% 
+  ggplot(aes(x=reorder(genus, p.value), y=rel_abund, color= mandard, fill= mandard)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Distinctive genus by response: basal",
+       caption = "")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Bad response", "Good response"),
+                     values = c("red", "chartreuse4"))+
+  scale_fill_manual(NULL, breaks = c("Bad response", "Good response"),
+                    values = c("red", "chartreuse4"))+
+  labs(x = NULL, y="Relative abundance")+
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+
+```{r}
+#| label: fig-genus-significant-basal-LFC
+#| fig-cap: Bar plot representation of Log2 fold change in genus in basal sample. A negative value implies a mean decrease in the Good response group, comparing with Bad responders, while a positive value represents a mean increase. 
+
+
+fold_change_genus_2 %>% 
+  ggplot(aes(x = log2FC, y = reorder(genus, -log2FC)))+
+  geom_bar(stat = "identity") +
+  theme_classic()+
+  geom_vline(xintercept = 0)+
+  labs(title= "Log 2 FC of most significant bacteria: genus-basal",
+       caption = "")+
+  theme(axis.text.y = element_text(size= 11, face = "italic"),
+        axis.text.x = element_text(size = 12, face = "bold"),
+        axis.title.y = element_blank(), 
+        axis.ticks.y = element_blank(),
+        axis.title.x = element_text(size = 14, face = "bold"), 
+        axis.line.y = element_blank())
+```
+
+### Post-treatment
+
+#### Family
+
+```{r}
+family_composite_PT <- 
+  microbiota_long_filter %>%
+  filter(moment == "pre_surgery") %>%
+  group_by(codigo_BB, mandard, family) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count))
+
+
+
+sig_family_PT <- family_composite_PT %>%
+  nest(data = -family) %>%
+  mutate(test = map(.x=data, ~wilcox.test(rel_abund~mandard, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.05) %>%
+  select(family, p.value, p.adjust) %>% 
+  arrange(p.value) %>% print(n=50)
+```
+
+```{r}
+fold_change_family_PT <- family_composite_PT %>%
+  inner_join(sig_family_PT, by = "family") %>% 
+  group_by(family, mandard) %>%
+  dplyr::summarize(median = median(rel_abund), .groups = "drop") %>%
+  pivot_wider(names_from = mandard, values_from = median) %>% 
+  mutate(log2FC = log2((`Good response`+1/1000000) / (`Bad response`+1/1000000)))
+```
+
+```{r}
+#| label: fig-family-significant-post-treatment
+#| fig-cap: Most significant family bacteria in post-treatment sample
+#| fig-width: 10
+
+family_composite_PT %>%
+  inner_join(sig_family_PT, by = "family") %>%
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(mandard = factor(mandard)) %>% 
+  ggplot(aes(x=reorder(family, p.value), y=rel_abund, color= mandard, fill= mandard)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Distinctive family by response: post-treatment",
+       caption = "")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Bad response", "Good response"),
+                     values = c("red", "chartreuse4"))+
+  scale_fill_manual(NULL, breaks = c("Bad response", "Good response"),
+                    values = c("red", "chartreuse4"))+
+  labs(x = NULL, y="Log 10 Relative abundance %")+
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+
+```{r}
+#| label: fig-family-significant-post-treatment-LFC
+#| fig-cap: Bar plot representation of Log2 fold change in family in post-treatment sample. A negative value implies a mean decrease in the Good response group, comparing with Bad responders, while a positive value represents a mean increase. 
+
+fold_change_family_PT %>% 
+  ggplot(aes(x = log2FC, y = reorder(family, -log2FC)))+
+  geom_bar(stat = "identity") +
+  theme_classic()+
+  geom_vline(xintercept = 0)+
+  labs(title= "Log 2 FC of most significant bacteria: family post-treatment",
+       caption = "")+
+  theme(axis.text.y = element_text(size= 11, face = "italic"),
+        axis.text.x = element_text(size = 12, face = "bold"),
+        axis.title.y = element_blank(), 
+        axis.ticks.y = element_blank(),
+        axis.title.x = element_text(size = 14, face = "bold"), 
+        axis.line.y = element_blank())
+```
+
+#### Genus
+
+```{r}
+genus_composite_PT <- 
+  microbiota_long_filter %>%
+  filter(moment == "pre_surgery") %>%
+  group_by(codigo_BB, mandard, genus) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count)) 
+  
+
+sig_genus_PT <- genus_composite_PT %>%
+  nest(data = -genus) %>%
+  mutate(test = map(.x=data, ~wilcox.test(rel_abund~mandard, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.05) %>%
+  select(genus, p.value, p.adjust) %>% 
+  arrange(p.value) %>%  print(n=50)
+```
+
+```{r}
+fold_change_genus_PT <- genus_composite_PT %>%
+  inner_join(sig_genus_PT, by = "genus") %>% 
+  group_by(genus, mandard) %>%
+  dplyr::summarize(mean = mean(rel_abund), .groups = "drop") %>%
+  pivot_wider(names_from = mandard, values_from = mean) %>% 
+  mutate(log2FC = log2((`Good response`+1/1000000) / (`Bad response`+1/1000000)))
+
+```
+
+```{r}
+#| label: fig-genus-significant-post-treatment
+#| fig-cap: Most significant genus bacteria in post-treatment sample
+#| fig-width: 10
+
+genus_composite_PT %>%
+  inner_join(sig_genus_PT, by = "genus") %>%
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(mandard = factor(mandard)) %>% 
+  ggplot(aes(x=reorder(genus, p.value), y=rel_abund, color= mandard, fill= mandard)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Distinctive genus by response: post-treatment",
+       caption = "")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Bad response", "Good response"),
+                     values = c("red", "chartreuse4"))+
+  scale_fill_manual(NULL, breaks = c("Bad response", "Good response"),
+                    values = c("red", "chartreuse4"))+
+  labs(x = NULL, y="Relative abundance")+
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+
+```{r}
+#| label: fig-genus-significant-post-treatment-LFC
+#| fig-cap: Bar plot representation of Log2 fold change in genus in post-treatment sample. A negative value implies a mean decrease in the Good response group, comparing with Bad responders, while a positive value represents a mean increase.
+
+
+fold_change_genus_PT %>% 
+  ggplot(aes(x = log2FC, y = reorder(genus, -log2FC)))+
+  geom_bar(stat = "identity") +
+  theme_classic()+
+  geom_vline(xintercept = 0)+
+  labs(title= "Log 2 FC of most significant bacteria: genus post-treatment",
+       caption = "")+
+  theme(axis.text.y = element_text(size= 11, face = "italic"),
+        axis.text.x = element_text(size = 12, face = "bold"),
+        axis.title.y = element_blank(), 
+        axis.ticks.y = element_blank(),
+        axis.title.x = element_text(size = 14, face = "bold"), 
+        axis.line.y = element_blank())
+```
+
+### Basal vs post-treatment
+
+En este análisis comparamos las abundacias relativas en la muestra basal vs post-tratamiento, separando por un lado el grupo de "Good response" y por otro el grupo de "Bad response". Lo hemos hecho sobre el dataframe con todas las bacterias sin filtrar y filtradas, varía un poco. 
+
+Tanto a nivel familia como a nivel género en el grupo de "Good response" no se detectó ningún cambio significativo (p<0.05),usando tanto el dataframe con bacterias filtradas o no filtradas. Sin embargo, en el grupo de "Bad response" si, que son los datos que se presentan a continuación. 
+
+#### Familia
+
+SIN FILTRO DEL 10% 
+
+```{r}
+family_composite_BvsPT_BR <- 
+  Response_nofilter  %>%
+  filter(mandard == "Bad response") %>%
+  group_by(codigo_BB, moment, family) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB, moment) %>%
+  mutate(rel_abund = count/sum(count)) %>% 
+  select(-count) %>% 
+  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
+  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
+
+
+sig_family_BvsPT_BR <- family_composite_BvsPT_BR %>%
+  nest(data = -family) %>%
+  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.05) %>%
+  select(family, p.value, p.adjust) %>% 
+  arrange(p.value) %>%  print(n=50)
+```
+
+```{r}
+fold_change_family_BvsPT_BR <- family_composite_BvsPT_BR %>%
+  inner_join(sig_family_BvsPT_BR, by = "family") %>% 
+  group_by(family) %>%
+  dplyr::summarize(mean_basal = mean(basal), 
+                   mean_pre_surgery = mean(pre_surgery), .groups = "drop") %>%
+  mutate(log2FC = log2((mean_pre_surgery + 1/1000000) / (mean_basal + 1/1000000)))
+```
+
+```{r}
+#| label: fig-family-significant-bad-response-NOFILTER
+#| fig-cap: Most significant family bacteria in Basal vs post-treatment in the Bad response group without any filter. 
+#| fig-width: 10
+
+family_composite_BvsPT_BR %>% 
+  pivot_longer(cols = -c(codigo_BB, family), names_to = "moment", values_to = "rel_abund") %>%
+  inner_join(sig_family_BvsPT_BR, by = "family") %>% 
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-treatment"))) %>% 
+  ggplot(aes(x=reorder(family, p.value), y=rel_abund, color= moment, fill= moment)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Basal vs post-treatment: Bad responders",
+       caption = "Family level, no filter")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                     values = c("burlywood4", "burlywood2"))+
+  scale_fill_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                    values = c("burlywood4", "burlywood2"))+
+  labs(x = NULL, y="Relative abundance")+
+  #stat_compare_means(method = "wilcox.test", paired = TRUE, size = 5, 
+                     #label = "p.signif", label.y = c(0, 0.7, 1, 1), na.rm = TRUE) +
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+```{r}
+#| label: fig-family-significant-LFC-BvsPT-BR
+#| fig-cap: Bar plot representation of Log2 fold change in the most significant changes at family level, without any filter. A negative value implies a mean decrease in the post-treatment sample, comparing with basal, while a positive value represents a mean increase.
+
+
+fold_change_family_BvsPT_BR %>% 
+  ggplot(aes(x = log2FC, y = reorder(family, -log2FC)))+
+  geom_bar(stat = "identity") +
+  theme_classic()+
+  geom_vline(xintercept = 0)+
+  labs(title= "Log 2FC of basal vs post-treatment: Bad responders",
+       caption = "Family level")+
+  theme(axis.text.y = element_text(size= 11, face = "italic"),
+        axis.text.x = element_text(size = 12, face = "bold"),
+        axis.title.y = element_blank(), 
+        axis.ticks.y = element_blank(),
+        axis.title.x = element_text(size = 14, face = "bold"), 
+        axis.line.y = element_blank())
+```
+
+Con el objetivo de ver cómo se comportan estas mismas familias de bacterias en el grupo de buena respuesta, hemos graficado, este mismo grupo de familias que SOLO SALIÓ SIGNIFICATIVO EN EL GRUPO DE BAD RESPONSE. OJO: TOMAR EN CUENTA QUE ES NO SIGNIFICATIVO, SIMPLEMENTE ES PARA VER CÓMO SE COMPORTAN Y SI ES DIFERENTE EL SENTIDO EN QUE CAMBIAN. 
+
+```{r}
+family_composite_BvsPT_GR <- 
+  Response_nofilter  %>%
+  filter(mandard == "Good response") %>%
+  group_by(codigo_BB, moment, family) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB, moment) %>%
+  mutate(rel_abund = count/sum(count)) %>% 
+  select(-count) %>% 
+  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
+  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
+```
+
+```{r}
+#| label: fig-family-significant-bad-response-NOFILTER-GR
+#| fig-cap: Most significant family bacteria in Basal vs post-treatment in the Bad response group without any filter but in good response. 
+#| fig-width: 10
+
+family_composite_BvsPT_GR %>% 
+  pivot_longer(cols = -c(codigo_BB, family), names_to = "moment", values_to = "rel_abund") %>%
+  inner_join(sig_family_BvsPT_BR, by = "family") %>% 
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-treatment"))) %>% 
+  ggplot(aes(x=reorder(family, p.value), y=rel_abund, color= moment, fill= moment)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Basal vs post-treatment: Good responders",
+       caption = "Family level, no filter, significant in bad responders but not in good responders")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                     values = c("burlywood4", "burlywood2"))+
+  scale_fill_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                    values = c("burlywood4", "burlywood2"))+
+  labs(x = NULL, y="Relative abundance")+
+  #stat_compare_means(method = "wilcox.test", paired = TRUE, size = 5, 
+                     #label = "p.signif", label.y = c(0, 0.7, 1, 1), na.rm = TRUE) +
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+
+CON FILTRO DE ESTAR PRESENTE EN AL MENOS 10 % DE TODAS LAS MUESTRAS BASALES Y POST-TRATAMIENTO
+
+```{r}
+family_composite_BvsPT_BR_filter <- 
+  Response_filter  %>%
+  filter(mandard == "Bad response") %>%
+  group_by(codigo_BB, moment, family) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB, moment) %>%
+  mutate(rel_abund = count/sum(count)) %>% 
+  select(-count) %>% 
+  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
+  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
+
+
+sig_family_BvsPT_BR_filter <- family_composite_BvsPT_BR_filter %>%
+  nest(data = -family) %>%
+  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.05) %>%
+  select(family, p.value, p.adjust) %>% 
+  arrange(p.value) %>%  print(n=50)
+```
+
+```{r}
+fold_change_family_BvsPT_BR_filter <- family_composite_BvsPT_BR_filter %>%
+  inner_join(sig_family_BvsPT_BR_filter, by = "family") %>% 
+  group_by(family) %>%
+  dplyr::summarize(mean_basal = mean(basal), 
+                   mean_pre_surgery = mean(pre_surgery), .groups = "drop") %>%
+  mutate(log2FC = log2((mean_pre_surgery + 1/1000000) / (mean_basal + 1/1000000)))
+```
+
+```{r}
+#| label: fig-family-significant-bad-response-FILTER
+#| fig-cap: Most significant family bacteria in Basal vs post-treatment, in the Bad response group with the filter of being in at least 10% of samples.
+#| fig-width: 10
+
+family_composite_BvsPT_BR_filter %>% 
+  pivot_longer(cols = -c(codigo_BB, family), names_to = "moment", values_to = "rel_abund") %>%
+  inner_join(sig_family_BvsPT_BR_filter, by = "family") %>% 
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-treatment"))) %>% 
+  ggplot(aes(x=reorder(family, p.value), y=rel_abund, color= moment, fill= moment)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Basal vs post-treatment: Bad responders",
+       caption = "Family level, filter")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                     values = c("burlywood4", "burlywood2"))+
+  scale_fill_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                    values = c("burlywood4", "burlywood2"))+
+  labs(x = NULL, y="Relative abundance")+
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 14, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+```{r}
+#| label: fig-family-significant-LFC-BvsPT-BR-filter
+#| fig-cap: Bar plot representation of Log2 fold change in the most significant changes at family level, with the filter of being in at least 10% of samples. A negative value implies a mean decrease in the post-treatment sample, comparing with basal, while a positive value represents a mean increase.
+
+fold_change_family_BvsPT_BR_filter %>% 
+  ggplot(aes(x = log2FC, y = reorder(family, -log2FC)))+
+  geom_bar(stat = "identity") +
+  theme_classic()+
+  geom_vline(xintercept = 0)+
+  labs(title= "Log 2FC of basal vs post-treatment: Bad responders",
+       caption = "Family level")+
+  theme(axis.text.y = element_text(size= 11, face = "italic"),
+        axis.text.x = element_text(size = 12, face = "bold"),
+        axis.title.y = element_blank(), 
+        axis.ticks.y = element_blank(),
+        axis.title.x = element_text(size = 14, face = "bold"), 
+        axis.line.y = element_blank())
+```
+
+Con el objetivo de ver cómo se comportan estas mismas familias de bacterias en el grupo de buena respuesta, hemos graficado, este mismo grupo de familias que SOLO SALIÓ SIGNIFICATIVO EN EL GRUPO DE BAD RESPONSE. OJO: TOMAR EN CUENTA QUE ES NO SIGNIFICATIVO, SIMPLEMENTE ES PARA VER CÓMO SE COMPORTAN Y SI ES DIFERENTE EL SENTIDO EN QUE CAMBIAN. 
+
+```{r}
+family_composite_BvsPT_GR_filter <- 
+  Response_filter  %>%
+  filter(mandard == "Good response") %>%
+  group_by(codigo_BB, moment, family) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB, moment) %>%
+  mutate(rel_abund = count/sum(count)) %>% 
+  select(-count) %>% 
+  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
+  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
+```
+
+```{r}
+#| label: fig-family-significant-bad-response-FILTER-GR
+#| fig-cap: Most significant family bacteria in Basal vs post-treatment, in the Bad response group with the filter of being in at least 10% of samples but in the group of good response.
+#| fig-width: 10
+
+family_composite_BvsPT_GR_filter %>% 
+  pivot_longer(cols = -c(codigo_BB, family), names_to = "moment", values_to = "rel_abund") %>%
+  inner_join(sig_family_BvsPT_BR_filter, by = "family") %>% 
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-treatment"))) %>% 
+  ggplot(aes(x=reorder(family, p.value), y=rel_abund, color= moment, fill= moment)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Basal vs post-treatment: Good responders",
+       caption = "Family level, filter, significant in bad response but not in good response")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                     values = c("burlywood4", "burlywood2"))+
+  scale_fill_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                    values = c("burlywood4", "burlywood2"))+
+  labs(x = NULL, y="Relative abundance")+
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 14, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+
+#### Genus
+
+A nivel de genero el punto de corte de lo que se representa también es p<0.05, tanto en el dataframe sin filtro y con filtro del 10%. Como se menciona anteriormente, los datos que se presentan son los cambios en el post-tratamiento respecto al basal en el grupo de "Bad response", en el grupo de "Good response", no detectamos cambios significativos. 
+
+SIN FILTRO DEL 10% 
+
+```{r}
+genus_composite_BvsPT_BR <- 
+  Response_nofilter  %>%
+  filter(mandard == "Bad response") %>%
+  group_by(codigo_BB, moment, genus) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB, moment) %>%
+  mutate(rel_abund = count/sum(count)) %>% 
+  select(-count) %>% 
+  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
+  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
+
+
+sig_genus_BvsPT_BR <- genus_composite_BvsPT_BR %>%
+  nest(data = -genus) %>%
+  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.05) %>%
+  select(genus, p.value, p.adjust) %>% 
+  arrange(p.value) %>% print(n=50)
+```
+
+```{r}
+fold_change_genus_BvsPT_BR <- genus_composite_BvsPT_BR %>%
+  inner_join(sig_genus_BvsPT_BR , by = "genus") %>% 
+  group_by(genus) %>%
+  dplyr::summarize(mean_basal = mean(basal), 
+                   mean_pre_surgery = mean(pre_surgery), .groups = "drop") %>%
+  mutate(log2FC = log2((mean_pre_surgery + 1/1000000) / (mean_basal + 1/1000000)))
+```
+
+```{r}
+#| label: fig-genus-significant-bad-response
+#| fig-cap: Most significant genus bacteria in Basal vs post-treatment, in the Bad response group without any filter
+#| fig-width: 10
+
+genus_composite_BvsPT_BR %>% 
+  pivot_longer(cols = -c(codigo_BB, genus), names_to = "moment", values_to = "rel_abund") %>%
+  inner_join(sig_genus_BvsPT_BR, by = "genus") %>% 
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-treatment"))) %>% 
+  ggplot(aes(x=reorder(genus, p.value), y=rel_abund, color= moment, fill= moment)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Basal vs post-treatment: Bad responders",
+       caption = "Genus level, no filter")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                     values = c("burlywood4", "burlywood2"))+
+  scale_fill_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                    values = c("burlywood4", "burlywood2"))+
+  labs(x = NULL, y="Relative abundance")+
+  #stat_compare_means(method = "wilcox.test", paired = TRUE, size = 5, 
+  #label = "p.signif", label.y = c(0, 0.7, 1, 1), na.rm = TRUE) +
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+```{r}
+#| label: fig-genus-significant-LFC-BvsPT-BR
+#| fig-cap: Bar plot representation of Log2 fold change in the most significant changes at family level, without any filter. A negative value implies a mean decrease in the post-treatment sample, comparing with basal, while a positive value represents a mean increase.
+
+
+fold_change_genus_BvsPT_BR %>% 
+  ggplot(aes(x = log2FC, y = reorder(genus, -log2FC)))+
+  geom_bar(stat = "identity") +
+  theme_classic()+
+  geom_vline(xintercept = 0)+
+  labs(title= "Log 2FC of basal vs post-treatment: Bad responders",
+       caption = "Genus level")+
+  theme(axis.text.y = element_text(size= 11, face = "italic"),
+        axis.text.x = element_text(size = 12, face = "bold"),
+        axis.title.y = element_blank(), 
+        axis.ticks.y = element_blank(),
+        axis.title.x = element_text(size = 14, face = "bold"), 
+        axis.line.y = element_blank())
+```
+
+Con el objetivo de ver cómo se comportan estos mismos géneros de bacterias en el grupo de buena respuesta, hemos graficado, este mismo grupo de géneros que SOLO SALIERON SIGNIFICATIVOs EN EL GRUPO DE BAD RESPONSE. OJO: TOMAR EN CUENTA QUE ES NO SIGNIFICATIVO, SIMPLEMENTE ES PARA VER CÓMO SE COMPORTAN Y SI ES DIFERENTE EL SENTIDO EN QUE CAMBIAN. 
+
+```{r}
+genus_composite_BvsPT_GR <- 
+  Response_nofilter  %>%
+  filter(mandard == "Good response") %>%
+  group_by(codigo_BB, moment, genus) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB, moment) %>%
+  mutate(rel_abund = count/sum(count)) %>% 
+  select(-count) %>% 
+  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
+  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
+```
+
+```{r}
+#| label: fig-genus-significant-bad-response-GR
+#| fig-cap: Most significant genus bacteria in Basal vs post-treatment, in the Bad response group without any filter, but in the group of Good response. 
+#| fig-width: 10
+
+genus_composite_BvsPT_GR %>% 
+  pivot_longer(cols = -c(codigo_BB, genus), names_to = "moment", values_to = "rel_abund") %>%
+  inner_join(sig_genus_BvsPT_BR, by = "genus") %>% 
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-treatment"))) %>% 
+  ggplot(aes(x=reorder(genus, p.value), y=rel_abund, color= moment, fill= moment)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Basal vs post-treatment: Good responders",
+       caption = "Genus level, no filter, significant in the bad responders but not in good responders")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                     values = c("burlywood4", "burlywood2"))+
+  scale_fill_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                    values = c("burlywood4", "burlywood2"))+
+  labs(x = NULL, y="Relative abundance")+
+  #stat_compare_means(method = "wilcox.test", paired = TRUE, size = 5, 
+  #label = "p.signif", label.y = c(0, 0.7, 1, 1), na.rm = TRUE) +
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+CON FILTRO DE ESTAR PRESENTE EN AL MENOS 10 % DE TODAS LAS MUESTRAS BASALES Y POST-TRATAMIENTO
+
+```{r}
+genus_composite_BvsPT_BR_filter <- 
+  Response_filter  %>%
+  filter(mandard == "Bad response") %>%
+  group_by(codigo_BB, moment, genus) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB, moment) %>%
+  mutate(rel_abund = count/sum(count)) %>% 
+  select(-count) %>% 
+  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
+  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
+
+
+sig_genus_BvsPT_BR_filter <- genus_composite_BvsPT_BR_filter %>%
+  nest(data = -genus) %>%
+  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.05) %>%
+  select(genus, p.value, p.adjust) %>% 
+  arrange(p.value) %>%  print(n=50)
+```
+
+```{r}
+fold_change_genus_BvsPT_BR_filter <- genus_composite_BvsPT_BR_filter %>%
+  inner_join(sig_genus_BvsPT_BR_filter, by = "genus") %>% 
+  group_by(genus) %>%
+  dplyr::summarize(mean_basal = mean(basal), 
+                   mean_pre_surgery = mean(pre_surgery), .groups = "drop") %>%
+  mutate(log2FC = log2((mean_pre_surgery + 1/1000000) / (mean_basal + 1/1000000)))
+```
+
+```{r}
+#| label: fig-genus-significant-bad-response-FILTER
+#| fig-cap: Most significant genus bacteria in Basal vs post-treatment, in the Bad response group, with the filter of being present in at least 10% of samples (including basal and pre-surgery).
+#| fig-width: 10
+
+genus_composite_BvsPT_BR_filter %>% 
+  pivot_longer(cols = -c(codigo_BB, genus), names_to = "moment", values_to = "rel_abund") %>%
+  inner_join(sig_genus_BvsPT_BR_filter, by = "genus") %>% 
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-treatment"))) %>% 
+  ggplot(aes(x=reorder(genus, p.value), y=rel_abund, color= moment, fill= moment)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Basal vs post-treatment: Bad responders",
+       caption = "Genus level, with filter of 10%")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                     values = c("burlywood4", "burlywood2"))+
+  scale_fill_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                    values = c("burlywood4", "burlywood2"))+
+  labs(x = NULL, y="Relative abundance")+
+  #stat_compare_means(method = "wilcox.test", paired = TRUE, size = 5, 
+  #label = "p.signif", label.y = c(0, 0.7, 1, 1), na.rm = TRUE) +
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+```{r}
+#| label: fig-genus-significant-LFC-BvsPT-BR-filter
+#| fig-cap: Bar plot representation of Log2 fold change in the most significant changes at family level, with the filter of being present in at least 10% of samples (including basal and pre-surgery). A negative value implies a mean decrease in the post-treatment sample, comparing with basal, while a positive value represents a mean increase.
+
+
+fold_change_genus_BvsPT_BR %>% 
+  ggplot(aes(x = log2FC, y = reorder(genus, -log2FC)))+
+  geom_bar(stat = "identity") +
+  theme_classic()+
+  geom_vline(xintercept = 0)+
+  labs(title= "Log 2FC of basal vs post-treatment: Bad responders",
+       caption = "Genus level")+
+  theme(axis.text.y = element_text(size= 11, face = "italic"),
+        axis.text.x = element_text(size = 12, face = "bold"),
+        axis.title.y = element_blank(), 
+        axis.ticks.y = element_blank(),
+        axis.title.x = element_text(size = 14, face = "bold"), 
+        axis.line.y = element_blank())
+```
+
+
+Con el objetivo de ver cómo se comportan estos mismos géneros de bacterias en el grupo de buena respuesta, hemos graficado, este mismo grupo de géneros que SOLO SALIERON SIGNIFICATIVOs EN EL GRUPO DE BAD RESPONSE. OJO: TOMAR EN CUENTA QUE ES NO SIGNIFICATIVO, SIMPLEMENTE ES PARA VER CÓMO SE COMPORTAN Y SI ES DIFERENTE EL SENTIDO EN QUE CAMBIAN. 
+
+```{r}
+genus_composite_BvsPT_GR_filter <- 
+  Response_filter  %>%
+  filter(mandard == "Good response") %>%
+  group_by(codigo_BB, moment, genus) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB, moment) %>%
+  mutate(rel_abund = count/sum(count)) %>% 
+  select(-count) %>% 
+  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
+  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
+```
+
+```{r}
+#| label: fig-genus-significant-bad-response-FILTER-GR
+#| fig-cap: Most significant genus bacteria in Basal vs post-treatment, in the Bad response group, with the filter of being present in at least 10% of samples (including basal and pre-surgery), but in the group of Good response.
+#| fig-width: 10
+
+genus_composite_BvsPT_BR_filter %>% 
+  pivot_longer(cols = -c(codigo_BB, genus), names_to = "moment", values_to = "rel_abund") %>%
+  inner_join(sig_genus_BvsPT_BR_filter, by = "genus") %>% 
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-treatment"))) %>% 
+  ggplot(aes(x=reorder(genus, p.value), y=rel_abund, color= moment, fill= moment)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Basal vs post-treatment: Good responders",
+       caption = "Genus level, with filter of 10%, significant in bad responders but not in good responders")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                     values = c("burlywood4", "burlywood2"))+
+  scale_fill_manual(NULL, breaks = c("Basal", "Post-treatment"),
+                    values = c("burlywood4", "burlywood2"))+
+  labs(x = NULL, y="Relative abundance")+
+  #stat_compare_means(method = "wilcox.test", paired = TRUE, size = 5, 
+  #label = "p.signif", label.y = c(0, 0.7, 1, 1), na.rm = TRUE) +
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
+```
+
+
+# ctDNA
+
+En colaboración con CIMA-LAB se han secuenciado 44 muestras, 23 basales (21 bad response y 2 good response) y 21 post-tratamiento (19 bad response y 2 good response), utilizando el panel Oncomine Pancancer Cell free Assay. De las muestras secuenciadas se han filtrado aquellas que no cumplían con un límite de detección medio ≤ 0,5, quedando un total de 26 muestras, 14 basales (11 bad response y 2 good response) y 13 post-tratamiento (12 bad response y 1 good response). 
+
+```{r}
+#| label: fig-genes-ctDNA
+#| fig-cap: Genes found in basal and pos-treatment samples. The label inside square, indicates the number of alterations observed. 
+
+ctDNA_genes %>%  
+  mutate(moment = factor(moment, labels = c("Basal", "Post-NAT"))) %>% 
+  ggplot(aes(Altered_gene, codigo_BB, fill = mandard, alpha = value))+
+  geom_tile(colour = "black")+
+  scale_alpha_identity(guide = "none") +
+  scale_x_discrete(position = "top")+
+  geom_text(aes(label = n))+
+  scale_fill_manual(values = c("brown1", "palegreen2")) +
+  facet_wrap(~moment) +
+  xlab("")+
+  ylab("Patient code")+
+  labs(fill = "Mandard")+
+  theme(axis.text.x.top = element_text(angle = 90, hjust = 0, vjust = .5, size = 12,
+                                       face = "italic"),
+        axis.title = element_text(size = 15, color = "black"),
+        strip.text.x= element_text(size= 14, face = "bold"))
+```
+
+# Citometría
+
+```{r}
+#| label: tbl-citometria
+#| tbl-cap: Marcadores de citometría a nivel basal al diagnóstico y post-NAT (post-neo) entre grupos.
+
+tbl_citometria <- citometria %>% 
+  drop_na(mandard) %>% 
+  select(mandard, sexo, esquema, LDN_Basal_p, LDN_Fin_neo_p, FOXP3_Basal_p, FOXP3_Fin_neo_p, KLRG1neg_CD28pos_Basal_p, 
+         KLRG1neg_CD28pos_Fin_neo_p, KLRG1pos_CD28neg_Basal_p, KLRG1pos_CD28neg_Fin_neo_p, P2_CD3_Basal_p,
+         P2_CD3_Fin_neo_p, P2_CD8neg_CD4pos_Basal_p, P2_CD8neg_CD4pos_Fin_neo_p, P2_CD8pos_CD4neg_Basal_p,
+         P2_CD8pos_CD4neg_Fin_neo_p, CD11pos_Basal_p, CD11pos_Fin_neo_p, PDL1pos_Basal_p, PDL1pos_Fin_neo_p,
+         CD66bneg_CD14pos_Basal_p, CD66bneg_CD14pos_Fin_neo_p, CD66bpos_CD14neg_Basal_p, CD66bpos_CD14neg_Fin_neo_p,
+         CD66neg_CD14neg_Basal_p, CD66neg_CD14neg_Fin_neo_p, CD4pos_PD1pos_Basal_p, CD4pos_PD1pos_Fin_neo_p, 
+         CD8pos_PD1pos_Basal_p, CD8pos_PD1pos_Fin_neo_p, FceRIa_Basal_p, FceRIa_Fin_neo_p, TCRgd_Basal_p,
+         TCRgd_Fin_neo_p) %>% 
+  tbl_summary(by = mandard, type = list(where(is.numeric) ~ "continuous",
+                                                       all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+tbl_citometria
+  
+```
+
+## Basal vs Post_NAT
+
+```{r}
+#| label: tbl-citometria-respondedores
+#| tbl-cap: Marcadores de citometría, basal vs post-NAT en Good responders
+
+tbl_citometria_GR <- cytometry_wide %>%
+  filter(mandard == "Good response") %>% 
+  filter(moment == "Basal" | moment == "Fin_NAT") %>% 
+  mutate(moment = factor(moment)) %>% 
+  select(-c("sexo", "esquema", "mandard")) %>% 
+  tbl_summary(by = moment, include = -codigo_BB, type = list(where(is.numeric) ~ "continuous")) %>% 
+  add_p(test = list(
+    all_continuous() ~ "paired.wilcox.test"), group = "codigo_BB") 
+tbl_citometria_GR 
+```
+
+```{r}
+#| label: tbl-citometria-Badrespondedores
+#| tbl-cap: Marcadores de citometría, basal vs post-NAT en Bad responders
+#| 
+tbl_citometria_BR <- cytometry_wide %>%
+  filter(mandard == "Bad response") %>% 
+  filter(moment == "Basal" | moment == "Fin_NAT") %>% 
+  mutate(moment = factor(moment)) %>% 
+  select(-c("sexo", "esquema", "mandard")) %>% 
+  tbl_summary(by = moment, include = -codigo_BB, type = list(where(is.numeric) ~ "continuous")) %>% 
+  add_p(test = list(
+    all_continuous() ~ "paired.wilcox.test"), group = "codigo_BB") 
+tbl_citometria_BR 
+```
+
+
+## Dinámicas
+
+Dinámicas se refiere, seleccionando aquellos pacientes que tuvieron esquema RAPIDO, 3 muestras (basal, post-RT, post-NAT). La p que aparece es por Kruskal-Wallis, en principio, al tratarse de tres tiempos distintos misma muestra, lo más correcto por vía no paramétrica es el test de Friedman (que es la contraparte del anova de medidas repetidas), pero tendríamos que seleccionar solo aquellos pacientes con la medición del marcador completo en los tres tiempos y tendríamos menos N. 
+
+```{r}
+#| label: tbl-dinamica-goodresponse
+#| tbl-cap: Marcadores de citometría en pacientes con esquema RAPIDO en el grupo de Good response
+
+tabla_responders <- cytometry_wide %>%
+  filter(esquema == "1.RAPIDO" & mandard == "Good response") %>%
+  select(-c("mandard", "esquema", "sexo")) %>%
+  mutate(moment = factor(moment, levels = c("Basal", "FinRT", "Fin_NAT"))) %>% 
+  tbl_summary(
+    by = moment,
+    type = list(
+      where(is.numeric) ~ "continuous2"),
+    include = -codigo_BB
+  ) %>%
+  add_p(
+    all_continuous2() ~ 'kruskal.test'
+  )
+tabla_responders 
+```
+
+```{r}
+#| label: tbl-dinamica-badresponse
+#| tbl-cap: Marcadores de citometría en pacientes con esquema RAPIDO en el grupo de Bad response
+
+tabla_noresponders <- cytometry_wide %>%
+  filter(esquema == "1.RAPIDO" & mandard == "Bad response") %>%
+  select(-c("mandard", "esquema", "sexo")) %>%
+  mutate(moment = factor(moment, levels = c("Basal", "FinRT", "Fin_NAT"))) %>% 
+  tbl_summary(
+    by = moment,
+    type = list(
+      where(is.numeric) ~ "continuous2"),
+    include = -codigo_BB
+  ) %>%
+  add_p(
+    all_continuous2() ~ 'kruskal.test'
+  )
+tabla_noresponders
+```
+
+
+## Gráficos
+
+```{r}
+#| label: fig-significativas-citometria
+#| fig-cap: Marcadores citometría con cambios significativos
+#| fig-width: 10
+#| fig-height: 11
+
+my_comparisons <- list(c("Bad response", "Good response"))
+my_comparisons_moment <- list(c("Basal", "Post-NAT"))
+
+A <- cytometry_long %>%
+  filter(Marker == "P2_CD8neg_CD4pos") %>% 
+  filter(moment != "FinRT") %>% 
+  drop_na(mandard) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "Post-NAT"))) %>% 
+  ggboxplot(x= "moment", y= "Percentage", facet.by= "mandard", 
+            width = 0.4, add = "point", color ="mandard", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.signif", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%CD8-CD4+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+
+B <- cytometry_long %>%
+  filter(Marker == "KLRG1neg_CD28pos") %>% 
+  filter(moment != "FinRT") %>% 
+  drop_na(mandard) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "Post-NAT"))) %>% 
+  ggboxplot(x= "moment", y= "Percentage", facet.by= "mandard", 
+            width = 0.4, add = "point", color ="mandard", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.signif", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%KLRG1-CD28+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+
+C <- cytometry_long %>%
+  filter(Marker == "KLRG1pos_CD28neg") %>% 
+  filter(moment != "FinRT") %>% 
+  drop_na(mandard) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "Post-NAT"))) %>% 
+  ggboxplot(x= "moment", y= "Percentage", facet.by= "mandard", 
+            width = 0.4, add = "point", color ="mandard", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.signif", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%KLRG1+CD28- \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+
+D <- cytometry_long %>%
+  filter(Marker == "PDL1pos") %>% 
+  filter(moment != "FinRT") %>% 
+  drop_na(mandard) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "Post-NAT"))) %>% 
+  ggboxplot(x= "moment", y= "Percentage", facet.by= "mandard", 
+            width = 0.4, add = "point", color ="mandard", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.signif", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%PDL1+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+
+ggarrange(A, B, C, D, 
+          labels = c("A", "B", "C", "D"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+```
+
+
+```{r}
+#| label: fig-casisignificativas-citometria
+#| fig-cap: Marcadores citometría con cambios casi significativos
+#| fig-width: 8
+#| fig-height: 5
+
+A2 <- cytometry_long %>%
+  filter(Marker == "P2_CD8pos_CD4neg") %>% 
+  filter(moment != "FinRT") %>% 
+  drop_na(mandard) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "Post-NAT"))) %>% 
+  ggboxplot(x= "moment", y= "Percentage", facet.by= "mandard", 
+            width = 0.4, add = "point", color ="mandard", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.signif", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%CD8+CD4- \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+B2<- cytometry_long %>%
+  filter(Marker == "CD8pos_PD1pos") %>% 
+  filter(moment != "FinRT") %>% 
+  drop_na(mandard) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "Post-NAT"))) %>% 
+  ggboxplot(x= "moment", y= "Percentage", facet.by= "mandard", 
+            width = 0.4, add = "point", color ="mandard", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.signif", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%CD8+PD1+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+ggarrange(A2, B2, 
+          labels = c("A", "B"),
+          ncol = 2, nrow = 1, common.legend = TRUE, legend = "top")
+```
+

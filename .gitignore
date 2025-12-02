@@ -1,0 +1,17 @@
+.Rproj.user
+.Rhistory
+.RData
+*.RData
+.Ruserdata
+.vscode
+*sandbox.R
+*.csv
+*.txt
+*.xlsx
+*.docx
+*.html
+*.pdf
+*.png
+*.pptx
+*.dta
+.DS_Store

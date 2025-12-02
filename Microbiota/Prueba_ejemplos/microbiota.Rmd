@@ -1,0 +1,294 @@
+---
+title: "Microbiota"
+author: "Sergio Galera"
+date: "2023-11-02"
+output: html_document
+---
+
+# Install packages
+
+```{r}
+# install.packages('vegan')
+# install.packages("mikropml")
+
+library(tidyverse)
+library(mikropml)
+library(readxl)
+library(ggplot2)
+library(vegan)
+```
+
+
+# CREATE A RELATIVE ABUNDANCE PLOT
+
+```{r}
+absolute_abundance <- read_xlsx("M:\\VARIOS\\Ana\\Copia de final_taxonomy_pruebaAna.xlsx")
+
+# Obtain only OTUs and samples
+pivoted_data <- absolute_abundance %>%
+  rename_all(tolower) %>%
+  select(otu, starts_with(c("c1", "c2", "c8"))) %>%
+  mutate(otu = tolower(otu)) %>%
+  pivot_longer(-otu, names_to = "sample", values_to = "count")
+
+otu_taxonomy <- absolute_abundance %>%
+  rename_all(tolower) %>%
+  select(otu, family, species) %>%
+  mutate(otu = tolower(otu))
+
+metadata_table <- read_tsv( "M:\\VARIOS\\Ana\\Prueba_microbiota\\metadata.tsv",
+                           col_types = cols(.default = col_character()))
+
+pivoted_data <- pivoted_data %>% 
+  left_join(otu_taxonomy, by = "otu") 
+
+pivoted_data <- pivoted_data %>% 
+  left_join(metadata_table, by = "sample")
+pivoted_data
+
+```
+
+# Plots
+```{r}
+ggplot(pivoted_data, aes(x = sample, y = count)) +
+  facet_grid(~status, scales="free_x", space="free_x") +
+  geom_bar(aes(fill=species), stat="identity", position="fill") +
+  ylab("Relative abundance")+
+  theme(legend.position = "none")
+
+ggplot(pivoted_data, aes(x = sample, y = count)) +
+  facet_grid(~status, scales="free_x", space="free_x") +
+  geom_bar(aes(fill=family), stat="identity", position="fill")+
+  ylab("Relative abundace")+
+  theme(legend.position = "none")
+```
+
+
+# Sumar status species to obtain only two groups
+```{r}
+merged_by_metadata <- pivoted_data %>%
+  group_by(otu, family, species, status) %>% 
+  summarize(counts = sum(count))
+
+ggplot(merged_by_metadata, aes(x = status, y = counts)) +
+  geom_bar(aes(fill=family), stat="identity", position="fill")+
+  ylab("Relative abundace")+
+  theme(legend.position = "none")
+
+```
+
+
+
+```{r}
+microbiota_species <- read_xlsx("M:\\VARIOS\\Ana\\Copia de final_taxonomy_pruebaAna.xlsx")
+
+microbiota_species <- microbiota_species %>% rename_all(tolower) %>%
+  select(otu, species, starts_with(c("c1", "c2", "c8"))) %>%
+           mutate(otu = tolower(otu))
+View(microbiota_species)
+```
+
+
+```{r}
+microbiota_slong <- microbiota_species %>% pivot_longer(
+  cols = -c(otu, species), names_to= "sample", values_to = "count")%>%
+  group_by(sample, species)%>%
+  summarize(count = sum(count), .groups = "drop") %>%
+  group_by(sample)%>%
+  mutate(rel_abund = count / sum(count))%>%
+  ungroup()%>%
+  mutate(sample = str_replace_all(sample, ".*_", ""),
+         group = case_when(sample == "s49" ~ "healthy",
+                           sample == "s50" ~ "healthy",
+                           sample == "s51" ~ "CRC")
+         )
+view(microbiota_slong)
+```
+
+
+# Barplot to represent proportion of each specie by groups in a single barplot
+```{r}
+ggplot(microbiota_slong, aes(x= species, y=rel_abund, fill = group))+
+  geom_bar(stat = "identity", position = "dodge")+
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+
+
+
+ggplot(microbiota_slong, aes(x= group, y=rel_abund, fill = group))+
+  geom_boxplot()
+```
+
+
+#Esto no lo puedo hacer porque solo son tres muestras y una en un grupo. 
+
+```{r}
+microbiota_slong %>%
+  nest(data = -species)%>%
+  mutate(test = map(.x=data, ~wilcox.test(rel_abund~group, data= .x)))
+```
+
+
+```{r}
+microbiota_genus <- read_xlsx("M:\\VARIOS\\Ana\\Copia de final_taxonomy_pruebaAna.xlsx")
+
+microbiota_genus <- microbiota_genus %>%
+  rename_all(tolower) %>%
+  select(genus, starts_with(c("c1", "c2", "c8")))
+View(microbiota_genus)
+
+microbiota_glong <- microbiota_genus %>% pivot_longer(
+  cols = -c(genus), names_to= "sample", values_to = "count")%>%
+  group_by(sample, genus)%>%
+  mutate(count = sum(count))
+microbiota_glong
+
+microbiota_glong <- microbiota_glong %>%
+  group_by(sample, genus)%>%
+  summarize(count = sum(count), .groups = "drop") %>%
+  group_by(sample)%>%
+  mutate(rel_abund = count / sum(count))%>%
+  ungroup()%>%
+  mutate(sample = str_replace_all(sample, ".*_", ""),
+         group = case_when(sample == "s49" ~ "healthy",
+                           sample == "s50" ~ "healthy",
+                           sample == "s51" ~ "CRC")
+  )
+view(microbiota_glong)
+```
+
+```{r}
+ggplot(microbiota_glong, aes(x= group, y=rel_abund, fill = group))+
+  geom_boxplot()
+```
+
+
+#Esto no lo puedo hacer porque solo son tres muestras y una en un grupo. 
+```{r}
+microbiota_glong %>%
+  nest(data = -genus)%>%
+  mutate(test = map(.x=data, ~wilcox.test(rel_abund~group, data= .x)))
+```
+
+
+
+#CALCULO ÍNDICES CON EL PAQUETE VEGAN:
+
+```{r}
+microbiota_gdiversity <- microbiota_glong %>%
+  select(sample, genus, count) %>%
+  group_by(sample)%>%
+  summarize(sobs = specnumber(count),
+            simpson = diversity(count, index = "simpson"),
+            invsimpson = diversity(count, index = "invsimpson"),
+            shannon = diversity(count, index = "shannon"),
+            n = sum(count))%>%
+  mutate(group = case_when(sample == "s49" ~ "healthy",
+                           sample == "s50" ~ "healthy",
+                           sample == "s51" ~ "CRC"))%>%
+  pivot_longer(cols=c(sobs, simpson, invsimpson, shannon),
+               names_to = "metric")
+microbiota_gdiversity
+
+
+ggplot(microbiota_gdiversity, aes(x= n, y=value))+
+  geom_point()+
+  geom_smooth()+
+  facet_wrap(~metric, nrow = 4, scales = "free")
+
+view(microbiota_gdiversity)
+
+```
+
+```{r}
+ggplot(microbiota_gdiversity, aes(x= metric, y=value, fill = group))+
+  geom_boxplot()+
+  facet_wrap(~metric, nrow = 4, scales = "free")
+
+microbiota_sdiversity <- microbiota_slong %>%
+  select(sample, species, count) %>%
+  group_by(sample)%>%
+  summarize(sobs = specnumber(count),
+            simpson = diversity(count, index = "simpson"),
+            invsimpson = diversity(count, index = "invsimpson"),
+            shannon = diversity(count, index = "shannon"),
+            n = sum(count))%>%
+  mutate(group = case_when(sample == "s49" ~ "healthy",
+                           sample == "s50" ~ "healthy",
+                           sample == "s51" ~ "CRC"))%>%
+  pivot_longer(cols=c(sobs, simpson, invsimpson, shannon),
+               names_to = "metric")
+
+ggplot(microbiota_sdiversity, aes(x= n, y=value))+
+  geom_point()+
+  geom_smooth()+
+  facet_wrap(~metric, nrow = 4, scales = "free")
+
+ggplot(microbiota_sdiversity, aes(x= metric, y=value, fill = group))+
+  geom_boxplot()+
+  facet_wrap(~metric, nrow = 4, scales = "free")
+
+```
+
+
+
+#Programación de los índices de "alpha diversity"
+
+```{r}
+richness <- function(x){
+  sum(x > 0)
+}
+
+shannon <- function(x){
+  rabund <- (x[x > 0]) / sum(x)
+  -sum(rabund * log(rabund))
+}
+
+simpson <- function(x){
+  n <- sum(x)
+  sum(x * (x-1) / (n * (n-1)))
+}
+
+view(microbiota_slong)
+
+microbiota_sdiversity <- microbiota_slong %>%
+  select(sample, group, species, count) %>%
+  group_by(sample)%>%
+  summarize(sobs = richness(count),
+            simpson = simpson(count),
+            invsimpson = 1/simpson,
+            n = sum(count)) %>%
+  mutate(group = case_when(sample == "s49" ~ "healthy",
+                           sample == "s50" ~ "healthy",
+                           sample == "s51" ~ "CRC"))
+microbiota_sdiversity
+
+microbiota_gdiversity <- microbiota_glong %>%
+  select(sample, genus, count) %>%
+  group_by(sample)%>%
+  summarize(sobs = richness(count),
+            simpson = simpson(count),
+            invsimpson = 1/simpson,
+            shannon = shannon(count),
+            n = sum(count))%>%
+  mutate(group = case_when(sample == "s49" ~ "healthy",
+                           sample == "s50" ~ "healthy",
+                           sample == "s51" ~ "CRC")) %>%
+  pivot_longer(cols=c(sobs, simpson, invsimpson, shannon),
+               names_to = "metric")
+microbiota_gdiversity
+
+ggplot(microbiota_gdiversity, aes(x= n, y=value))+
+  geom_point()+
+  geom_smooth()+
+  facet_wrap(~metric, nrow = 3, scales = "free")
+
+view(microbiota_gdiversity)
+```
+
+# Me sale un error en el índice Shannon y no se por qué. 
+
+## El error estaba en que había una x mayúscula: rabund <- (x[X > 0]) / sum(x)
+
+
+
+
