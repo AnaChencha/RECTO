@@ -20,20 +20,29 @@ library(ggbreak)
 library(pals) 
 library(gtsummary)
 library(data.table)
+library(purrr)
+library(here)
+
 
 
 #Load excels, recode and unify ----
 
 ##Microbiota dataset-----
 
+microbiota_long_nofilter <- read_xlsx(
+  here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_nofilter", col_names = TRUE)
 
-microbiota1 <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Docs_extra\\Microbiota\\all_taxonomies_tanda1.xlsx", sheet = "level_6",
+
+microbiota1 <- read_xlsx(
+  here("Docs_extra", "Microbiota", "all_taxonomies_tanda1.xlsx"), sheet = "level_6",
                          col_names = TRUE)
 
-microbiota2 <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Docs_extra\\Microbiota\\20250321_16S_all_taxonomies_tanda2.xlsx", sheet = "level_6",
+microbiota2 <- read_xlsx(
+  here("Docs_extra", "Microbiota", "20250321_16S_all_taxonomies_tanda2.xlsx"), sheet = "level_6",
                          col_names = TRUE)
 
-microbiota3 <- read_csv("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Docs_extra\\Microbiota\\level-6_tanda3.csv",
+microbiota3 <- read_csv(
+  here("Docs_extra", "Microbiota", "level-6_tanda3.csv"),
                         col_names = TRUE)
 
 microbiota3 <- microbiota3 %>% 
@@ -80,14 +89,15 @@ microbiota <- microbiota %>%
 ##Metadata dataset----
 
 
-metadata <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Docs_extra\\Microbiota\\Metadata_microbiome.xlsx", sheet = "Metadata",
+metadata <- read_xlsx(
+  here("Docs_extra", "Microbiota", "Metadata_microbiome.xlsx"), sheet = "Metadata",
                        col_names = TRUE)
 
 metadata$repetida[is.na(metadata$repetida)] = "no"
 
 
-metadata_clinicas <- read_xlsx("M:\\Proyecto cáncer recto\\Muestras\\Pacientes GN2022-RECTO_versionBUENA_ 9sep25.xlsx", sheet = "BD_recto_variables", 
-                               col_names = TRUE)
+metadata_clinicas <- read_xlsx(
+  here("Datasets", "Recto_analisis.xlsx"), sheet = "recto_DB", col_names = TRUE)
 
 
 
@@ -99,23 +109,6 @@ metadata <- metadata %>%
   drop_na(codigo_BB) %>% 
   select(-c(record_id, repetida)) %>% 
   inner_join(metadata_clinicas, by = "codigo_BB") %>% 
-  mutate(mandard = case_when(mandard == "1.I" ~ "Good response",
-                             mandard == "2.II" ~ "Bad response",
-                             mandard == "3.III" ~ "Bad response",
-                             mandard == "4.IV" ~ "Bad response",
-                             mandard == "5.V" ~ "Bad response",
-                             codigo_BB == "BT1150" | codigo_BB == "BT606" ~ "Bad response", 
-                             codigo_BB == "BT582" ~ "Good response", #BT1150 no se operó pero decidimos incluirlo en Bad response
-                             TRUE ~ mandard),
-         mandard = if_else(codigo_BB == "BT617" | codigo_BB == "BT1013" | codigo_BB == "BB16390", 
-                           NA_character_, mandard), #Quitamos estos porque solo han tenido 1 o 2 ciclos. BT617 fue Good response con RAPIDO
-         mandard = 
-           factor(mandard, levels = c("Good response", "Bad response")),
-         sexo = 
-           case_when(sexo == "1.varon" ~ "Male",
-                    sexo == "2.mujer" ~ "Female"),
-         sexo =
-           factor(sexo, levels = c("Female", "Male"))) %>% 
   drop_na(mandard)
 
 metadata %>% 
@@ -129,6 +122,7 @@ microbiota_long <-
   pivot_longer(
     cols = -c(otu, phylum, class, order, family, genus), names_to= "sample", values_to = "count") %>% 
   inner_join(metadata, by = "sample")
+
 
 microbiota_long_nofilter <-
   microbiota_long %>%
@@ -370,7 +364,7 @@ metadata_nmds_genus_PT <-
   inner_join(metadata, by = "sample")
 
 
-setwd("M:/Proyecto cáncer recto/Codigo_analisisR/RECTO/Datasets")
+setwd("M:/Proyecto_recto/Codigo_analisisR/RECTO/Datasets")
 
 writexl::write_xlsx(list("microbiota_wide" = microbiota,
                          "microbiota_long" = microbiota_long, "microbiota_long_nofilter" = microbiota_long_nofilter,
@@ -434,368 +428,105 @@ bd3 <- betadisper(bray_distance_genus_PT, metadata_nmds_genus_PT$mandard)
 anova(bd3)
 permutest(bd3)
 
+#ANÁLISIS RARE-GENUS------
 
+##Ausencia-presencia------
 
+#En aquellas bacterias que a nivel de género, están en menos del 10%, se hizo un análisis de ausencia/presencia para ver el porcentaje en el que están
+#o no están en los pacientes
 
+Presencia_ausencia <- microbiota_long_menos10por %>% 
+  mutate(Presente_genus = case_when(count == 0 ~ "no",
+                              count >0 ~ "si")) %>% 
+  select(codigo_BB, moment, mandard, genus, Presente_genus) %>% 
+  count(moment, mandard, genus, Presente_genus)
 
-
-
-#20 colors
-colors20 <- list("#800000", "#dcbeff", "#808000", "#ffd8b1", "#e6194B", 
-                 "#aaffc3", "#4363d8", "#f58231", "#911eb4", "#bfef45", 
-                 "#9A6324", "#3cb44b", "#fffac8", "#000075", "#f032e6", 
-                 "#42d4f4", "#ffe119", "#fabed4", "#469990", "gray")
-
-
-#OTROS------
-
-genus_graph_basal_2 <- microbiota_long_filter %>%
+genus_list_basal <- Presencia_ausencia %>%
   filter(moment == "basal") %>% 
-  drop_na(genus) %>% 
-  group_by(codigo_BB) %>%
-  mutate(rel_abund = count/sum(count), .groups = "drop") %>%
-  group_by(genus) %>% 
-  mutate(rel_abund_total = sum(rel_abund)) %>% #corte 0.297 
-  mutate(genus = case_when(rel_abund_total < 0.297 ~ "other", 
-                            TRUE ~ genus), 
-         rel_abund_total = case_when(genus == "other" ~ 15, 
-                                     TRUE ~ rel_abund_total)) %>%
-  ggplot(aes(x= mandard, y = rel_abund, fill = reorder(genus, rel_abund_total)))+
-  geom_bar(stat = "identity", position = "fill")+
-  scale_y_continuous(labels = scales::percent_format(scale = 100))+
-  scale_fill_manual(values = c("#800000", "#dcbeff", "#808000", "#ffd8b1", "#e6194B", 
-                               "#aaffc3", "#4363d8", "#f58231", "#911eb4", "#bfef45", 
-                               "#9A6324", "#3cb44b", "#fffac8", "#000075", "#f032e6", 
-                               "#42d4f4", "#ffe119", "#fabed4", "#469990", "gray"))+
-  theme_classic()+
-  labs(title= "Genus relative abundance")+
-  xlab("") + ylab("Relative abundance (%)")+
-  theme(axis.title = element_text(face = "bold", size = 16),
-        axis.text = element_text(face = "bold", size = 14),
-        plot.title = element_text(size = 20, face = "bold", hjust = 0.5),
-        legend.position = "right", legend.title = element_blank())
-genus_graph_basal_2
+  split(.$genus)
 
-genus_graph_basal <- microbiota_long_filter %>%
-  filter(moment == "basal") %>% 
-  drop_na(genus) %>% 
-  group_by(codigo_BB) %>%
-  mutate(rel_abund = count/sum(count), .groups = "drop") %>%
-  group_by(genus) %>% 
-  mutate(rel_abund_total = sum(rel_abund)) %>% #corte 0.297 
-  mutate(genus = case_when(rel_abund_total < 0.297 ~ "other", 
-                           TRUE ~ genus), 
-         rel_abund_total = case_when(genus == "other" ~ 0, 
-                                     TRUE ~ rel_abund_total)) %>%
-  ggplot(aes(x= mandard, y = rel_abund, fill = reorder(genus, rel_abund_total)))+
-  geom_bar(stat = "identity", position = "fill")+
-  scale_y_continuous(labels = scales::percent_format(scale = 100))+
-  scale_fill_manual(values = c("white", "#800000", "#dcbeff", "#808000", "#ffd8b1", "#e6194B", 
-                               "#aaffc3", "#4363d8", "#f58231", "#911eb4", "#bfef45", 
-                               "#9A6324", "#3cb44b", "#fffac8", "#000075", "#f032e6", 
-                               "#42d4f4", "#ffe119", "#fabed4", "#469990"))+
-  theme_classic()+
-  labs(title= "Genus relative abundance")+
-  xlab("") + ylab("Relative abundance (%)")+
-  theme(axis.title = element_text(face = "bold", size = 16),
-        axis.text = element_text(face = "bold", size = 14),
-        plot.title = element_text(size = 20, face = "bold", hjust = 0.5),
-        legend.position = "right", legend.title = element_blank())
-genus_graph_basal
 
-View(family_graph_basal)
+tables_basal <- map(genus_list_basal, ~xtabs(n ~ mandard + Presente_genus, data = .))
 
-genus_graph_PT <- microbiota_long_filter %>%
+
+output_basal <- map_dfr(tables_basal,
+                  ~fisher.test(.) %>% tidy(), .id = "genus") %>%
+  select(genus, p.value) %>% 
+  mutate(p.adj = p.adjust(p.value, "fdr")) %>% 
+  filter(p.value <= 0.9)
+output_basal
+
+genus_list_PT <- Presencia_ausencia %>%
   filter(moment == "pre_surgery") %>% 
-  drop_na(genus) %>% 
+  split(.$genus)
+
+tables_PT <- map(genus_list_PT, ~xtabs(n ~ mandard + Presente_genus, data = .))
+
+
+output_PT <- map_dfr(tables_PT,
+                        ~fisher.test(.) %>% tidy(), .id = "genus") %>%
+  select(genus, p.value) %>% 
+  mutate(p.adj = p.adjust(p.value, "fdr")) %>% 
+  filter(p.value <= 0.05)
+output_PT
+
+tables_PT$Basfia_A_733578
+
+##Comparisons-------
+
+phylum_composite_basal_nofrequent <- 
+  microbiota_long_menos10por %>%
+  filter(moment == "basal") %>%
+  group_by(codigo_BB, mandard, phylum) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
   group_by(codigo_BB) %>%
-  mutate(rel_abund = count/sum(count), .groups = "drop") %>%
-  group_by(genus) %>% 
-  mutate(rel_abund_total = sum(rel_abund)) %>% #corte 0.258 
-  mutate(genus = case_when(rel_abund_total < 0.258 ~ "other", 
-                           TRUE ~ genus), 
-         rel_abund_total = case_when(genus == "other" ~ 0, 
-                                     TRUE ~ rel_abund_total)) %>%
-  ggplot(aes(x= mandard, y = rel_abund, fill = reorder(genus, rel_abund_total)))+
-  geom_bar(stat = "identity", position = "fill")+
-  scale_y_continuous(labels = scales::percent_format(scale = 100))+
-  scale_fill_manual(values = c("gray", "#800000", "#dcbeff", "#808000", "#ffd8b1", "#e6194B", 
-                               "#aaffc3", "#4363d8", "#f58231", "#911eb4", "#bfef45", 
-                               "#9A6324", "#3cb44b", "#fffac8", "#000075", "#f032e6", 
-                               "#42d4f4", "#ffe119", "#fabed4", "#469990"))+
-  theme_classic()+
-  labs(title= "Genus relative abundance: post-treatment")+
-  xlab("") + ylab("Relative abundance (%)")+
-  theme(axis.title = element_text(face = "bold", size = 16),
-        axis.text = element_text(face = "bold", size = 14),
-        plot.title = element_text(size = 20, face = "bold", hjust = 0.5),
-        legend.position = "right", legend.title = element_blank())
-genus_graph_PT
-
-##Análisis complementario especies raras-------
-
-genus_graph_basal <- microbiota_long_filter %>%
-  filter(moment == "basal") %>% 
-  drop_na(genus) %>% 
-  group_by(codigo_BB) %>%
-  mutate(rel_abund = count/sum(count), .groups = "drop") %>%
-  group_by(genus) %>% 
-  mutate(rel_abund_total = sum(rel_abund))
+  mutate(rel_abund = count/sum(count))
 
 
-
-
-##Wilcox-test ---- 
-
-Response_nofilter <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Microbiota_join.xlsx", 
-                               sheet = "Response_nofilter", col_names = TRUE)
-
-Response_filter <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Microbiota_join.xlsx", 
-                             sheet = "Response_filter", col_names = TRUE)
-
-
-
-family_composite_BvsPT_GR <- 
-  Response_nofilter  %>%
-  filter(mandard == "Good response") %>%
-  group_by(codigo_BB, moment, family) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB, moment) %>%
-  mutate(rel_abund = count/sum(count)) %>% 
-  select(-count) %>% 
-  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
-  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
-
-
-sig_family_BvsPT_GR <- family_composite_BvsPT_GR %>%
-  nest(data = -family) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
+sig_phylum_basal_nofrequent <- phylum_composite_basal_nofrequent %>%
+  nest(data = -phylum) %>%
+  mutate(test = map(.x=data, ~wilcox.test(rel_abund~mandard, data=.x) %>% tidy))%>%
   unnest(test) %>% 
   mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
   dplyr::filter(p.value < 0.05) %>%
-  select(family, p.value, p.adjust) %>% 
-  arrange(p.value)
-sig_family_BvsPT_GR
-
-family_composite_BvsPT_BR <- 
-  Response_nofilter  %>%
-  filter(mandard == "Bad response") %>%
-  group_by(codigo_BB, moment, family) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB, moment) %>%
-  mutate(rel_abund = count/sum(count)) %>% 
-  select(-count) %>% 
-  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
-  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
-
-
-sig_family_BvsPT_BR <- family_composite_BvsPT_BR %>%
-  nest(data = -family) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(family, p.value, p.adjust) %>% 
-  arrange(p.value) %>%  print(n=50)
-
-family_composite_BvsPT_GR_filter <- 
-  Response_filter  %>%
-  filter(mandard == "Good response") %>%
-  group_by(codigo_BB, moment, family) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB, moment) %>%
-  mutate(rel_abund = count/sum(count)) %>% 
-  select(-count) %>% 
-  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
-  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
-
-
-sig_family_BvsPT_GR_filter <- family_composite_BvsPT_GR_filter %>%
-  nest(data = -family) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(family, p.value, p.adjust) %>% 
-  arrange(p.value)
-sig_family_BvsPT_GR_filter
-
-family_composite_BvsPT_BR_filter <- 
-  Response_filter  %>%
-  filter(mandard == "Bad response") %>%
-  group_by(codigo_BB, moment, family) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB, moment) %>%
-  mutate(rel_abund = count/sum(count)) %>% 
-  select(-count) %>% 
-  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
-  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
-
-
-sig_family_BvsPT_BR_filter <- family_composite_BvsPT_BR_filter %>%
-  nest(data = -family) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(family, p.value, p.adjust) %>% 
-  arrange(p.value) %>%  print(n=50)
-
-family_composite_BvsPT_GR_filter %>% 
-  pivot_longer(cols = -c(codigo_BB, family), names_to = "moment", values_to = "rel_abund") %>%
-  inner_join(sig_family_BvsPT_BR_filter, by = "family") %>% 
-  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
-  mutate(moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-treatment"))) %>% 
-  ggplot(aes(x=reorder(family, p.value), y=rel_abund, color= moment, fill= moment)) +
-  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
-  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
-               outlier.color = "NA", fill = "NA") +
-  labs(title= "Basal vs post-treatment: Good responders",
-       caption = "Family level, filter")+
-  scale_y_log10()+
-  scale_color_manual(NULL, breaks = c("Basal", "Post-treatment"),
-                     values = c("burlywood4", "burlywood2"))+
-  scale_fill_manual(NULL, breaks = c("Basal", "Post-treatment"),
-                    values = c("burlywood4", "burlywood2"))+
-  labs(x = NULL, y="Relative abundance")+
-  theme_classic()+
-  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
-        axis.text.y = element_text(size = 14),
-        plot.title = element_text(size = 14, face = "bold"),
-        axis.title = element_text(size= 14),
-        legend.position = "right",
-        legend.text = element_text(size = 12), 
-        plot.caption = element_text(size = 12, face= "bold"))
-
-#Genus------
-
-genus_composite_BvsPT_GR <- 
-  Response_nofilter  %>%
-  filter(mandard == "Good response") %>%
-  group_by(codigo_BB, moment, genus) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB, moment) %>%
-  mutate(rel_abund = count/sum(count)) %>% 
-  select(-count) %>% 
-  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
-  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
-
-
-sig_genus_BvsPT_GR <- genus_composite_BvsPT_GR %>%
-  nest(data = -genus) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(genus, p.value, p.adjust) %>% 
-  arrange(p.value)
-sig_genus_BvsPT_GR
-
-genus_composite_BvsPT_GR_filter <- 
-  Response_filter  %>%
-  filter(mandard == "Good response") %>%
-  group_by(codigo_BB, moment, genus) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB, moment) %>%
-  mutate(rel_abund = count/sum(count)) %>% 
-  select(-count) %>% 
-  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
-  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
-
-
-sig_genus_BvsPT_GR_filter <- genus_composite_BvsPT_GR_filter %>%
-  nest(data = -genus) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(genus, p.value, p.adjust) %>% 
-  arrange(p.value)
-sig_genus_BvsPT_GR_filter
-
-
-
-genus_composite_BvsPT_BR_filter <- 
-  Response_filter  %>%
-  filter(mandard == "Bad response") %>%
-  group_by(codigo_BB, moment, genus) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB, moment) %>%
-  mutate(rel_abund = count/sum(count)) %>% 
-  select(-count) %>% 
-  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
-  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
-
-
-genus_composite_BvsPT_BR <- 
-  Response_nofilter  %>%
-  filter(mandard == "Bad response") %>%
-  group_by(codigo_BB, moment, genus) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB, moment) %>%
-  mutate(rel_abund = count/sum(count)) %>% 
-  select(-count) %>% 
-  pivot_wider(names_from = moment, values_from = rel_abund) %>% 
-  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
-
-
-sig_genus_BvsPT_BR <- genus_composite_BvsPT_BR %>%
-  nest(data = -genus) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(genus, p.value, p.adjust) %>% 
-  arrange(p.value) 
-sig_genus_BvsPT_BR
-
-
-
-
-sig_genus_BvsPT_BR_filter <- genus_composite_BvsPT_BR_filter %>%
-  nest(data = -genus) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(genus, p.value, p.adjust) %>% 
+  select(phylum, p.value, p.adjust) %>% 
   arrange(p.value) %>% print(n=50)
-sig_genus_BvsPT_BR_filter
 
-fold_change_genus_BvsPT_BR <- genus_composite_BvsPT_BR %>%
-  inner_join(sig_genus_BvsPT_BR, by = "genus") %>% 
-  group_by(genus) %>%
-  dplyr::summarize(mean_basal = mean(basal), 
-                   mean_pre_surgery = mean(pre_surgery), .groups = "drop") %>%
-  mutate(log2FC = log2(mean_pre_surgery / mean_basal)) %>%  print(n=50)
+family_composite_basal_nofrequent <- 
+  microbiota_long_menos10por %>%
+  filter(moment == "basal") %>%
+  group_by(codigo_BB, mandard, family) %>%
+  dplyr::summarize(count = sum(count), .groups = "drop") %>%
+  drop_na() %>%
+  group_by(codigo_BB) %>%
+  mutate(rel_abund = count/sum(count))
 
-genus_composite_BvsPT_BR %>% 
-  pivot_longer(cols = -c(codigo_BB, genus), names_to = "moment", values_to = "rel_abund") %>%
-  inner_join(sig_genus_BvsPT_BR, by = "genus") %>% 
+sig_family_basal_nofrequent <- family_composite_basal_nofrequent %>%
+  nest(data = -family) %>%
+  mutate(test = map(.x=data, ~wilcox.test(rel_abund~mandard, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.05) %>%
+  select(family, p.value, p.adjust) %>% 
+  arrange(p.value) %>% print(n=50)
+
+family_composite_basal_nofrequent %>%
+  inner_join(sig_family_basal_nofrequent, by = "family") %>%
   mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
-  mutate(moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-treatment"))) %>% 
-  ggplot(aes(x=reorder(genus, p.value), y=rel_abund, color= moment, fill= moment)) +
+  mutate(mandard = factor(mandard)) %>% 
+  ggplot(aes(x=reorder(family, p.value), y=rel_abund, color= mandard, fill= mandard)) +
   geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
   geom_boxplot(position = position_dodge(0.9), width = 0.5, 
                outlier.color = "NA", fill = "NA") +
-  labs(title= "Basal vs post-treatment: Bad responders",
-       caption = "Genus level, no filter")+
+  labs(title= "Distinctive family by response: basal",
+       caption = "")+
   scale_y_log10()+
-  scale_color_manual(NULL, breaks = c("Basal", "Post-treatment"),
-                     values = c("burlywood4", "burlywood2"))+
-  scale_fill_manual(NULL, breaks = c("Basal", "Post-treatment"),
-                    values = c("burlywood4", "burlywood2"))+
-  labs(x = NULL, y="Relative abundance")+
-  #stat_compare_means(method = "wilcox.test", paired = TRUE, size = 5, 
-  #label = "p.signif", label.y = c(0, 0.7, 1, 1), na.rm = TRUE) +
+  scale_color_manual(NULL, breaks = c("Bad response", "Good response"),
+                     values = c("red", "chartreuse4"))+
+  scale_fill_manual(NULL, breaks = c("Bad response", "Good response"),
+                    values = c("red", "chartreuse4"))+
+  labs(x = NULL, y="Log 10 Relative abundance %")+
   theme_classic()+
   theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
         axis.text.y = element_text(size = 14),
@@ -805,22 +536,8 @@ genus_composite_BvsPT_BR %>%
         legend.text = element_text(size = 12), 
         plot.caption = element_text(size = 12, face= "bold"))
 
-fold_change_genus_BvsPT_BR %>% 
-  ggplot(aes(x = log2FC, y = reorder(genus, -log2FC)))+
-  geom_bar(stat = "identity") +
-  theme_classic()+
-  geom_vline(xintercept = 0)+
-  labs(title= "Log 2FC of basal vs post-treatment: Bad responders",
-       caption = "Genus level")+
-  theme(axis.text.y = element_text(size= 11, face = "italic"),
-        axis.text.x = element_text(size = 12, face = "bold"),
-        axis.title.y = element_blank(), 
-        axis.ticks.y = element_blank(),
-        axis.title.x = element_text(size = 14, face = "bold"), 
-        axis.line.y = element_blank())
-
-genus_composite_basal <- 
-  microbiota_long_filter %>%
+genus_composite_basal_nofrequent <- 
+  microbiota_long_menos10por %>%
   filter(moment == "basal") %>%
   group_by(codigo_BB, mandard, genus) %>%
   dplyr::summarize(count = sum(count), .groups = "drop") %>%
@@ -829,47 +546,47 @@ genus_composite_basal <-
   mutate(rel_abund = count/sum(count)) 
 
 
-sig_genus_basal <- genus_composite_basal %>%
-  nest(data = -genus) %>%
-  mutate(test = map(.x=data, ~wilcox.test(rel_abund~mandard, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>% 
-  select(genus, p.value, p.adjust) %>% 
-  arrange(p.value) %>%  print(n= 50)
-sig_genus_basal
-
-
-genus_composite_PT <- 
-  microbiota_long_filter %>%
-  filter(moment == "pre_surgery") %>%
-  group_by(codigo_BB, mandard, genus) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB) %>%
-  mutate(rel_abund = count/sum(count)) 
-
-
-sig_genus_PT <- genus_composite_PT %>%
+sig_genus_basal_nofrequent <- genus_composite_basal_nofrequent %>%
   nest(data = -genus) %>%
   mutate(test = map(.x=data, ~wilcox.test(rel_abund~mandard, data=.x) %>% tidy))%>%
   unnest(test) %>% 
   mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
   dplyr::filter(p.value < 0.05) %>%
   select(genus, p.value, p.adjust) %>% 
-  arrange(p.value)
-sig_genus_PT
+  arrange(p.value) %>%  print(n=50)
 
-fold_change_genus_PT <- genus_composite_PT %>%
-  inner_join(sig_genus_PT, by = "genus") %>% 
-  group_by(genus, mandard) %>%
-  dplyr::summarize(mean = mean(rel_abund), .groups = "drop") %>%
-  pivot_wider(names_from = mandard, values_from = mean) %>% 
-  mutate(log2FC = log2(`Good response` / `Bad response`))
+genus_composite_basal_nofrequent %>%
+  inner_join(sig_genus_basal_nofrequent, by = "genus") %>%
+  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
+  mutate(mandard = factor(mandard)) %>% 
+  ggplot(aes(x=reorder(genus, p.value), y=rel_abund, color= mandard, fill= mandard)) +
+  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
+  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
+               outlier.color = "NA", fill = "NA") +
+  labs(title= "Distinctive genus by response: basal",
+       caption = "")+
+  scale_y_log10()+
+  scale_color_manual(NULL, breaks = c("Bad response", "Good response"),
+                     values = c("red", "chartreuse4"))+
+  scale_fill_manual(NULL, breaks = c("Bad response", "Good response"),
+                    values = c("red", "chartreuse4"))+
+  labs(x = NULL, y="Relative abundance")+
+  theme_classic()+
+  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
+        axis.text.y = element_text(size = 14),
+        plot.title = element_text(size = 18, face = "bold"),
+        axis.title = element_text(size= 14),
+        legend.position = "right",
+        legend.text = element_text(size = 12), 
+        plot.caption = element_text(size = 12, face= "bold"))
 
-fold_change_genus_PT_2 <- genus_composite_PT %>%
-  inner_join(sig_genus_PT, by = "genus") %>% 
-  group_by(genus, mandard) %>%
-  dplyr::summarize(mean = mean(rel_abund), .groups = "drop") %>%
-  pivot_wider(names_from = mandard, values_from = mean) %>% 
-  mutate(log2FC = log2((`Good response`+1/1000000) / (`Bad response`+1/1000000)))
+#20 colors
+colors20 <- list("#800000", "#dcbeff", "#808000", "#ffd8b1", "#e6194B", 
+                 "#aaffc3", "#4363d8", "#f58231", "#911eb4", "#bfef45", 
+                 "#9A6324", "#3cb44b", "#fffac8", "#000075", "#f032e6", 
+                 "#42d4f4", "#ffe119", "#fabed4", "#469990", "gray")
+
+
+
+
+

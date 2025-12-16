@@ -20,7 +20,7 @@ library(ggpubr)
 
 
 #Cargar archivo -----------
-Recto <- read_xlsx("M:\\Proyecto cáncer recto\\Muestras\\Pacientes GN2022-RECTO_versionBUENA_ 9sep25.xlsx", sheet = "BD_recto_variables",
+Recto <- read_xlsx("M:\\Proyecto_recto\\Muestras\\Pacientes_GN2022-RECTO_versionBUENA_9sep25.xlsx", sheet = "BD_recto_variables",
                               col_names = TRUE)
 
 #BD general -----------
@@ -42,12 +42,12 @@ Recto <- Recto %>%
                              codigo_BB == "BT1150" | codigo_BB == "BT606" ~ "Bad response", 
                              codigo_BB == "BT582" ~ "Good response", #BT1150 no se operó pero decidimos incluirlo en Bad response
                              TRUE ~ mandard), 
-         mandard = if_else(codigo_BB == "BT617" | codigo_BB == "BT1013" | codigo_BB == "BB16390", 
+         mandard = if_else(codigo_BB == "BT617" | codigo_BB == "BT1013" | codigo_BB == "BB16390" | codigo_BB == "BT1385", 
                            NA_character_, mandard), #Quitamos estos porque solo han tenido 1 o 2 ciclos. BT617 fue Good response con RAPIDO
          respuesta_RM = case_when(respuesta_RM == "1.parcial" ~ "Incomplete",
                                   respuesta_RM == "2.completa-casi completa" ~ "Incomplete",
                                   respuesta_RM == "3.completa" ~ "Complete"),
-         respuesta_RM = if_else(codigo_BB == "BT617" | codigo_BB == "BT1013" | codigo_BB == "BB16390",
+         respuesta_RM = if_else(codigo_BB == "BT617" | codigo_BB == "BT1013" | codigo_BB == "BB16390" | codigo_BB == "BT1385",
                                 NA_character_, respuesta_RM),
          mandard = factor(mandard, levels = c("Good response", "Bad response")), 
          respuesta_RM = factor(respuesta_RM),
@@ -64,7 +64,8 @@ Recto <- Recto %>%
                             TNM_cN == "N1c." ~ "N1",
                             TNM_cN == "N2." ~ "N2",
                             TNM_cN == "Nx.no es posible evaluar" ~ "Nx"),
-         TNM_cM = case_when(TNM_cM == "M0." ~ "M0"),
+         TNM_cM = case_when(TNM_cM == "M0." ~ "M0",
+                            TNM_cM == "Mx." ~ "Mx"),
          TNM_ypT = case_when(TNM_ypT == "Tis." ~ "Tis",
                              TNM_ypT == "T0." ~ "T0",
                              TNM_ypT == "T1" ~ "T1",
@@ -88,7 +89,12 @@ Recto <- Recto %>%
                              IMC_cat == "3.sobrepeso" ~ "sobrepeso",
                              IMC_cat == "4.obesidad I" ~ "obesidad",
                              IMC_cat == "5. obesidadII" ~ "obesidad",
-                             IMC_cat == "6.obesidad III" ~ "obesidad"))
+                             IMC_cat == "6.obesidad III" ~ "obesidad"),
+         sexo = 
+           case_when(sexo == "1.varon" ~ "Male",
+                     sexo == "2.mujer" ~ "Female"),
+         sexo =
+           factor(sexo, levels = c("Female", "Male")))
 
 
 Tabla_general <- Recto %>% 
@@ -204,107 +210,10 @@ Normalidad_BR_c <- Recto %>%
 
 #Dataset RECTO-----
 
-setwd("M:/Proyecto cáncer recto/Codigo_analisisR/RECTO/Datasets")
+setwd("M:/Proyecto_recto/Codigo_analisisR/RECTO/Datasets")
 writexl::write_xlsx(list("recto_DB" = Recto),
                     "Recto_analisis.xlsx")
 
-
-#ctDNA----
-
-file.choose()
-
-ctDNA_basal <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Docs_extra\\ctDNA\\Results ctDNA recto.xlsx", sheet = "basal",
-                   col_names = TRUE)
-
-ctDNA_post_NAT <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Docs_extra\\ctDNA\\Results ctDNA recto.xlsx", sheet = "post_NAT",
-                         col_names = TRUE)
-
-Metadata <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Docs_extra\\ctDNA\\Results ctDNA recto.xlsx", sheet = "Metadata",
-                            col_names = TRUE)
-
-Metadata_clinicas <- read_xlsx("M:\\Proyecto cáncer recto\\Codigo_analisisR\\RECTO\\Datasets\\Recto_analisis.xlsx", sheet = "recto_DB",
-                               col_names = TRUE)
-
-Metadata_clinicas <- Metadata_clinicas %>% 
-  select(codigo_BB, mandard, sexo)
-
-
-
-Metadata$repetida[is.na(Metadata$repetida)] = "no"
-
-repetidas <- Metadata %>%
-  filter(repetida != "si") %>% 
-  inner_join(Metadata_clinicas, by = "codigo_BB")
-
-
-ctDNA <- rbind(ctDNA_basal, ctDNA_post_NAT)  
-
-ctDNA_QC <- ctDNA %>% 
-  select(ID, MB, VAF_Limit_detection_median) %>% 
-  drop_na(VAF_Limit_detection_median)
-
-ctDNA_selected <- ctDNA_QC %>% 
-  inner_join(repetidas, by = "ID") %>% 
-  filter(VAF_Limit_detection_median <=0.5)
-
-ctDNA_quitadas <- repetidas %>% 
-  inner_join(ctDNA_QC, by = "ID") %>% 
-  filter(VAF_Limit_detection_median >0.5)
-
-View(ctDNA_selected)  
-
-
-ctDNA_variants <- ctDNA %>% 
-  select(ID, Altered_gene, coding, protein, NM, Mol_freq_por, AMP, ACMG, Type_Alteration) %>% 
-  inner_join(ctDNA_selected, by = "ID") %>% 
-  select(-c(MB.x, MB.y)) %>% 
-  mutate(value = 1,
-         n = case_when(Altered_gene == "None" ~ 0,
-                       TRUE ~ 1)) %>% 
-  mutate_at(c("n"), ~na_if(.,0)) %>% 
-  drop_na(mandard) %>% 
-  arrange(moment, mandard) 
-
-
-ctDNA_genes <- ctDNA_variants %>% 
-  group_by(codigo_BB, moment, mandard) %>% 
-  count(Altered_gene) %>% 
-  mutate_at(c("n"), ~na_if(.,0)) %>% 
-  mutate(value = 1) %>% 
-  arrange(moment, mandard) %>% 
-  mutate(Altered_gene = factor(Altered_gene, 
-                               levels = c("None",
-                                          "APC",
-                                          "GNAS",
-                                          "KRAS",
-                                          "NRAS",
-                                          "PIK3CA",
-                                          "TP53"))) %>% 
-  ungroup()
-
-
-setwd("M:/Proyecto cáncer recto/Codigo_analisisR/RECTO/Datasets")
-writexl::write_xlsx(list("ctDNA_variants" = ctDNA_variants,
-                         "ctDNA_genes" = ctDNA_genes),
-                    "ctDNA_analisis.xlsx")
-
-  
-ctDNA_genes %>%  
-  mutate(moment = factor(moment, labels = c("Basal", "Post-NAT"))) %>% 
-  ggplot(aes(Altered_gene, codigo_BB, fill = mandard, alpha = value))+
-  geom_tile(colour = "black")+
-  scale_alpha_identity(guide = "none") +
-  scale_x_discrete(position = "top")+
-  geom_text(aes(label = n))+
-  scale_fill_manual(values = c("brown1", "palegreen2")) +
-  facet_wrap(~moment) +
-  xlab("")+
-  ylab("Código paciente")+
-  labs(fill = "Mandard")+
-  theme(axis.text.x.top = element_text(angle = 90, hjust = 0, vjust = .5, size = 12,
-                                       face = "italic"),
-        axis.title = element_text(size = 15, color = "black"),
-        strip.text.x= element_text(size= 14, face = "bold"))
 
 
 

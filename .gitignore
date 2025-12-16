@@ -12,7 +12,11 @@
 *.html
 *.pdf
 *.png
+*.jpg
 *.pptx
 *.dta
 *.svg
 .DS_Store
+*.maf
+*.tsv
+ANCOMBC/
