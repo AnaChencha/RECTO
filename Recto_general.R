@@ -7,6 +7,8 @@
 #install.packages("tidyverse")
 #install.packages("readxl")
 #install.packages("writexl")
+#install.packages("irr")
+install.packages("epiR")
 
 #Cargar las librerias ----------
 library(readxl)
@@ -16,15 +18,31 @@ library(tidyr)
 library(dplyr)
 library(data.table)
 library(writexl)
+library(gtsummary)
 library(ggpubr)
+library(quantreg)
+library(broom)
+library(irr)
+library(epiR)
 
 
 #Cargar archivo -----------
 Recto <- read_xlsx("M:\\Proyecto_recto\\Muestras\\Pacientes_GN2022-RECTO_versionBUENA_9sep25.xlsx", sheet = "BD_recto_variables",
                               col_names = TRUE)
 
+# Recto %>%  count(respuesta_endoscopia)
+# filter <- Recto %>% 
+#   filter(is.na(mandard))
+
+
+#El BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
+
+Recto$CEA_1[Recto$CEA_1 == "<0,5"] <- "0.25"
+
+
+
 #BD general -----------
-Recto <- Recto %>% 
+recto_DB <- Recto %>% 
   drop_na(codigo_BB) %>% 
   select(-NHC) %>% 
   mutate_at(c("sexo", "IMC_cat", "grado_diferenciacion", "TNM_cT", "esquema", "QTesquema",
@@ -34,23 +52,28 @@ Recto <- Recto %>%
               "invasion_lifovascular", "invasion_perineural", "TNM_ypT", "TNM_ypN", "TNM_ypM", "adyuvancia",
               "NLR1_cat", "NLR_2_cat"), as.factor) %>% 
   mutate_at(vars(fecha_nacimiento, fecha_diagnostico, fecha_sangrepostneo), as.Date, format = "%Y%m%d") %>% 
-  mutate(mandard = case_when(mandard == "1.I" ~ "Good response",
+  mutate(CEA_1 = as.numeric(CEA_1), 
+         response = case_when(mandard == "1.I" ~ "Good response",
                              mandard == "2.II" ~ "Bad response",
                              mandard == "3.III" ~ "Bad response",
                              mandard == "4.IV" ~ "Bad response",
                              mandard == "5.V" ~ "Bad response",
-                             codigo_BB == "BT1150" | codigo_BB == "BT606" ~ "Bad response", 
-                             codigo_BB == "BT582" ~ "Good response", #BT1150 no se operó pero decidimos incluirlo en Bad response
-                             TRUE ~ mandard), 
-         mandard = if_else(codigo_BB == "BT617" | codigo_BB == "BT1013" | codigo_BB == "BB16390" | codigo_BB == "BT1385", 
-                           NA_character_, mandard), #Quitamos estos porque solo han tenido 1 o 2 ciclos. BT617 fue Good response con RAPIDO
-         respuesta_RM = case_when(respuesta_RM == "1.parcial" ~ "Incomplete",
-                                  respuesta_RM == "2.completa-casi completa" ~ "Incomplete",
+                             codigo_BB == "BT1150" | codigo_BB == "BT606" ~ "Bad response", #
+                             codigo_BB == "BT582" |  codigo_BB == "BT893" | codigo_BB == "BT1047" | codigo_BB == "BT1086" ~ "Good response", #Pacientes que siguen en respuesta al menos con 1 año de seguimiento
+                             codigo_BB == "BT1244" ~ "Good response", #lo operan después y es Mandard I
+                             TRUE ~ mandard), #hemos vuelto a incluir aquellos que han tenido 1 o 2 ciclos "BT617", "BT1013", "BT1385"
+         respuesta_RM = case_when(respuesta_RM == "1.parcial" ~ "Partial",
+                                  respuesta_RM == "2.completa-casi completa" ~ "Near-complete",
                                   respuesta_RM == "3.completa" ~ "Complete"),
-         respuesta_RM = if_else(codigo_BB == "BT617" | codigo_BB == "BT1013" | codigo_BB == "BB16390" | codigo_BB == "BT1385",
-                                NA_character_, respuesta_RM),
-         mandard = factor(mandard, levels = c("Good response", "Bad response")), 
-         respuesta_RM = factor(respuesta_RM),
+         respuesta_endoscopia = case_when(respuesta_endoscopia == "1.parcial" ~ "Partial",
+                                          respuesta_endoscopia == "2.completa-casi completa" ~ "Near-complete",
+                                          respuesta_endoscopia == "3. completa" ~ "Complete", 
+                                          respuesta_endoscopia == "3.completa" ~ "Complete"),
+         esquema2 = case_when(esquema == "1.RAPIDO" ~ "1.RAPIDO",
+                              TRUE ~ "2.Otros TTD"),
+         response = factor(response, levels = c("Bad response", "Good response")), 
+         respuesta_RM = factor(respuesta_RM, levels = c("Complete", "Near-complete", "Partial")),
+         respuesta_endoscopia = factor(respuesta_endoscopia, levels = c("Complete", "Near-complete", "Partial")),
          TNM_cT = case_when(TNM_cT == "T2." ~ "T2",
                             TNM_cT == "T3." ~ "T3",
                             TNM_cT == "T3a." ~ "T3",
@@ -94,18 +117,77 @@ Recto <- Recto %>%
            case_when(sexo == "1.varon" ~ "Male",
                      sexo == "2.mujer" ~ "Female"),
          sexo =
-           factor(sexo, levels = c("Female", "Male")))
+           factor(sexo, levels = c("Male", "Female"))) %>% 
+  relocate(response, .after = mandard)
 
 
-Tabla_general <- Recto %>% 
-  drop_na(mandard) %>% 
-  select(mandard, sexo, peso, talla, IMC, IMC_cat, alcohol, tabaco, esquema, QTesquema, MMRp, grado_diferenciacion,
+View(recto_DB[c("codigo_BB", "response","mandard","difusion_mean1","difusion_mean2", "CEA_1")])
+
+
+str(recto_DB)
+
+Tabla_general <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(response, mandard,sexo, peso, talla, IMC, IMC_cat, alcohol, tabaco, esquema, QTesquema, MMRp, grado_diferenciacion,
          TNM_cT, TNM_cN, TNM_cM, localizacion, margen_afectacion, EMVI, afectacion_esfinter, respuesta_RM, respuesta_endoscopia,
-         calidad_mesorrecto, margen_reseccion_ap, invasion_lifovascular, invasion_perineural, adyuvancia) %>% 
-  tbl_summary(by = mandard, type = list(where(is.numeric) ~ "continuous",
+         calidad_mesorrecto, margen_reseccion_ap, invasion_lifovascular, invasion_perineural, adyuvancia, glucosa_1,albumina_1,neutrofilos_1,
+         linfocitos_1, plaquetas_1, NLR_1, CEA_1) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_general
+
+
+tau_val <- 
+  
+set.seed(123)
+
+resonancia_ajustes <- recto_DB %>% 
+  select(codigo_BB, difusion_mean1, difusion_mean2, dif_mean_por, difusion_median1, difusion_median2, dif_median_por,
+         difusion_simetria1, difusion_simetria2, dif_simetria_por, difusion_curtosis1, difusion_curtosis2,
+         dif_curtosis_por, response, sexo) %>% 
+  drop_na(response) %>% 
+  pivot_longer(!c("codigo_BB", "response", "sexo"), names_to = "parameter", values_to = "value") %>% 
+  drop_na(value) %>% 
+  mutate(sexo = factor(sexo, levels = c("Male", "Female")),
+         response = factor(response, levels = c("Bad response", "Good response"))) %>% 
+  nest(data = -parameter) %>% 
+  mutate(
+    test = map(
+      data,
+      ~ {
+        modelo <- rq(value ~ response + sexo, data = .x, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000      # <<--- fija las 1000 repeticiones bootstrap
+        )
+      }
+    )
+  ) %>%
+  unnest(test) %>%
+  filter(term %in% c("responseGood response", "sexoFemale")) %>%
+  mutate(
+    coef_name = case_when(
+      term == "responseGood response" ~ "response",
+      term == "sexoFemale" ~ "sexo"
+    )
+  )%>% 
+  select(parameter, coef_name, estimate, p.value) %>%
+  pivot_wider(
+    names_from = coef_name,
+    values_from = c(estimate, p.value),
+    names_sep = "_"
+  ) %>%
+  # ajustar p únicamente del efecto de response
+  mutate(
+    p.adjust = p.adjust(p.value_response, method = "BH")) %>%
+  arrange(p.value_response)
+  
+  
+
+view(resonancia_ajustes)
+
+
 
 #BT1093 y BT963, muerte prematura, el BT963 hizo esquema rápido y lo terminó, ¿podríamos incluirlo como BAD response?
 
@@ -116,9 +198,9 @@ Tabla_general
 
 ##Resonancia----------
 
-Normalidad_GR <- Recto %>% 
-  drop_na(mandard) %>% 
-  filter(mandard == "Good response") %>% 
+Normalidad_GR <- recto_DB %>% 
+  drop_na(response) %>% 
+  filter(response == "Good response") %>% 
   summarise(n =n(),
             difusion_mean1_n = shapiro.test(difusion_mean1)$p.value,
             difusion_median1_n = shapiro.test(difusion_median1)$p.value,
@@ -137,9 +219,9 @@ Normalidad_GR <- Recto %>%
                                p.value <= 0.05 ~ "not_normal")) %>%  print(n=50)
 
 
-Normalidad_BR <- Recto %>% 
-  drop_na(mandard) %>% 
-  filter(mandard == "Bad response") %>% 
+Normalidad_BR <- recto_DB %>% 
+  drop_na(response) %>% 
+  filter(response == "Bad response") %>% 
   summarise(n =n(),
             difusion_mean1_n = shapiro.test(difusion_mean1)$p.value,
             difusion_median1_n = shapiro.test(difusion_median1)$p.value,
@@ -161,49 +243,41 @@ Normalidad_BR <- Recto %>%
 
 ##Datos clinicos-------
 
-Normalidad_GR_c <- Recto %>% 
-  drop_na(mandard) %>% 
-  filter(mandard == "Good response") %>% 
+View(Recto_DB[c("")])
+
+Normalidad_GR_c <- recto_DB %>% 
+  drop_na(response) %>% 
+  filter(response == "Good response") %>% 
   summarise(n =n(),
             peso_n = shapiro.test(peso)$p.value,
             talla_n = shapiro.test(talla)$p.value,
             IMC_n = shapiro.test(IMC)$p.value,
+            glucosa_1_n = shapiro.test(glucosa_1)$p.value,
             albumina_1_n = shapiro.test(albumina_1)$p.value,
             neutrofilos_1_n = shapiro.test(neutrofilos_1)$p.value,
             linfocitos_1_n = shapiro.test(linfocitos_1)$p.value,
             plaquetas_1_n = shapiro.test(plaquetas_1)$p.value,
             NLR_1_n = shapiro.test(NLR_1)$p.value,
-            PLR_2_n = shapiro.test(PLR_2)$p.value,
-            albumina_2_n = shapiro.test(albumina_2)$p.value,
-            neutrofilos_2_n = shapiro.test(neutrofilos_2)$p.value,
-            linfocitos_2_n = shapiro.test(linfocitos_2)$p.value,
-            plaquetas_2_n = shapiro.test(plaquetas_2)$p.value,
-            NLR_2_n = shapiro.test(NLR_2)$p.value,
-            PLR_2_n = shapiro.test(PLR_2)$p.value) %>% 
+            CEA_1_n = shapiro.test(CEA_1)$p.value) %>% 
   pivot_longer(!n, names_to = "parameter", values_to = "p.value") %>% 
   mutate(normality = case_when(p.value > 0.05 ~ "normal", 
                                p.value <= 0.05 ~ "not_normal")) %>%  print(n=50)
 
 
-Normalidad_BR_c <- Recto %>% 
-  drop_na(mandard) %>% 
-  filter(mandard == "Bad response") %>% 
+Normalidad_BR_c <- recto_DB %>% 
+  drop_na(response) %>% 
+  filter(response == "Bad response") %>% 
   summarise(n =n(),
             peso_n = shapiro.test(peso)$p.value,
             talla_n = shapiro.test(talla)$p.value,
             IMC_n = shapiro.test(IMC)$p.value,
+            glucosa_1_n = shapiro.test(glucosa_1)$p.value,
             albumina_1_n = shapiro.test(albumina_1)$p.value,
             neutrofilos_1_n = shapiro.test(neutrofilos_1)$p.value,
             linfocitos_1_n = shapiro.test(linfocitos_1)$p.value,
             plaquetas_1_n = shapiro.test(plaquetas_1)$p.value,
             NLR_1_n = shapiro.test(NLR_1)$p.value,
-            PLR_2_n = shapiro.test(PLR_2)$p.value,
-            albumina_2_n = shapiro.test(albumina_2)$p.value,
-            neutrofilos_2_n = shapiro.test(neutrofilos_2)$p.value,
-            linfocitos_2_n = shapiro.test(linfocitos_2)$p.value,
-            plaquetas_2_n = shapiro.test(plaquetas_2)$p.value,
-            NLR_2_n = shapiro.test(NLR_2)$p.value,
-            PLR_2_n = shapiro.test(PLR_2)$p.value) %>% 
+            CEA_1_n = shapiro.test(CEA_1)$p.value) %>% 
   pivot_longer(!n, names_to = "parameter", values_to = "p.value") %>% 
   mutate(normality = case_when(p.value > 0.05 ~ "normal", 
                                p.value <= 0.05 ~ "not_normal")) %>%  print(n=50)
@@ -211,10 +285,49 @@ Normalidad_BR_c <- Recto %>%
 #Dataset RECTO-----
 
 setwd("M:/Proyecto_recto/Codigo_analisisR/RECTO/Datasets")
-writexl::write_xlsx(list("recto_DB" = Recto),
+writexl::write_xlsx(list("recto_DB" = recto_DB),
                     "Recto_analisis.xlsx")
 
 
+
+kappa_index <- recto_DB %>% 
+  mutate(
+    respuesta_RM_k = case_when(respuesta_RM == "Partial" ~ "Bad response",
+                             respuesta_RM == "Near-complete" ~ "Bad response",
+                             respuesta_RM == "Complete" ~ "Good response"),
+    respuesta_endoscopia_k = case_when(respuesta_endoscopia == "Partial" ~ "Bad response",
+                                     respuesta_endoscopia == "Near-complete" ~ "Bad response",
+                                     respuesta_endoscopia == "Complete" ~ "Good response"),
+    respuesta_RM_k = factor(respuesta_RM_k, levels = c("Good response", "Bad response")),
+    respuesta_endoscopia_k = factor(respuesta_endoscopia_k, levels = c("Good response", "Bad response")),
+    response = factor(response, levels = c("Good response", "Bad response"))
+  )
+
+kappa_complete1 <- kappa_index %>% 
+  filter(!is.na(response), !is.na(respuesta_RM_k)) %>% 
+  select(respuesta_RM_k, response)
+  
+tabla1_kappa <-  kappa_complete1 %>%
+  with(table(respuesta_RM_k, response))
+
+
+kappa2(kappa_complete1)
+epi.tests(tabla1_kappa)
+
+kappa_complete2 <- kappa_index %>% 
+  filter(!is.na(response), !is.na(respuesta_endoscopia_k)) %>% 
+  select(respuesta_endoscopia_k, response)
+
+tabla2_kappa <-  kappa_complete2 %>%
+  with(table(respuesta_endoscopia_k, response))
+
+
+kappa2(kappa_complete2)
+epi.tests(tabla2_kappa)
+
+
+
+  
 
 
 

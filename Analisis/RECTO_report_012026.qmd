@@ -1,0 +1,1475 @@
+---
+title: "RECTO_report"
+date: today
+format: 
+  html:
+    fontsize: medium
+    embed-resources: true
+    html-table-processing: none
+    self-contained-math: true
+    toc: true
+    toc-title: Contents
+execute:
+  echo: false
+  warning: false
+  editor_options:
+    chunk_output_type: console
+---
+
+Elaborado por: Ana Elsa Huerta Hernández
+
+
+```{r}
+#| label: load-packages
+#| include: false
+
+library(readxl)
+library(tidyverse)
+library(ggplot2)
+library(gtsummary)
+library(broom)
+library(car)
+library(rstatix)
+library(ggpubr)
+library(cutpointr)
+library(vegan)
+library(ggtext)
+library(ggrepel)
+library(ggbreak)
+library(pals) 
+library(data.table)
+library(dplyr)
+library(data.table)
+library(readr)
+library(purrr)
+library(utils)
+library(here)
+library(maftools)
+library(quantreg)
+
+
+recto_DB <- read_xlsx(
+  here("Datasets", "Recto_analisis.xlsx"), sheet = "recto_DB", col_names = TRUE)
+
+citometry_wide <- read_xlsx(
+  here("Datasets", "citometria_analisis.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
+
+cytometry_long <- read_xlsx(
+  here("Datasets", "citometria_analisis.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
+
+ctDNA_QC <- read_xlsx(
+  here("Docs_extra", "ctDNA", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "ctDNA_QC", col_names = TRUE)
+
+microbiota_long_nofilter <- read_xlsx(
+  here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_nofilter", col_names = TRUE)
+
+microbiota_long_filter <- read_xlsx(
+  here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_filter_mas10por", col_names = TRUE)
+
+microbiota_long_menos10por <- read_xlsx(
+  here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_menos10por", col_names = TRUE)
+
+metadata <- read_xlsx(
+  here("Datasets", "Microbiota_join.xlsx"), sheet = "metadata", col_names = TRUE)
+
+nmds_genus_b <- read_xlsx(
+  here("Datasets", "Microbiota_join.xlsx"), sheet = "nmds_genus_b", col_names = TRUE)
+
+nmds_genus_PT <- read_xlsx(
+  here("Datasets", "Microbiota_join.xlsx"), sheet = "nmds_genus_PT", col_names = TRUE)
+
+Response_nofilter <- read_xlsx(
+  here("Datasets", "Microbiota_join.xlsx"), sheet = "Response_nofilter", col_names = TRUE)
+
+Response_filter <- read_xlsx(
+  here("Datasets", "Microbiota_join.xlsx"), sheet = "Response_filter", col_names = TRUE)
+
+```
+
+# Flowchart participants
+
+En el grupo de "Good reponders" se encuentran todos aquellos pacientes que fueron TRG 1 y aquellos que siguiendo con la estrategia de W&W, cuenten con un seguimiento de al menos 1 año desde el fin de la neoadyuvancia y sigan en respuesta, en este análisis se han incluido pacientes que tuvieron solo 1 o 2 ciclos de QT. En el grupo de "Bad responders" se encuentran el resto de categorías Mandard (TRG 2-5) y aquellos pacientes que aún no teniendo cirugía hayan tenido una respuesta incompleta (no se quisieron operar) en las pruebas post-neoadyuvancia o hayan recaído (w&W). 
+
+Tomando en cuenta esta clasificación tenemos en el grupo de "Good response" un total de 14 pacientes, 11 TRG1 y 3 sin mandard pero con seguimiento de al menos 1 año y en "Bad response" un total de 40 paciente, 10 TRG2, 16 TRG3, 8 TRG4, 4 TRG5 y 2 sin cirugía (1 w&w con recaída y otro que no se pudo operar pero tuvo mala respuesta). 
+
+
+![Flowchart of patients included in RECTO study.](M:/Proyecto_recto/Codigo_analisisR/RECTO/Docs_extra/FlowChart_paticipants.jpg)
+
+# Tabla general
+
+```{r}
+#| label: tbl-General-todos
+#| tbl-cap: Características generales de todos los pacientes incluidos
+
+Tabla_general <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(response, sexo, edad_diagnostico, peso, talla, IMC, IMC_cat, alcohol, tabaco, mandard,esquema, QTesquema, MMRp, grado_diferenciacion,
+         TNM_cT, TNM_cN, TNM_cM, localizacion, margen_afectacion, EMVI, afectacion_esfinter, respuesta_RM, respuesta_endoscopia,
+         calidad_mesorrecto, margen_reseccion_ap, invasion_lifovascular, invasion_perineural, adyuvancia, tumor_mucinoso) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+                                                       all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Tabla_general
+```
+
+# Resonancia
+
+De los pacientes pacientes incluidos en el grupo de "Bad response", 3 son mucinosos (BT701, BT1014, BT1069) y no tienen datos de difusión de la resonancia magnética, otros dos cuyas pruebas (basal y post-tratamiento) salieron artefactadas (BT927 y BT979) y dos tienen artefactada o es de mala calidad la segunda resonancia (BT1243 y BT1225). De los Good responders hay un paciente (BT1141) en el cual ambas resonancias (basal y post-tratamiento) salen artefactadas.
+
+```{r}
+#| label: tbl-Resonancia-parametros-basal
+#| tbl-cap: Parámetros de la difusión de la Resonancia Magnética
+
+Tabla_resonancia <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(response, difusion_mean1, difusion_mean2, dif_mean_por, difusion_median1, difusion_median2, dif_median_por,
+         difusion_simetria1, difusion_simetria2, dif_simetria_por, difusion_curtosis1, difusion_curtosis2,
+         dif_curtosis_por) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+                                                       all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Tabla_resonancia
+```
+
+
+# Citometría
+
+En la siguiente tabla se compara a nivel basal, post RT (solo en esquema RAPIDO) y post NAT cada uno de los lo marcagores Good response vs Bad response. 
+
+## Good vs Bad
+
+```{r}
+#| label: tbl-citometria
+#| tbl-cap: Marcadores de citometría a nivel basal al diagnóstico y post-NAT (post-neo) entre grupos.
+
+tbl_citometria <- citometry_wide %>% 
+  drop_na(response) %>% 
+  select(-codigo_BB) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+                                        all_dichotomous() ~ "categorical")) %>% 
+  add_p() %>% 
+  add_q()
+tbl_citometria
+  
+```
+
+### Basal
+
+Además de realizar comparaciones de los valores en porcentaje, a nivel basal, se realizaron las comparaciones ajustando por sexo siguiendo dos métodos: el test de Van Elteren o Wilcoxon estratificado, que lo que te hace es dentro de cada sexo compara good response vs bad response y luego combina los resultados ponderando por tamaño del estrato, el problema es que tenemos muy pocas mujeres y eso hace que este aproximación no sea la más adecuada puesto que tiene poca potencia y el resultado es inestable. Otra aproximación que se hizo fue el ajuste usando regresión cuantílica, que lo que hace es evaluar las diferencias de la mediana entre la respuesta y el ajuste por sexo, considero que esta segunda aproximación sería la más adecuada para hacer ajustes. 
+
+Considero que es necesario ajustar por sexo, porque en nuestra muestra, ya empezamos con diferencias a nivel basal entre sexos. En la siguiente tabla se presentan aquellas poblaciones que mostraron cambios significativos (p<0.05) o con tendencia (p<0.1) en la muestra "Basal" sin ajustar y ajustando "Basal_adj_sexovE" usando Van Elteren y "Basal_adj_sexo_regcuant" usando regresión cuantílica. También se hizo una comparación a nivel Basal entre sexos "Basal_sexo", donde podemos ver que partimos diferencias entre sexos. 
+
+
+```{r}
+citometria_significativas_basal <- cytometry_long %>%
+  filter(moment == "Basal") %>% 
+  mutate(response = factor(response, levels = c("Bad response", "Good response")),
+         sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
+  nest(data = -Cells) %>%
+  mutate(test = map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.1) %>%
+  select(Cells, p.value, p.adjust) %>% 
+  arrange(p.value) %>% 
+  mutate(moment = "Basal") %>% 
+  relocate(moment)
+
+
+citometria_significativas_sexo_basal <- cytometry_long %>%
+  filter(moment == "Basal") %>% 
+  mutate(response = factor(response, levels = c("Bad response", "Good response")),
+         sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
+  nest(data = -Cells) %>%
+  mutate(test = map(.x=data, ~wilcox.test(per~sexo, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.1) %>%
+  select(Cells, p.value, p.adjust) %>% 
+  arrange(p.value) %>% 
+  mutate(moment = "Basal_sexo") %>% 
+  relocate(moment)
+
+
+citometria_significativas_basal_ajustado_sexo <- cytometry_long %>% 
+  mutate(sexo = factor(sexo, levels = c("Male", "Female")),
+         response = factor(response, levels = c("Bad response", "Good response")),
+         per = as.numeric(per)) %>% 
+  filter(moment == "Basal") %>% 
+  drop_na(response) %>% 
+  nest(data = -Cells) %>% 
+  mutate(test = map(data, 
+                    ~ {
+                      test <- wilcox_test(
+                        per ~ response | sexo, 
+                        data = .x, 
+                        distribution = "approximate") 
+  tibble(
+    p.value   = as.numeric(pvalue(test)),
+    statistic = as.numeric(statistic(test))  # estadístico de prueba (Z o T según tipo)
+  )
+                    })) %>%
+  unnest(test) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  filter(p.value < 0.1) %>%
+  select(Cells, p.value, p.adjust) %>%
+  arrange(p.value) %>%
+  mutate(moment = "Basal_adj_sexovE") %>%
+  relocate(moment)
+
+
+tau_val <- 0.5   # cuantil deseado (0.5 = mediana)
+
+
+set.seed(123)
+
+citometria_significativas_basal_ajuste_regquant <- cytometry_long %>%
+  filter(moment == "Basal") %>%
+  mutate(response = factor(response, levels = c("Bad response", "Good response")),
+         sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
+  drop_na(response) %>% 
+  nest(data = -Cells) %>%
+  mutate(
+    test = map(
+      data,
+      ~ {
+        modelo <- rq(per ~ response + sexo, data = .x, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000      # <<--- fija las 1000 repeticiones bootstrap
+        )
+      }
+    )
+  ) %>%
+  unnest(test) %>%
+  filter(term %in% c("responseGood response", "sexoFemale")) %>%
+  mutate(
+    coef_name = case_when(
+      term == "responseGood response" ~ "response",
+      term == "sexoFemale" ~ "sexo"
+    )
+    )%>% 
+  select(Cells, coef_name, estimate, p.value) %>%
+  pivot_wider(
+    names_from = coef_name,
+    values_from = c(estimate, p.value),
+    names_sep = "_"
+  ) %>%
+  # ajustar p únicamente del efecto de response
+  mutate(
+    p.adjust = p.adjust(p.value_response, method = "BH"),
+    moment = "Basal_adj_sexo_regcuant"
+  ) %>%
+  filter(p.value_response < 0.1) %>%
+  arrange(p.value_response) %>%
+  relocate(moment)
+
+
+citometria_significativas_basal_ajuste_regquant_b <- citometria_significativas_basal_ajuste_regquant %>% 
+  select(moment, Cells, p.value_response, p.adjust) %>% 
+  rename(p.value = p.value_response)
+
+#quité en filter estimate, statistic, 
+
+
+citometria_significativas_basal <- rbind(citometria_significativas_basal, citometria_significativas_sexo_basal)
+citometria_significativas_basal <- rbind(citometria_significativas_basal, citometria_significativas_basal_ajustado_sexo)
+citometria_significativas_basal <- rbind(citometria_significativas_basal, citometria_significativas_basal_ajuste_regquant_b)
+
+```
+
+Para visualizar el ajuste y las diferencias, de aquellas poblaciones que mostraron mayores cambios se ha graficado el valor real y el valor ajustado (quitando el efecto del sexo) de acuerdo a la regresión cuantílica. 
+
+
+
+
+### Gráficos: significativas
+
+Hemos graficado solo las poblaciones que en algún momento salieron diferentes Good response vs Bad response o que tienen una p cercana a la significación estadística. 
+
+```{r}
+#| label: fig-significativas-citometria-GvsB
+#| fig-cap: Marcadores citometría con cambios significativos Good response vs Bad response
+#| fig-width: 10
+#| fig-height: 11
+
+my_comparisons <- list(c("Bad response", "Good response"))
+
+A <- cytometry_long %>%
+  filter(Cells == "klrg1neg_cd28pos" & moment == "Basal") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Basal %KLGR1-CD28+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+B <- cytometry_long %>%
+  filter(Cells == "P2_cd8pos_cd4neg" & moment == "Post_NAT") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Post_NAT %CD8+CD4- \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+C <- cytometry_long %>%
+  filter(Cells == "P2_cd3pos" & moment == "Fin_RT") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Post_RT %CD3+ \n(from single viable cells)",
+       subtitle = "Patients with RAPIDO scheme")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+D <- cytometry_long %>%
+  filter(Cells == "P2_cd8neg_cd4pos" & moment == "Fin_RT") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Post_RT %CD8-CD4+ \n(from single viable cells)",
+       subtitle = "Patients with RAPIDO scheme")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+
+ggarrange(A, B, C, D, 
+          labels = c("A", "B", "C", "D"),
+          ncol = 2, nrow = 2)
+```
+
+
+### Gráficos: otras
+
+Graficos de algunas poblaciones que muestran cambios llamativos aunque no son estadísticamente significativos. 
+
+```{r}
+#| label: fig-NOsignificativas-citometria-GvsB
+#| fig-cap: Marcadores citometría con cambios llamativos pero no significativos Good response vs Bad response
+#| fig-width: 10
+#| fig-height: 21
+
+A <- cytometry_long %>%
+  filter(Cells == "cd11bpos_cd14pos_cd33pos_hladrneg" & moment == "Post_NAT") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Post_NAT %CD11b+CD14+CD33+HLADR- \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+B <- cytometry_long %>%
+  filter(Cells == "cd3pos_tcrgdpos" & moment == "Basal") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Basal CD3+TCRgd+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+C <- cytometry_long %>%
+  filter(Cells == "cd4pos_pd1pos" & moment == "Basal") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Basal CD4+PD1+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+D <- cytometry_long %>%
+  filter(Cells == "foxp3pos" & moment == "Post_NAT") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Post_NAT FOXP3+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+E <- cytometry_long %>%
+  filter(Cells == "klrg1neg_cd28pos" & moment == "Fin_RT") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Post_RT KLRG1-CD28+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+G <-cytometry_long %>%
+  filter(Cells == "klrg1pos_cd28neg" & moment == "Basal") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Basal KLRG1+CD28- \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+H <- cytometry_long %>%
+  filter(Cells == "klrg1pos_cd28neg" & moment == "Post_NAT") %>% 
+  drop_na(response) %>% 
+  mutate(moment = factor(response, labels = c("Bad response", "Good response"))) %>% 
+  ggboxplot(x= "response", y= "per", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(title = "", x= "", y = "Post_NAT KLRG1+CD28- \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "none", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+ggarrange(A, B, C, D, E, G, H,
+          labels = c("A", "B", "C", "D", "E", "F", "G"),
+          ncol = 2, nrow = 4, common.legend = TRUE, legend = "top")
+```
+
+
+## Basal vs Post_NAT
+
+A continuación se presentan las poblaciones que mostraron más cambios en alguno de los grupos, las comparaciones están hechas por vía no paramétrica, pareadas, Basal vs Post_NAT. 
+
+EN GOOD RESPONSE
+
+```{r}
+cytometry_wide_3 <- cytometry_long %>% 
+  select(-Num_cells) %>% 
+  pivot_wider(names_from = moment, values_from = per)
+
+sig__BvsPT_GR <- cytometry_wide_3 %>%
+  filter(response == "Good response") %>% 
+  arrange(Cells, codigo_BB) %>% 
+  nest(data = -Cells) %>%
+  mutate(test = map(.x=data, ~wilcox.test(Pair(Basal, Post_NAT)~1, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.1) %>%
+  select(Cells, p.value, p.adjust) %>% 
+  arrange(p.value)
+sig__BvsPT_GR 
+
+```
+
+EN BAD RESPONSE
+
+```{r}
+sig__BvsPT_BR <- cytometry_wide_3 %>%
+  filter(response == "Bad response") %>% 
+  arrange(Cells, codigo_BB) %>% 
+  nest(data = -Cells) %>%
+  mutate(test = map(.x=data, ~wilcox.test(Pair(Basal, Post_NAT)~1, data=.x) %>% tidy))%>%
+  unnest(test) %>% 
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.1) %>%
+  select(Cells, p.value, p.adjust) %>% 
+  arrange(p.value)
+sig__BvsPT_BR 
+```
+
+
+```{r}
+#| label: fig-significativas-citometria-BasalvsPostNAT
+#| fig-cap: Marcadores citometría con cambios significativos, comparando nivel Basal y Post-NAT en cada uno de los grupos
+#| fig-width: 10
+#| fig-height: 20
+
+my_comparisons_moment <- list(c("Basal", "PostNAT"))
+
+
+A <- citometry_wide %>% 
+  drop_na(P2_cd8neg_cd4pos_Basal) %>% 
+  drop_na(P2_cd8neg_cd4pos_Post_NAT) %>% 
+  select(codigo_BB, response, P2_cd8neg_cd4pos_Basal, P2_cd8neg_cd4pos_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "P2_", "P2"),
+         Cells = str_replace_all(Cells, "_c", "c")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%CD8-CD4+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+B <- citometry_wide %>% 
+  drop_na(P2_cd8pos_cd4neg_Basal) %>% 
+  drop_na(P2_cd8pos_cd4neg_Post_NAT) %>% 
+  select(codigo_BB, response, P2_cd8pos_cd4neg_Basal, P2_cd8pos_cd4neg_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "P2_", "P2"),
+         Cells = str_replace_all(Cells, "_c", "c")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%CD8+CD4- \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+C <- citometry_wide %>% 
+  drop_na(cd8pos_pd1pos_Basal) %>% 
+  drop_na(cd8pos_pd1pos_Post_NAT) %>% 
+  select(codigo_BB, response, cd8pos_pd1pos_Basal, cd8pos_pd1pos_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "_p", "p")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%CD8+PD1+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+D <- citometry_wide %>% 
+  drop_na(klrg1pos_cd28neg_Basal) %>% 
+  drop_na(klrg1pos_cd28neg_Post_NAT) %>% 
+  select(codigo_BB, response, klrg1pos_cd28neg_Basal, klrg1pos_cd28neg_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "_c", "p")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%KLRG1+CD28- \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+
+E <- citometry_wide %>% 
+  drop_na(klrg1neg_cd28pos_Basal) %>% 
+  drop_na(klrg1neg_cd28pos_Post_NAT) %>% 
+  select(codigo_BB, response, klrg1neg_cd28pos_Basal, klrg1neg_cd28pos_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "_c", "p")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%KLRG1-CD28+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+G <- citometry_wide %>% 
+  drop_na(cd11pos_pdl1pos_Basal) %>% 
+  drop_na(cd11pos_pdl1pos_Post_NAT) %>% 
+  select(codigo_BB, response, cd11pos_pdl1pos_Basal, cd11pos_pdl1pos_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "_p", "p")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%CD11b+PD1+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+ggarrange(A, B, C, D, E, G, 
+          labels = c("A", "B", "C", "D", "E", "F"),
+          ncol = 2, nrow = 3, common.legend = TRUE, legend = "top")
+
+```
+
+POBLACIONES MIELOIDES 
+
+```{r}
+#| label: fig-significativas-citometria-BasalvsPostNAT-mieloides
+#| fig-cap: Células mieloides con cambios significativos, comparando nivel Basal y Post-NAT en cada uno de los grupos
+#| fig-width: 10
+#| fig-height: 20
+
+A <- citometry_wide %>% 
+  drop_na(LDN_cd101pos_Basal) %>% 
+  drop_na(LDN_cd101pos_Post_NAT) %>% 
+  select(codigo_BB, response, LDN_cd101pos_Basal, LDN_cd101pos_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "_c", "c")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%LDN CD101+")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+B <- citometry_wide %>% 
+  drop_na(LDN_cd62lpos_Basal) %>% 
+  drop_na(LDN_cd62lpos_Post_NAT) %>% 
+  select(codigo_BB, response, LDN_cd62lpos_Basal, LDN_cd62lpos_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "_c", "c")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%LDN CD62L+")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+C <- citometry_wide %>% 
+  drop_na(P3_LDN_cd11bneg_Basal) %>% 
+  drop_na(P3_LDN_cd11bneg_Post_NAT) %>% 
+  select(codigo_BB, response, P3_LDN_cd11bneg_Basal, P3_LDN_cd11bneg_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "P3_", "P3"),
+         Cells = str_replace_all(Cells, "_c", "c")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%LDN CD11b-")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+D <- citometry_wide %>% 
+  drop_na(LDN_cxcr2pos_cxcr4neg_Basal) %>% 
+  drop_na(LDN_cxcr2pos_cxcr4neg_Post_NAT) %>% 
+  select(codigo_BB, response, LDN_cxcr2pos_cxcr4neg_Basal, LDN_cxcr2pos_cxcr4neg_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "_c", "c")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%LDN CXCR2+ CXCR4-")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+E <- citometry_wide %>% 
+  drop_na(LDN_cxcr2neg_cxcr4neg_Basal) %>% 
+  drop_na(LDN_cxcr2neg_cxcr4neg_Post_NAT) %>% 
+  select(codigo_BB, response, LDN_cxcr2neg_cxcr4neg_Basal, LDN_cxcr2neg_cxcr4neg_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "_c", "c")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%LDN CXCR2- CXCR4-")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+G <- citometry_wide %>% 
+  drop_na(LDN_cd33dim_hladrneg_Basal) %>% 
+  drop_na(LDN_cd33dim_hladrneg_Post_NAT) %>% 
+  select(codigo_BB, response, LDN_cd33dim_hladrneg_Basal, LDN_cd33dim_hladrneg_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "_h", "h"),
+         Cells = str_replace_all(Cells, "_c", "c")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%LDN CD33dim HLADR-")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+ggarrange(A, B, C, D, E, G, 
+          labels = c("A", "B", "C", "D", "E", "G"),
+          ncol = 2, nrow = 3, common.legend = TRUE, legend = "top")
+```
+
+
+
+## Dinámicas
+
+Dinámicas se refiere, seleccionando aquellos pacientes que tuvieron esquema RAPIDO, 3 muestras (basal, post-RT, post-NAT). Se realizó un test de Friedman y solo se presentan los resultados más significativos. Se hizo el análisis por separado de los good responders y de los bad responders.
+
+EN GOOD RESPONSE
+
+```{r}
+Friedman_GR <- cytometry_wide_3 %>% 
+  drop_na(Post_NAT, Basal, Fin_RT) %>% 
+  filter(response == "Good response") %>% 
+  group_by(Cells) %>% 
+  summarise(
+    test = list(
+      friedman.test(cbind(Basal, Fin_RT, Post_NAT)))
+  ) %>% 
+  mutate(p_value = map_dbl(test, ~ .x$p.value)) %>% 
+  filter(p_value < 0.1) %>% 
+  arrange(p_value) %>% 
+  print(n = 11)
+```
+
+```{r}
+df_Friedman <- cytometry_wide_3 %>% 
+  drop_na(Post_NAT, Basal, Fin_RT) %>% 
+  pivot_longer(cols = c("Post_NAT", "Basal", "Fin_RT"), names_to = "moment", values_to = "per") %>% 
+  mutate(moment = factor(moment, levels = c("Basal", "Fin_RT", "Post_NAT")))
+```
+
+```{r}
+#| label: fig-significativas-dinamicaRAPIDO-GR
+#| fig-cap: Células con cambios a lo largo del tratamiento o cercanas a la significación en Good responders 
+
+df_Friedman %>% 
+  drop_na(response) %>% 
+  filter(Cells == "cd3pos_tcrgdpos") %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  labs(title = "", x= "", y = "%CD3+TCRgd+")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+```
+
+EN BAD RESPONSE
+
+```{r}
+Friedman_BR <- cytometry_wide_3 %>% 
+  drop_na(Post_NAT, Basal, Fin_RT) %>% 
+  filter(response == "Bad response") %>% 
+  group_by(Cells) %>% 
+  summarise(
+    test = list(
+      friedman.test(cbind(Basal, Fin_RT, Post_NAT)))
+  ) %>% 
+  mutate(p_value = map_dbl(test, ~ .x$p.value)) %>% 
+  filter(p_value < 0.1) %>% 
+  arrange(p_value) %>% 
+  print(n = 11)
+```
+
+```{r}
+#| label: fig-significativas-dinamicaRAPIDO-BR
+#| fig-cap: Células con cambios a lo largo del tratamiento o cercanas a la significación en Bad responders. Se hizo un análisis Post-hoc para ver dónde había diferencias y solo se detectaron en los LDN CXCR2+CXCR4- (ver gráfico)
+#| fig-width: 10
+#| fig-height: 20
+
+A <- df_Friedman %>% 
+  drop_na(response) %>% 
+  filter(Cells == "P2_cd8pos_cd4neg") %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  labs(title = "", x= "", y = "%CD8+CD4-")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+B <- df_Friedman %>% 
+  drop_na(response) %>% 
+  filter(Cells == "cd4pos_pd1pos") %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  labs(title = "", x= "", y = "%CD4+PD1+")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+  
+C <- df_Friedman %>% 
+  drop_na(response) %>% 
+  filter(Cells == "LDN_cxcr2pos_cxcr4neg") %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  labs(title = "", x= "", y = "%LDN CXCR2+CXCR4-", subtitle = "PostHoc, diferente Basal vas Post_NAT p = 0.047")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+ggarrange(A, B, C, 
+          labels = c("A", "B", "C"),
+          ncol = 1, nrow = 3, common.legend = TRUE, legend = "top")
+```
+
+# ctDNA
+
+En colaboración con CIMA-LAB se han secuenciado hasta ahora 93 muestras (48 basales y 45 post_NAT). De las 48 basales, 7 son repetidas y seleccionamos la de mejor calidad. Quedando un total de 86 muestras secuenciadas (41 basales y 45 post_NAT). Como criterio de calidad hemos puesto el filtro de un límite de detección (LOD) medio mínimo de <= 0.5. Así, siguiendo este criterio, de las 41 basales, 28 pasaron este filtro y 13 se quitaron para este análisis (debido a un LOD > 0.5). De las 45 post_NAT 29 pasaron ese filtro y 16 se quitaron para este análisis (15 con un LOD >0.5 y 1 sin LOD). Así, de las 28 basales, 26 tienen la respuesta (8 Good response, 18 Bad response, 2 sin respuesta) y de las 29 post_NAT, 25 tienen la respuesta (7 Good response, 18 Bad response, 4 sin respuesta). Además tenemos un total de 18 pacientes con ambas muestras secuenciadas y que hay pasado el QC (6 Good response y 12 Bad response).
+
+## QC parameters
+
+A continuación se presenta una comparación entre aquellas que pasaron el filtro y las que no por si hay algún dato que nos permita identificar el por qué.
+
+```{r}
+#| label: tbl-ctDNA-basal
+#| tbl-cap: Muestras de secuenciación basales, comparación entre las que cumplen el QC establecido y las que no.
+
+clinicas <- ctDNA_QC %>%
+  drop_na(response) %>% 
+  select(-response) %>% 
+  left_join(recto_DB, by = "codigo_BB") %>% 
+  rename(Tumor_Sample_Barcode =  Sample.ID)
+
+
+Tabla_QC <- clinicas %>% 
+  select(detection_class, response, Sample.Type, sexo, edad_diagnostico, LOD_sec, 
+         ng_ul, ng_total, CFDNA_percentage) 
+
+
+Tabla_QC_basal <- Tabla_QC %>% 
+  filter(Sample.Type == "basal") %>% 
+  select(-Sample.Type) %>% 
+  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous",
+                                                all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Tabla_QC_basal
+```
+
+```{r}
+#| label: tbl-ctDNA-PT
+#| tbl-cap: Muestras de secuenciación post-NAT, comparación entre las que cumplen el QC establecido y las que no.
+
+Tabla_QC_PT <- Tabla_QC %>% 
+  filter(Sample.Type == "post_NAT") %>% 
+  select(-Sample.Type) %>% 
+  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous",
+                                                all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Tabla_QC_PT
+```
+
+```{r}
+#| label: fig-correlacion-ctDNAQC
+#| fig-cap: Correlación entre el límite de detección y la cantidad de ng de DNA disponible
+#| fig-width: 15
+#| fig-height: 15
+
+res <- cor.test(
+  log10(ctDNA_QC$LOD_sec), 
+  log10(ctDNA_QC$ng_ul),
+  use = "complete.obs",
+  method = "pearson"
+)
+
+r <- res$estimate
+p <- res$p.value
+
+text_label <- paste0("r = ", round(r,2), "\np = ", signif(p, 3))
+
+A <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(LOD_sec), y=log10(ng_ul), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red")
+  )+
+  annotate("text", 
+           x= 1,
+           y= 1,
+           label = text_label,
+           hjust = 0,
+           vjust = 0,
+           size = 5
+           ) +
+  theme(
+    axis.line.x = element_line(color = "black", linewidth = 0.5),
+    axis.line.y = element_line(color = "black", linewidth = 0.5),
+    panel.background = element_blank()
+  )
+
+res2 <- cor.test(
+  log10(ctDNA_QC$LOD_sec), 
+  log10(ctDNA_QC$CFDNA_percentage),
+  use = "complete.obs",
+  method = "pearson"
+)
+
+r2 <- res2$estimate
+p2 <- res2$p.value
+
+text_label2 <- paste0("r = ", round(r2,2), "\np = ", signif(p2, 3))
+
+B <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(LOD_sec), y=log10(CFDNA_percentage), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red")
+  )+
+  annotate("text", 
+           x= 1.4,
+           y= 1.99,
+           label = text_label2,
+           hjust = 0,
+           vjust = 0,
+           size = 5
+  ) +
+  theme(
+    axis.line.x = element_line(color = "black", linewidth = 0.5),
+    axis.line.y = element_line(color = "black", linewidth = 0.5),
+    panel.background = element_blank()
+  )
+
+
+res3 <- cor.test(
+  log10(ctDNA_QC$LOD_sec), 
+  log10(ctDNA_QC$ng_total),
+  use = "complete.obs",
+  method = "pearson"
+)
+
+r3 <- res3$estimate
+p3 <- res3$p.value
+
+text_label3 <- paste0("r = ", round(r3,2), "\np = ", signif(p3, 3))
+
+C <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(LOD_sec), y=log10(ng_total), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red")
+  )+
+  annotate("text", 
+           x= 1.4,
+           y= 2.5,
+           label = text_label3,
+           hjust = 0,
+           vjust = 0,
+           size = 5
+  ) +
+  theme(
+    axis.line.x = element_line(color = "black", linewidth = 0.5),
+    axis.line.y = element_line(color = "black", linewidth = 0.5),
+    panel.background = element_blank()
+  )
+
+
+res4 <- cor.test(
+  log10(ctDNA_QC$CFDNA_percentage), 
+  log10(ctDNA_QC$ng_total),
+  use = "complete.obs",
+  method = "pearson"
+)
+
+r4 <- res4$estimate
+p4 <- res4$p.value
+
+text_label4 <- paste0("r = ", round(r4,2), "\np = ", signif(p4, 3))
+
+D <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(CFDNA_percentage), y=log10(ng_total), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red")
+  )+
+  annotate("text", 
+           x= 1.8,
+           y= 2.5,
+           label = text_label4,
+           hjust = 0,
+           vjust = 0,
+           size = 5
+  ) +
+  theme(
+    axis.line.x = element_line(color = "black", linewidth = 0.5),
+    axis.line.y = element_line(color = "black", linewidth = 0.5),
+    panel.background = element_blank()
+  )
+
+ggarrange(A, B, C, D, 
+          labels = c("A", "B", "C", "D"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+```
+
+
+## Oncoplots
+
+```{r}
+clin <- clinicas %>% 
+  rename(Sex = sexo,
+         BMI_cat = IMC_cat,
+         Age = edad_diagnostico,
+         Scheme = esquema,
+         Response = response) %>% 
+  mutate(Sex = factor(Sex, 
+                      labels = c("Male", "Female")),
+         BMI_cat = factor(BMI_cat, 
+                          levels = c("bajo peso", "normal", "sobrepeso", "obesidad"),
+                          labels = c("underweight", "normalweight", "overweight","obesity")),
+         Scheme = factor(Scheme, labels = c("RAPIDO", "Concomitant")), 
+         Age = as.character(Age)) %>% 
+  select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Sex, BMI_cat, Age, Scheme, Response, TNM_cT, TNM_cN) %>% 
+  arrange(Response, codigo_BB, Sample.Type)
+
+clin_basal <- clin %>% 
+  filter(Sample.Type == "basal") %>% 
+  select(-Sample.Type, -codigo_BB) %>%
+  arrange(Response)
+
+clin_postNAT <- clin %>% 
+  filter(Sample.Type == "post_NAT") %>% 
+  select(-Sample.Type, -codigo_BB) %>% 
+  arrange(Response)
+```
+
+```{r}
+setwd("M:/Proyecto_recto/Codigo_analisisR/RECTO/Datasets")
+
+onco_maf_basal2 <- read.maf("maf_dataset_basal2.maf", 
+                           vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
+                           clinicalData = clin_basal)
+
+onco_maf_postNAT2 <- read.maf("maf_dataset_postNAT2.maf", 
+                             vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
+                             clinicalData = clin_postNAT)
+
+onco_maf_pareado <- read.maf("maf_dataset_pareada.maf", 
+                              vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
+                              clinicalData = clin)
+```
+
+```{r}
+annotation_col <- list(
+  Response =c('Bad response' = "red", 'Good response' = "chartreuse4"),
+  TNM_cT = c("T2" = "steelblue","T3" = "steelblue2", "T4" = "royalblue4"),
+  TNM_cN = c("N0" = "turquoise1", "N1" = "turquoise3", "N2" = "turquoise4", "Nx" = "turquoise"),
+  Sex = c("Male" = "goldenrod1", "Female" = "orange"),
+  BMI_cat = c("underweight" = "magenta4", "normalweight" = "magenta3", "overweight" = "magenta2", "obesity" = "hotpink2"),
+  Scheme = c("RAPIDO" = "lightsalmon1", "Concomitant" = "coral3")
+)
+
+col2 = c("orange", "orchid3", "indianred2", "gray92", "brown4")
+names(col2) = c('Likely_Oncogenic', 'Moderate_Oncogenic_Support', 'Oncogenic', 'Silent',
+               'Multi_Hit')
+```
+
+```{r}
+#| label: oncoplot-basal
+#| fig-cap: Oncoplot de las muestras basales
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(onco_maf_basal2, legendFontSize = 1.3, showTumorSampleBarcodes =FALSE, 
+         drawColBar = TRUE, colors = col2,clinicalFeatures = c("Response", "TNM_cT", 
+                                                               "TNM_cN", "Sex", 
+                                                               "BMI_cat", "Scheme"), sortByAnnotation = TRUE,
+         annotationColor = annotation_col, anno_height = 2.5) 
+```
+
+```{r}
+#| label: oncoplot-PT
+#| fig-cap: Oncoplot de las muestras post_NAT
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(onco_maf_postNAT2, legendFontSize = 1.3, showTumorSampleBarcodes =FALSE,
+         drawColBar = TRUE, colors = col2, clinicalFeatures = c("Response", "TNM_cT", 
+                                                               "TNM_cN", "Sex", 
+                                                               "BMI_cat", "Scheme"), sortByAnnotation = TRUE,
+         annotationColor = annotation_col, anno_height = 2.5)
+```
+
+```{r}
+#| label: oncoplot-pareado
+#| fig-cap: Oncoplot de los pacientes con ambas muestras secuenciadas
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(onco_maf_pareado, legendFontSize = 1.3, showTumorSampleBarcodes = TRUE,
+         drawColBar = TRUE, colors = col2, clinicalFeatures = c("Response"), sortByAnnotation = TRUE,
+         annotationColor = annotation_col, anno_height = 0.5)
+```
+
