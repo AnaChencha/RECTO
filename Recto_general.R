@@ -121,15 +121,11 @@ recto_DB <- Recto %>%
   relocate(response, .after = mandard)
 
 
-View(recto_DB[c("codigo_BB", "response","mandard","difusion_mean1","difusion_mean2", "CEA_1")])
-
-
-str(recto_DB)
 
 Tabla_general <- recto_DB %>% 
   drop_na(response) %>% 
-  select(response, mandard,sexo, peso, talla, IMC, IMC_cat, alcohol, tabaco, esquema, QTesquema, MMRp, grado_diferenciacion,
-         TNM_cT, TNM_cN, TNM_cM, localizacion, margen_afectacion, EMVI, afectacion_esfinter, respuesta_RM, respuesta_endoscopia,
+  select(response, mandard,sexo, edad_diagnostico, peso, talla, IMC, IMC_cat, alcohol, tabaco, esquema, QTesquema, MMRp, grado_diferenciacion,
+         TNM_cT, TNM_cN, TNM_cM, localizacion, margen_afectacion, EMVI, afectacion_esfinter, tumor_mucinoso,respuesta_RM, respuesta_endoscopia,
          calidad_mesorrecto, margen_reseccion_ap, invasion_lifovascular, invasion_perineural, adyuvancia, glucosa_1,albumina_1,neutrofilos_1,
          linfocitos_1, plaquetas_1, NLR_1, CEA_1) %>% 
   tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
