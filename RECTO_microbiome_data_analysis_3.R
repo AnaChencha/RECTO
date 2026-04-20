@@ -144,16 +144,6 @@ microbiota_long_nofilter <-
   ungroup() %>%
   arrange(count2)
 
-microbiota_long_nofilter_wide_basal <- microbiota_long_nofilter %>% 
-  filter(Sample == "basal") %>% 
-  select(phylum, class, order, family, genus, sample.id, count) %>% 
-  pivot_wider(names_from = sample.id, values_from = count) 
-
-microbiota_long_nofilter_wide_PT <- microbiota_long_nofilter %>% 
-  filter(Sample == "pre_surgery") %>% 
-  select(phylum, class, order, family, genus, sample.id, count) %>% 
-  pivot_wider(names_from = sample.id, values_from = count)
-
 quitadas <-
   microbiota_long %>%
   drop_na(genus) %>% 
@@ -164,17 +154,24 @@ quitadas <-
   ungroup() 
 
 
+#Para calcular el porcentaje de muestras en que está cada genus
 
-#Muestras basales n = 47 --- Bad response: 36 -- 11 Females y 25 Males  | Good response: 10 -- 3 Females y 8 Males
-##Muestas pre_surgery n = 44 --- Bad response: 32 -- 10 Females y 22 Males | Good response: 12 -- 2 Females y 10 Males
+number_samples_basal <- metadata %>% 
+  filter(Sample == "basal") %>% 
+  n_distinct("codigo_BB")
+
+number_samples_PT <- metadata %>% 
+  filter(Sample == "pre_surgery") %>% 
+  n_distinct("codigo_BB")
+
 
 count_genus <-
   microbiota_long_nofilter %>%
   filter(count > 0) %>% 
   group_by(Sample, genus) %>% 
   summarise(repeated = n(), .groups = 'drop') %>% 
-  mutate(repeated_per = case_when(Sample == "basal" ~ (repeated/47)*100,
-                                  Sample == "pre_surgery" ~ (repeated/44)*100)) %>% 
+  mutate(repeated_per = case_when(Sample == "basal" ~ (repeated/number_samples_basal)*100,
+                                  Sample == "pre_surgery" ~ (repeated/number_samples_PT)*100)) %>% 
   mutate(repeated_per = round(repeated_per, digits = 2)) %>% 
   select(-c(repeated)) 
 
@@ -193,27 +190,6 @@ microbiota_long_menos10por <-
   filter(repeated_per < 10)
 
 
-microbiota_long_filter_wide_basal <- microbiota_long_filter %>% 
-  filter(Sample == "basal") %>% 
-  select(phylum, class, order, family, genus, sample.id, count) %>% 
-  pivot_wider(names_from = sample.id, values_from = count)
-
-microbiota_long_filter_wide_PT <- microbiota_long_filter %>% 
-  filter(Sample == "pre_surgery") %>% 
-  select(phylum, class, order, family, genus, sample.id, count) %>% 
-  pivot_wider(names_from = sample.id, values_from = count)
-
-microbiota_long_menos10por_wide_basal <- microbiota_long_menos10por %>% 
-  filter(Sample == "basal") %>% 
-  select(phylum, class, order, family, genus, otu, sample.id, count) %>% 
-  pivot_wider(names_from = sample.id, values_from = count) 
-
-microbiota_long_menos10por_wide_PT <- microbiota_long_menos10por %>% 
-  filter(Sample == "pre_surgery") %>% 
-  select(phylum, class, order, family, genus, otu, sample.id, count) %>% 
-  pivot_wider(names_from = sample.id, values_from = count) 
-
-
 ##Basal_presurgery------
 
 ###Este código es para guardar solo aquellas muestras que tienen secuenciadas las dos muestras. 
@@ -224,8 +200,6 @@ repeated <- metadata %>%
   filter(n_distinct(Sample) == 2) %>% 
   ungroup() %>% 
   arrange(codigo_BB, Sample) 
-
-repeated %>%  count(Sample, response, sexo)
 
 
 Response_nofilter <- microbiota_long %>% 
@@ -238,20 +212,19 @@ Response_nofilter <- microbiota_long %>%
   filter(sample.id %in% repeated$sample.id) %>% 
   arrange(genus,codigo_BB, response)
 
-Response_nofilter_wide <- Response_nofilter %>% 
-  select(-c(codigo_BB, Sample, response, sexo, count2, Batch, Project, ...8)) %>% 
-  pivot_wider(names_from = sample.id, values_from = count) 
-  
 
-#Con los filtros aplicados tenemos una n de 78 muestras secuenciadas, de 39 pacientes (29 bad response y 10 good response)
-##Bad response 29 -- 20 Males y 9 Females | Good response 10 -- 8 Males y 2 Females
+#Para calcular el porcentaje en el que se repiten las muestras y filtra por >= 10%
+
+number_samples_r <- repeated %>% 
+  group_by(sample.id) %>% 
+  n_distinct("sample.id")
 
 count_genus_response <-
   Response_nofilter  %>%
   filter(count > 0) %>% 
   group_by(genus) %>% 
   summarise(repeated = n()) %>% 
-  mutate(repeated_per = (repeated/78)*100) %>% 
+  mutate(repeated_per = (repeated/number_samples_r)*100) %>% 
   mutate(repeated_per = round(repeated_per, digits = 2)) %>% 
   select(-c(repeated)) 
 
@@ -263,10 +236,6 @@ Response_filter <-
   left_join(count_genus_response, by = "genus") %>% 
   filter(repeated_per >= 10)
 
-
-Response_filter_wide <- Response_filter %>% 
-  select(-c(codigo_BB, Sample, response, sexo, count2, Batch, Project, ...8)) %>% 
-  pivot_wider(names_from = sample.id, values_from = count)
 
 #ANALISYS--------
 
@@ -389,14 +358,6 @@ writexl::write_xlsx(list("microbiota_wide" = microbiota,
                          "nmds_genus_b" = metadata_nmds_genus_b, "nmds_genus_PT" = metadata_nmds_genus_PT,"metadata" = metadata,
                          "Response_nofilter" = Response_nofilter, "Response_filter" = Response_filter,"quitadas" = quitadas), "Microbiota_join.xlsx")
 
-writexl::write_xlsx(list("microbiota_nofilter_basal" = microbiota_long_nofilter_wide_basal,
-                          "microbiota_nofilter_PT" = microbiota_long_nofilter_wide_PT,
-                        "microbiota_filter_basal" = microbiota_long_filter_wide_basal,
-                        "microbiota_filter_PT" = microbiota_long_filter_wide_PT,
-                        "microbiota_menos10por_basal" = microbiota_long_menos10por_wide_basal,
-                        "microbiota_menos10por_PT" = microbiota_long_menos10por_wide_PT,
-                        "Response_nofilter_wide" = Response_nofilter_wide,
-                        "Response_filter_wide" = Response_filter_wide), "Microbiota_join_ANCOMBC.xlsx")
 
 
 family_graph_PT <- microbiota_long_filter %>%
@@ -552,289 +513,11 @@ tables_basal$Olsenella_H_404968
 tables_basal$Staphylococcus
 
 
-##Comparisons-------
-
-phylum_composite_basal_nofrequent <- 
-  microbiota_long_menos10por %>%
-  filter(Sample == "basal") %>%
-  group_by(codigo_BB, response, phylum) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB) %>%
-  mutate(rel_abund = count/sum(count))
-
-
-sig_phylum_basal_nofrequent <- phylum_composite_basal_nofrequent %>%
-  nest(data = -phylum) %>%
-  mutate(test = map(.x=data, ~wilcox.test(rel_abund~response, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(phylum, p.value, p.adjust) %>% 
-  arrange(p.value) %>% print(n=50)
-
-family_composite_basal_nofrequent <- 
-  microbiota_long_menos10por %>%
-  filter(Sample == "basal") %>%
-  group_by(codigo_BB, response, family) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB) %>%
-  mutate(rel_abund = count/sum(count))
-
-sig_family_basal_nofrequent <- family_composite_basal_nofrequent %>%
-  nest(data = -family) %>%
-  mutate(test = map(.x=data, ~wilcox.test(rel_abund~response, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(family, p.value, p.adjust) %>% 
-  arrange(p.value) %>% print(n=50)
-
-family_composite_basal_nofrequent %>%
-  inner_join(sig_family_basal_nofrequent, by = "family") %>%
-  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
-  mutate(response = factor(response)) %>% 
-  ggplot(aes(x=reorder(family, p.value), y=rel_abund, color= response, fill= response)) +
-  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
-  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
-               outlier.color = "NA", fill = "NA") +
-  labs(title= "Distinctive family by response: basal",
-       caption = "")+
-  scale_y_log10()+
-  scale_color_manual(NULL, breaks = c("Bad response", "Good response"),
-                     values = c("red", "chartreuse4"))+
-  scale_fill_manual(NULL, breaks = c("Bad response", "Good response"),
-                    values = c("red", "chartreuse4"))+
-  labs(x = NULL, y="Log 10 Relative abundance %")+
-  theme_classic()+
-  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
-        axis.text.y = element_text(size = 14),
-        plot.title = element_text(size = 18, face = "bold"),
-        axis.title = element_text(size= 14),
-        legend.position = "right",
-        legend.text = element_text(size = 12), 
-        plot.caption = element_text(size = 12, face= "bold"))
-
-genus_composite_basal_nofrequent <- 
-  microbiota_long_menos10por %>%
-  filter(Sample == "basal") %>%
-  group_by(codigo_BB, response, genus) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB) %>%
-  mutate(rel_abund = count/sum(count)) 
-
-
-sig_genus_basal_nofrequent <- genus_composite_basal_nofrequent %>%
-  nest(data = -genus) %>%
-  mutate(test = map(.x=data, ~wilcox.test(rel_abund~response, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(genus, p.value, p.adjust) %>% 
-  arrange(p.value) %>%  print(n=50)
-
-genus_composite_basal_nofrequent %>%
-  inner_join(sig_genus_basal_nofrequent, by = "genus") %>%
-  mutate(rel_abund = 100* (rel_abund + 1/20000))%>%
-  mutate(response = factor(response)) %>% 
-  ggplot(aes(x=reorder(genus, p.value), y=rel_abund, color= response, fill= response)) +
-  geom_jitter(position = position_dodge(width = 0.9), size= 2.5, shape=21)+
-  geom_boxplot(position = position_dodge(0.9), width = 0.5, 
-               outlier.color = "NA", fill = "NA") +
-  labs(title= "Distinctive genus by response: basal",
-       caption = "")+
-  scale_y_log10()+
-  scale_color_manual(NULL, breaks = c("Bad response", "Good response"),
-                     values = c("red", "chartreuse4"))+
-  scale_fill_manual(NULL, breaks = c("Bad response", "Good response"),
-                    values = c("red", "chartreuse4"))+
-  labs(x = NULL, y="Relative abundance")+
-  theme_classic()+
-  theme(axis.text.x = element_text(size= 11, angle = 45, hjust = 1, face = "italic"),
-        axis.text.y = element_text(size = 14),
-        plot.title = element_text(size = 18, face = "bold"),
-        axis.title = element_text(size= 14),
-        legend.position = "right",
-        legend.text = element_text(size = 12), 
-        plot.caption = element_text(size = 12, face= "bold"))
-
-#20 colors
-colors20 <- list("#800000", "#dcbeff", "#808000", "#ffd8b1", "#e6194B", 
-                 "#aaffc3", "#4363d8", "#f58231", "#911eb4", "#bfef45", 
-                 "#9A6324", "#3cb44b", "#fffac8", "#000075", "#f032e6", 
-                 "#42d4f4", "#ffe119", "#fabed4", "#469990", "gray")
 
 
 
 
 
-
-
-
-
-
-
-
-
-
-#PRUEBAS-----
-
-recto_DB <- read_xlsx(
-  here("Datasets", "Recto_analisis.xlsx"), sheet = "recto_DB", col_names = TRUE)
-
-microbiota_long_nofilter <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_nofilter", col_names = TRUE)
-
-microbiota_long_filter <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_filter_mas10por", col_names = TRUE)
-
-microbiota_long_menos10por <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_menos10por", col_names = TRUE)
-
-metadata <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "metadata", col_names = TRUE)
-
-nmds_genus_b <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "nmds_genus_b", col_names = TRUE)
-
-nmds_genus_PT <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "nmds_genus_PT", col_names = TRUE)
-
-Response_nofilter <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "Response_nofilter", col_names = TRUE)
-
-Response_filter <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "Response_filter", col_names = TRUE)
-
-phylum_composite_basal <- 
-  microbiota_long_filter %>%
-  filter(Sample == "basal") %>%
-  group_by(codigo_BB, response, sexo, phylum) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB) %>%
-  mutate(rel_abund = count/sum(count))
-
-sig_phylum_basal_sexo <- phylum_composite_basal %>%
-  nest(data = -phylum) %>%
-  mutate(test = map(.x=data, ~wilcox.test(rel_abund~sexo, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.1) %>%
-  select(phylum, p.value, p.adjust) %>% 
-  arrange(p.value) %>% print(n=50)
-
-
-sig_phylum_basal <- phylum_composite_basal %>%
-  nest(data = -phylum) %>%
-  mutate(test = map(.x=data, ~wilcox.test(rel_abund~response, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(phylum, p.value, p.adjust) %>% 
-  arrange(p.value) %>% print(n=50)
-
-sig_phylum_basal_VE <- phylum_composite_basal %>% 
-  mutate(sexo = factor(sexo, levels = c("Male", "Female")),
-         response = factor(response, levels = c("Bad response", "Good response"))) %>% 
-  drop_na(response) %>% 
-  nest(data = -phylum) %>% 
-  mutate(test = map(data, 
-                    ~ {
-                      test <- wilcox_test(
-                        rel_abund ~ response | sexo, 
-                        data = .x, 
-                        distribution = "approximate") 
-                      tibble(
-                        p.value   = as.numeric(pvalue(test)),
-                        statistic = as.numeric(statistic(test))  # estadístico de prueba (Z o T según tipo)
-                      )
-                    })) %>%
-  unnest(test) %>%
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  filter(p.value < 0.05) %>%
-  select(phylum, p.value, p.adjust) %>%
-  arrange(p.value) %>%
-  mutate(moment = "Basal_adj_sexovE") %>%
-  relocate(moment)
-
-
-tau_val <- 0.5   # cuantil deseado (0.5 = mediana)
-
-
-set.seed(123)
-
-sig_phylum_basal_regcuant <- phylum_composite_basal %>%
-  mutate(response = factor(response, levels = c("Bad response", "Good response")),
-         sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
-  drop_na(response) %>% 
-  nest(data = -phylum) %>%
-  mutate(
-    test = map(
-      data,
-      ~ {
-        modelo <- rq(rel_abund ~ response + sexo, data = .x, tau = tau_val)
-        tidy(modelo,
-             se.type = "boot",
-             R = 1000      # <<--- fija las 1000 repeticiones bootstrap
-        )
-      }
-    )
-  ) %>%
-  unnest(test) %>%
-  filter(term %in% c("responseGood response", "sexoFemale")) %>%
-  mutate(
-    coef_name = case_when(
-      term == "responseGood response" ~ "response",
-      term == "sexoFemale" ~ "sexo"
-    )
-  )%>% 
-  select(phylum, coef_name, estimate, p.value) %>%
-  pivot_wider(
-    names_from = coef_name,
-    values_from = c(estimate, p.value),
-    names_sep = "_"
-  ) %>%
-  # ajustar p únicamente del efecto de response
-  mutate(
-    p.adjust = p.adjust(p.value_response, method = "BH"),
-    moment = "Basal_adj_sexo_regcuant"
-  ) %>%
-  filter(p.value_response < 0.5) %>%
-  arrange(p.value_response) %>%
-  relocate(moment)
-
-
-fold_change_phylum <- phylum_composite_basal %>%
-  inner_join(sig_phylum_basal, by = "phylum") %>% 
-  group_by(phylum, response) %>%
-  dplyr::summarize(median = median(rel_abund), .groups = "drop") %>%
-  pivot_wider(names_from = response, values_from = median) %>% 
-  mutate(log2FC = log2((`Good response`+1/1000000) / (`Bad response`+1/1000000)))
-
-centroid_genus_b <- nmds_genus_b %>%
-  group_by(response) %>%
-  dplyr::summarize(NMDS1 = mean(NMDS1), NMDS2 = mean(NMDS2))
-
-nmds_genus_b %>%
-  ggplot(aes(x=NMDS1, y=NMDS2, color= response))+
-  geom_point(size = 4)+
-  stat_ellipse(show.legend = FALSE)+
-  geom_point(data=centroid_genus_b, size=5, shape =21, color="black",
-             aes(fill=response), show.legend = FALSE) +
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  scale_fill_manual(values = c("red", "chartreuse4"))+
-  labs(title= "NMDS: Genus b-diversity in basal sample")+
-  theme_classic()+
-  theme(plot.title = element_text(size = 18, face = "bold"), 
-        legend.text = element_text(size = 12), 
-        legend.title = element_blank(),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 14),
-        axis.title = element_text(size = 15),
-        legend.position = "right")
 
 
 
@@ -999,44 +682,3 @@ ggarrange(A, B,
           ncol = 1, nrow = 2)
 
 
-phylum_composite_PT <- 
-  microbiota_long_filter %>%
-  filter(Sample == "pre_surgery") %>%
-  group_by(codigo_BB, response, phylum) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB) %>%
-  mutate(rel_abund = count/sum(count))
-
-
-sig_phylum_PT <- phylum_composite_PT %>%
-  nest(data = -phylum) %>%
-  mutate(test = map(.x=data, ~wilcox.test(rel_abund~response, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.1) %>%
-  select(phylum, p.value, p.adjust) %>% 
-  arrange(p.value) %>% print(n=50)
-
-phylum_composite_BvsPT_GR <- 
-  Response_nofilter  %>%
-  filter(response == "Good response") %>%
-  group_by(codigo_BB, Sample, phylum) %>%
-  dplyr::summarize(count = sum(count), .groups = "drop") %>%
-  drop_na() %>%
-  group_by(codigo_BB, Sample) %>%
-  mutate(rel_abund = count/sum(count)) %>% 
-  select(-count) %>% 
-  pivot_wider(names_from = Sample, values_from = rel_abund) %>% 
-  mutate_if(is.numeric, ~replace(., is.na(.), 0)) 
-
-
-sig_phylum_BvsPT_GR <- phylum_composite_BvsPT_GR %>%
-  nest(data = -phylum) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(basal, pre_surgery)~1, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(phylum, p.value, p.adjust) %>% 
-  arrange(p.value)
-sig_phylum_BvsPT_BR

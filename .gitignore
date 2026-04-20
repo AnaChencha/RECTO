@@ -19,4 +19,5 @@
 .DS_Store
 *.maf
 *.tsv
+*.rds
 ANCOMBC/
