@@ -1142,11 +1142,10 @@ Friedman_BR <- cytometry_wide_3 %>%
     test = list(
       friedman.test(cbind(Basal, Fin_RT, Post_NAT)))
   ) %>% 
-  mutate(p_value = map_dbl(test, ~ .x$p.value)) %>% 
+  mutate(p_value = purrr::map_dbl(test, ~ .x$p.value)) %>% 
   filter(p_value < 0.1) %>% 
   arrange(p_value) %>% 
   print(n = 11)
-
 
 
 df_Friedman <- cytometry_wide_3 %>% 
@@ -1299,7 +1298,7 @@ citometria_significativas_basal_ajustado_sexo <- cytometry_long %>%
   filter(moment == "Basal") %>% 
   drop_na(response) %>% 
   nest(data = -Cells) %>% 
-  mutate(test = map(data, 
+  mutate(test = purrr::map(data, 
                     ~ {
                       test <- wilcox_test(
                         per ~ response | sexo, 

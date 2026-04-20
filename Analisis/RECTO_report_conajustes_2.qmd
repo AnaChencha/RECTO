@@ -16,39 +16,25 @@ execute:
     chunk_output_type: console
 ---
 
-Elaborado por: Ana Elsa Huerta Hernández
+Elaborado por: Ana Elsa Huerta Hernández e Irene Cáseda
 
 
 ```{r}
-#| label: load-packages
+#| label: load-packages ANCOMBC
 #| include: false
 
-library(readxl)
-library(tidyverse)
-library(ggplot2)
-library(gtsummary)
-library(broom)
-library(car)
-library(rstatix)
-library(ggpubr)
-library(cutpointr)
-library(vegan)
-library(ggtext)
-library(ggrepel)
-library(ggbreak)
-library(pals) 
-library(dplyr)
-library(data.table)
-library(readr)
-library(purrr)
-library(utils)
-library(here)
-library(maftools)
-library(quantreg)
-library(coin)
-library(irr)
-library(epiR)
+source(here::here("Analisis", "ANCOMBC", "RECTO_ANCOMBC_dependencies.R"))
+source(here::here("Analisis", "ANCOMBC", "RECTO_ANCOMBC_functions.R"))
 
+library(conflicted)
+conflicts_prefer(stats::cov)
+
+```
+
+
+```{r}
+#| label: load-datasets
+#| include: false
 
 recto_DB <- read_xlsx(
   here("Datasets", "Recto_analisis.xlsx"), sheet = "recto_DB", col_names = TRUE)
@@ -71,9 +57,6 @@ microbiota_long_nofilter <- read_xlsx(
 microbiota_long_filter <- read_xlsx(
   here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_filter_mas10por", col_names = TRUE)
 
-microbiota_long_menos10por <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_menos10por", col_names = TRUE)
-
 metadata <- read_xlsx(
   here("Datasets", "Microbiota_join.xlsx"), sheet = "metadata", col_names = TRUE)
 
@@ -83,13 +66,23 @@ nmds_genus_b <- read_xlsx(
 nmds_genus_PT <- read_xlsx(
   here("Datasets", "Microbiota_join.xlsx"), sheet = "nmds_genus_PT", col_names = TRUE)
 
-Response_nofilter <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "Response_nofilter", col_names = TRUE)
+```
 
-Response_filter <- read_xlsx(
-  here("Datasets", "Microbiota_join.xlsx"), sheet = "Response_filter", col_names = TRUE)
+
+
+```{r}
+#| label: load-datasets ANCOMBC
+#| include: false
+
+List_PS <- readRDS(here::here("Analisis", "ANCOMBC", "Datasets", "List_PS.rds"))
+Results_ANCOMBC_Sex <- readRDS(here::here("Analisis", "ANCOMBC", "Datasets", "Results_ANCOMBC_Sex.rds"))
+Tablas_Sig_Global_Sex <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Sig_Global_Sex.rds"))
+Tablas_Global_Sex <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Global_Sex.rds"))
 
 ```
+
+
+
 
 # Flowchart participants
 
@@ -157,7 +150,7 @@ resonancia_ajustes <- recto_DB %>%
          response = factor(response, levels = c("Bad response", "Good response"))) %>% 
   nest(data = -parameter) %>% 
   mutate(
-    test = map(
+    test = purrr::map(
       data,
       ~ {
         modelo <- rq(value ~ response + sexo, data = .x, tau = tau_val)
@@ -271,7 +264,7 @@ citometria_significativas_basal <- cytometry_long %>%
   mutate(response = factor(response, levels = c("Bad response", "Good response")),
          sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
   nest(data = -Cells) %>%
-  mutate(test = map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
+  mutate(test = purrr::map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
   unnest(test) %>% 
   mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
   dplyr::filter(p.value < 0.1) %>%
@@ -289,7 +282,7 @@ citometria_significativas_basal_ajuste_regquant <- cytometry_long %>%
   drop_na(response) %>% 
   nest(data = -Cells) %>%
   mutate(
-    test = map(
+    test = purrr::map(
       data,
       ~ {
         modelo <- rq(per ~ response + sexo, data = .x, tau = tau_val)
@@ -475,7 +468,7 @@ momento_PT <- cytometry_long %>%
 
 citometria_significativas_PT <- momento_PT %>%
   nest(data = -Cells) %>%
-  mutate(test = map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
+  mutate(test = purrr::map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
   unnest(test) %>% 
   mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
   dplyr::filter(p.value < 0.1) %>%
@@ -491,7 +484,7 @@ citometria_significativas_PT_ajuste_regquant <- momento_PT %>%
   drop_na(response) %>% 
   nest(data = -Cells) %>%
   mutate(
-    test = map(
+    test = purrr::map(
       data,
       ~ {
         modelo <- rq(per ~ response + sexo, data = .x, tau = tau_val)
@@ -534,7 +527,7 @@ citometria_significativas_PT_ajuste_regquant_2 <- momento_PT %>%
   drop_na(response) %>% 
   nest(data = -Cells) %>%
   mutate(
-    test = map(
+    test = purrr::map(
       data,
       ~ {
         modelo <- rq(per ~ response + sexo + per_basal, data = .x, tau = tau_val)
@@ -623,7 +616,7 @@ Se ha hecho la misma aproximación pero filtrando los pacientes solo por esquema
 citometria_RAPIDO_PT <- momento_PT %>%
   filter(esquema == "1.RAPIDO") %>% 
   nest(data = -Cells) %>%
-  mutate(test = map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
+  mutate(test = purrr::map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
   unnest(test) %>% 
   mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
   dplyr::filter(p.value < 0.1) %>%
@@ -642,7 +635,7 @@ citometria_RAPIDO_PT_regquant <- momento_PT %>%
   drop_na(response) %>% 
   nest(data = -Cells) %>%
   mutate(
-    test = map(
+    test = purrr::map(
       data,
       ~ {
         modelo <- rq(per ~ response + sexo, data = .x, tau = tau_val)
@@ -690,7 +683,7 @@ citometria_RAPIDO_PT_regquant2 <- momento_PT %>%
   drop_na(response) %>% 
   nest(data = -Cells) %>%
   mutate(
-    test = map(
+    test = purrr::map(
       data,
       ~ {
         modelo <- rq(per ~ response + sexo + per_basal, data = .x, tau = tau_val)
@@ -826,7 +819,7 @@ sig__BvsPT_GR <- cytometry_wide_3 %>%
   filter(response == "Good response") %>% 
   arrange(Cells, codigo_BB) %>% 
   nest(data = -Cells) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(Basal, Post_NAT)~1, data=.x) %>% tidy))%>%
+  mutate(test = purrr::map(.x=data, ~wilcox.test(Pair(Basal, Post_NAT)~1, data=.x) %>% tidy))%>%
   unnest(test) %>% 
   mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
   dplyr::filter(p.value < 0.1) %>%
@@ -843,7 +836,7 @@ sig__BvsPT_BR <- cytometry_wide_3 %>%
   filter(response == "Bad response") %>% 
   arrange(Cells, codigo_BB) %>% 
   nest(data = -Cells) %>%
-  mutate(test = map(.x=data, ~wilcox.test(Pair(Basal, Post_NAT)~1, data=.x) %>% tidy))%>%
+  mutate(test = purrr::map(.x=data, ~wilcox.test(Pair(Basal, Post_NAT)~1, data=.x) %>% tidy))%>%
   unnest(test) %>% 
   mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
   dplyr::filter(p.value < 0.1) %>%
@@ -1287,7 +1280,7 @@ Friedman_GR <- cytometry_wide_3 %>%
     test = list(
       friedman.test(cbind(Basal, Fin_RT, Post_NAT)))
   ) %>% 
-  mutate(p_value = map_dbl(test, ~ .x$p.value)) %>% 
+  mutate(p_value = purrr::map_dbl(test, ~ .x$p.value)) %>% 
   filter(p_value < 0.1) %>% 
   arrange(p_value) %>% 
   print(n = 11)
@@ -1386,7 +1379,7 @@ Friedman_BR <- cytometry_wide_3 %>%
     test = list(
       friedman.test(cbind(Basal, Fin_RT, Post_NAT)))
   ) %>% 
-  mutate(p_value = map_dbl(test, ~ .x$p.value)) %>% 
+  mutate(p_value = purrr::map_dbl(test, ~ .x$p.value)) %>% 
   filter(p_value < 0.1) %>% 
   arrange(p_value) %>% 
   print(n = 11)
@@ -2356,9 +2349,9 @@ microbiota_gdiversity <- microbiota_long_nofilter %>%
   summarize(count = sum(count), .groups = "drop") %>%
   group_by(sample.id)%>%
   summarize(sobs = specnumber(count),
-            simpson = diversity(count, index = "simpson"),
-            invsimpson = diversity(count, index = "invsimpson"),
-            shannon = diversity(count, index = "shannon"),
+            simpson = vegan::diversity(count, index = "simpson"),
+            invsimpson = vegan::diversity(count, index = "invsimpson"),
+            shannon = vegan::diversity(count, index = "shannon"),
             n = sum(count))%>%
   inner_join(metadata, by = "sample.id")
 
@@ -2648,4 +2641,342 @@ ggarrange(A, B, C, D,
 ```
 
 
+## Differential Abundance Analysis (DA) - ANCOM-BC2  
+
+Antes de aplicar ANCOM-BC:  
+1. Creo objetos phyloseq por cada género y momento: basal_genus, family_genus, pre_surgery_genus, pre_surgery_family, response_genus, response_family. (Response incluye las muestras basal y pre_surgery de aquellos pacientes con muestra en ambos momentos)  
+2. Aplico filtros de abundancia absoluta: elimino taxones con <50 lecturas totales a nivel de género y con <100 lecturas totales a nivel de familia
+
+Empleo el paquete ANCOM-BC2 para comparar **taxones expresados diferencialmente entre Good Response y Bad Response**. **Todos los análisis los realizo ajustando por sexo.**
+
+-**prv_cut** = 0.10: filtro de prevalencia. Solo analiza taxones que aparecen al menos en el 10% de las muestras  
+-**alpha** = 0.05. Nivel de significancia estadística  
+-**p_adj_method** = "frd". Método de ajuste False Discovery Rate  
+-**struc_zero** = TRUE. Activa la detección de ceros estructurales, bacterias que no solo bajan de cantidad sino que están ausentes en un grupo pero presentes en otro  
+-**neg_lb** = TRUE. Aplica un límite inferior para el sesgo de muestreo. Hace que el modelo sea más conservador en muestras con pocas lecturas  
+-**pseudo_sens** = TRUE. Realiza un análisis de sensibilidad de pseudoconteo. Prueba si los resultados cambian mucho al añadir una pequeña constate a los ceros, asegurando que los hallazgos sean estables.
+
+Después de aplicar ANCOM-BC2 obtengo:  
+
+-**Tablas_Sig_Global**: (Basal_Genus, Response_Family, etc): Tablas de abundancia diferencial. Cuánto cambia cada bacteria entre los grupos.  
+--**Taxon**: nombre del género o familia  
+--**LFC (Log Fold Change)**: dirección y magnitud del cambio: positivo (más abundante en el grupo Good), negativo (más abundante en el grupo Bad)  
+--**SE (Standard Error)**: incertidumbre del camio (SE pequeño: resultado muy fiable)  
+--**W**: estadístico del test. Cuanto más alto, más robusta es la diferencia  
+--**P_val/Q_val**: Q_value: ajustado
+-**Ceros_Globales**: ceros estructurales. Contienen biomarcadores de "todo" o "nada". Estas bacterias están presentes en un grupo y ausentes en el otro: 
+  -passed_ss: si es TRUE, confirma que la bacteria es un cero estructural
+-**Listas_Coherencia**: tablas comparativas de los dos niveles taxonómicos  
+--**Taxon/Family**: muestra el género y la familia a la que pertenece  
+--**Familia_Sig**: valor TRUE/FALSE: TRUE significa que tanto el género como su familia son significativos. FALSE: solo cambia ese género pero el resto de géneros de la familia no. 
+
+
+**Interpretación de los resultados obtenidos**
+**Signo del lfc obtenido**: toma como grupo de referencia el grupo Bad (orden alfabético):  
+-**LFC positivo (+) (verde)**: taxón más abundante en el grupo de interés (Good) que en el de referencia (Bad)  
+-**LFC negativo (-) (rojo)**: taxón menos abundante en el grupo de interés (Good) que en el de referencia (Bad)
+
+
+-**Análisis basal/pre-surgery**:¿existen diferencias entre los good y los bad responders a nivel basal o en la muestra pre-surgery?
+-**Análisis response**: empleo en la función de ANCOMBC la interacción entre el momento de la muestra (basal/pre-surgery) y la respuesta (good y bad responders). ¿Cambia una bacteria de forma diferente entre la muestra basal y pre-surgery en los good responders en comparación con los bad responders?  
+
+
+### Basal Family
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Basal_Family)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex$Basal_Family, titulo = "Diferencias Basales (Familia)")
+```
+
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex$Basal_Family, Tablas_Sig_Global_Sex$Basal_Family, List_PS$`Basal Family`, titulo = "Diferencias Basales (Familia)")
+
+```
+
+
+### Pre-surgery Family
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Pre_Family)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex$Pre_Family, titulo = "Diferencias Pre-Surgery (Familia)")
+```
+
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex$Pre_Family, Tablas_Sig_Global_Sex$Pre_Family, List_PS$`Pre-surgery Family`, titulo = "Diferencias Pre-surgery (Familia)")
+```
+
+
+
+### Response Family
+El nivel de refencia es el primero por orden alfabético: en tiempo es basal (se compara pre_surgery contra basal) y en grupo es bad response (se compara good response contra bad):  
+-LFC Positivo: el taxón aumenta más en los good responders durante el tratamiento en comparación con los bad  
+-LFC Negativo: el taxón disminuye más en los good responders en comparación con los bad
+
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Response_Family)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex$Response_Family, titulo = "Diferencias Response (Familia)")
+```
+
+```{r}
+#| fig-width: 11
+#| fig-height: 12
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex$Response_Family, Tablas_Sig_Global_Sex$Response_Family, List_PS$`Response Family`, titulo = "Diferencias Response (Familia)")
+```
+
+
+
+### Basal Genus
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Basal_Genus)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 8
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex$Basal_Genus, titulo = "Diferencias Basales (Género)")
+
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 10
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex$Basal_Genus, Tablas_Sig_Global_Sex$Basal_Genus, List_PS$`Basal Genus`, titulo = "Diferencias Basales (Género)")
+
+```
+
+
+
+### Pre-surgery Genus
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Pre_Genus)
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 11
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex$Pre_Genus, titulo = "Diferencias Pre-Surgery (Género)")
+
+```
+
+```{r}
+#| fig-width: 11
+#| fig-height: 20
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex$Pre_Genus, Tablas_Sig_Global_Sex$Pre_Genus, List_PS$`Pre-surgery Genus`, titulo = "Diferencias Pre-surgery (Género)")
+```
+
+
+
+### Response Genus
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Response_Genus)
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 9
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex$Response_Genus, titulo = "Diferencias Response (Género)")
+```
+
+```{r}
+#| fig-width: 11
+#| fig-height: 20
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex$Response_Genus, Tablas_Sig_Global_Sex$Response_Genus, List_PS$`Response Genus`,  titulo = "Diferencias Response (Género)")
+```
+
+
+
+
+# Other
+## Bacteria dysbiosis
+
+```{r}
+#| include: false
+List_PS_disbiosis <- readRDS(here::here("Analisis", "ANCOMBC", "Datasets", "List_PS_disbiosis.rds"))
+Results_ANCOMBC_Sex_disbiosis <- readRDS(here::here("Analisis", "ANCOMBC", "Datasets", "Results_ANCOMBC_Sex_disbiosis.rds"))
+Tablas_Global_Sex_disbiosis <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Global_Sex_disbiosis.rds"))
+Tablas_Sig_Global_Sex_disbiosis <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Sig_Global_Sex_disbiosis.rds"))
+
+```
+
+
+### Basal Genus
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Basal_Genus_disbiosis)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 3
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Basal_Genus_disbiosis, titulo = "Diferencias Basales (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Basal_Genus_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Basal_Genus_disbiosis, List_PS_disbiosis$`Basal Genus Disbiosis`, titulo = "Diferencias Basales (Género) Disbiosis")
+
+```
+
+
+### Pre-surgery Genus
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Pre_Genus_disbiosis)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Pre_Genus_disbiosis, titulo = "Diferencias Pre-surgery (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Pre_Genus_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Pre_Genus_disbiosis, List_PS_disbiosis$`Pre-surgery Genus Disbiosis`, titulo = "Diferencias Pre-surgery (Género) Disbiosis")
+
+```
+
+
+### Response Genus
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Response_Genus_disbiosis)
+```
+
+```{r}
+#| fig-width: 4
+#| fig-height: 5
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Response_Genus_disbiosis, titulo = "Diferencias Response (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Response_Genus_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Response_Genus_disbiosis, List_PS_disbiosis$`Response Genus Disbiosis`,  titulo = "Diferencias Response (Género) Disbiosis")
+
+```
+
+
+### Basal Specie
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Basal_Specie_disbiosis)
+```
+
+```{r}
+#| fig-width: 5
+#| fig-height: 6
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Basal_Specie_disbiosis, titulo = "Diferencias Basales (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 6
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Basal_Specie_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Basal_Specie_disbiosis, List_PS_disbiosis$`Basal Specie Disbiosis`, titulo = "Diferencias Basales (Especie) Disbiosis")
+
+```
+
+
+
+### Pre-surgery Specie
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Pre_Specie_disbiosis)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 7
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Pre_Specie_disbiosis, titulo = "Diferencias Pre-surgery (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 6
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Pre_Specie_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Pre_Specie_disbiosis, List_PS_disbiosis$`Pre-surgery Specie Disbiosis`, titulo = "Diferencias Pre-surgery (Especie) Disbiosis")
+
+```
+
+
+### Response Specie
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Response_Specie_disbiosis)
+```
+
+```{r}
+#| fig-width: 5
+#| fig-height: 6
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Response_Specie_disbiosis, titulo = "Diferencias Response (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 11
+#| fig-height: 8
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Response_Specie_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Response_Specie_disbiosis, List_PS_disbiosis$`Response Specie Disbiosis`, titulo = "Diferencias Response (Especie) Disbiosis")
+
+```
 

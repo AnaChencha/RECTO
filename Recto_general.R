@@ -70,7 +70,7 @@ recto_DB <- Recto %>%
                                           respuesta_endoscopia == "3. completa" ~ "Complete", 
                                           respuesta_endoscopia == "3.completa" ~ "Complete"),
          esquema2 = case_when(esquema == "1.RAPIDO" ~ "1.RAPIDO",
-                              TRUE ~ "2.Otros TTD"),
+                              TRUE ~ "2.Otros TNT"),
          response = factor(response, levels = c("Bad response", "Good response")), 
          respuesta_RM = factor(respuesta_RM, levels = c("Complete", "Near-complete", "Partial")),
          respuesta_endoscopia = factor(respuesta_endoscopia, levels = c("Complete", "Near-complete", "Partial")),
@@ -119,6 +119,13 @@ recto_DB <- Recto %>%
          sexo =
            factor(sexo, levels = c("Male", "Female"))) %>% 
   relocate(response, .after = mandard)
+
+recto_DB %>% 
+  group_by(response) %>% 
+  summarize(CEA_1_min = min(CEA_1, na.rm = TRUE),
+            CEA_1_max = max(CEA_1, na.rm = TRUE))
+
+str(recto_DB)
 
 
 
