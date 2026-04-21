@@ -325,9 +325,3 @@ saveRDS(Tablas_Sig_Global_Sex_disbiosis, file = here("Datasets", "Tablas_Sig_Glo
 saveRDS(Tablas_Global_Sex_disbiosis, file = here("Datasets", "Tablas_Global_Sex_disbiosis.rds"))
 
 
-
-Tablas_Sig_Global_Sex <- readRDS(here("Datasets", "Tablas_Sig_Global_Sex.rds"))
-
-Tablas_Sig_Global_Sex$Basal_Family
-
-nrow(Tablas_Sig_Global_Sex)
