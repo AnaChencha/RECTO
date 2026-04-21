@@ -76,8 +76,8 @@ nmds_genus_PT <- read_xlsx(
 
 List_PS <- readRDS(here::here("Datasets", "List_PS.rds"))
 Results_ANCOMBC_Sex <- readRDS(here::here("Datasets", "Results_ANCOMBC_Sex.rds"))
-Tablas_Sig_Global_Sex <- readRDS(here("Datasets", "Tablas_Sig_Global_Sex.rds"))
-Tablas_Global_Sex <- readRDS(here("Datasets", "Tablas_Global_Sex.rds"))
+Tablas_Sig_Global_Sex <- readRDS(here::here("Datasets", "Tablas_Sig_Global_Sex.rds"))
+Tablas_Global_Sex <- readRDS(here::here("Datasets", "Tablas_Global_Sex.rds"))
 
 ```
 
@@ -2682,6 +2682,7 @@ Después de aplicar ANCOM-BC2 obtengo:
 
 
 ### Basal Family
+
 ```{r}
 tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Basal_Family)
 ```

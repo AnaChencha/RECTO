@@ -15,24 +15,22 @@ calcular_div_respuesta <- function(ps) {
     P_val_divergencia = test_res$p.value))}
 
 #Mostrar tablas LFC ordenadas por p-valor
-tablas_lfc_ordenada <- function(df_sig, ancom_obj) {
+
+tablas_lfc_ordenada <- function(df_sig) {
   if(is.null(df_sig) || nrow(df_sig) == 0){
     return(knitr::asis_output("*Sin resultados significativos*"))}
-  abund <- as.data.frame(ancom_obj$bias_correct_log_table)
-  ausentes_visual <- rownames(abund)[apply(abund, 1, function(x) any(is.na(x)))]
-    df <- df_sig %>%
-      filter(Q_val < 0.05) %>%
-      arrange(Q_val, desc(abs(LFC))) %>%
-      mutate(Exclusivo2 = ifelse(Exclusiva | taxon %in% ausentes_visual, "Sí", "No")) %>%
-      dplyr::select(Taxón = taxon, LFC, `P-val` = P_val, `Q-val` = Q_val, Exclusivo = Exclusiva, Exclusivo2)
-    tabla_final <- df %>% 
-      knitr::kable(digits = 4, booktabs = TRUE, format = "html") %>%
-      kableExtra:: kable_styling(
-        bootstrap_options = c("striped", "hover", "condensed", "responsive"),
-        full_width = FALSE,
-        position = "center",
-        font_size = 11)
-    return(tabla_final)}
+  df <- df_sig %>%
+    filter(Q_val < 0.05) %>%
+    arrange(Q_val, desc(abs(LFC))) %>%
+    dplyr::select(Taxón = taxon, LFC, `P-val` = P_val, `Q-val` = Q_val)
+  tabla_final <- df %>% 
+    knitr::kable(digits = 4, booktabs = TRUE, format = "html") %>%
+    kableExtra:: kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+      full_width = FALSE,
+      position = "center",
+      font_size = 11)
+  return(tabla_final)}
 
 #Graficar LFC
 graficar_ancom <- function(df_sig, titulo = "") {

@@ -323,3 +323,11 @@ Tablas_Sig_Global_Sex_disbiosis <- lapply(Results_ANCOMBC_Sex_disbiosis, procesa
 Tablas_Global_Sex_disbiosis <- lapply(Results_ANCOMBC_Sex_disbiosis, procesar_ancom, solo_sig = FALSE)
 saveRDS(Tablas_Sig_Global_Sex_disbiosis, file = here("Datasets", "Tablas_Sig_Global_Sex_disbiosis.rds"))
 saveRDS(Tablas_Global_Sex_disbiosis, file = here("Datasets", "Tablas_Global_Sex_disbiosis.rds"))
+
+
+
+Tablas_Sig_Global_Sex <- readRDS(here("Datasets", "Tablas_Sig_Global_Sex.rds"))
+
+Tablas_Sig_Global_Sex$Basal_Family
+
+nrow(Tablas_Sig_Global_Sex)
