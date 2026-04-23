@@ -8,7 +8,8 @@
 #install.packages("readxl")
 #install.packages("writexl")
 #install.packages("irr")
-install.packages("epiR")
+# install.packages("epiR")
+#install.packages(c("tidyverse", "readxl"))
 
 #Cargar las librerias ----------
 library(readxl)
@@ -24,11 +25,13 @@ library(quantreg)
 library(broom)
 library(irr)
 library(epiR)
+library(cutpointr)
 
 
 #Cargar archivo -----------
 Recto <- read_xlsx("M:\\Proyecto_recto\\Muestras\\Pacientes_GN2022-RECTO_versionBUENA_9sep25.xlsx", sheet = "BD_recto_variables",
                               col_names = TRUE)
+
 
 # Recto %>%  count(respuesta_endoscopia)
 # filter <- Recto %>% 
@@ -36,9 +39,6 @@ Recto <- read_xlsx("M:\\Proyecto_recto\\Muestras\\Pacientes_GN2022-RECTO_version
 
 
 #El BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
-
-Recto$CEA_1[Recto$CEA_1 == "<0,5"] <- "0.25"
-
 
 
 #BD general -----------
@@ -51,97 +51,147 @@ recto_DB <- Recto %>%
               "mandard", "alcohol", "tabaco", "calidad_mesorrecto", "margen_reseccion_ap",
               "invasion_lifovascular", "invasion_perineural", "TNM_ypT", "TNM_ypN", "TNM_ypM", "adyuvancia",
               "NLR1_cat", "NLR_2_cat"), as.factor) %>% 
-  mutate_at(vars(fecha_nacimiento, fecha_diagnostico, fecha_sangrepostneo), as.Date, format = "%Y%m%d") %>% 
-  mutate(CEA_1 = as.numeric(CEA_1), 
-         response = case_when(mandard == "1.I" ~ "Good response",
-                             mandard == "2.II" ~ "Bad response",
-                             mandard == "3.III" ~ "Bad response",
-                             mandard == "4.IV" ~ "Bad response",
-                             mandard == "5.V" ~ "Bad response",
-                             codigo_BB == "BT1150" | codigo_BB == "BT606" ~ "Bad response", #
-                             codigo_BB == "BT582" |  codigo_BB == "BT893" | codigo_BB == "BT1047" | codigo_BB == "BT1086" ~ "Good response", #Pacientes que siguen en respuesta al menos con 1 año de seguimiento
-                             codigo_BB == "BT1244" ~ "Good response", #lo operan después y es Mandard I
-                             TRUE ~ mandard), #hemos vuelto a incluir aquellos que han tenido 1 o 2 ciclos "BT617", "BT1013", "BT1385"
-         respuesta_RM = case_when(respuesta_RM == "1.parcial" ~ "Partial",
-                                  respuesta_RM == "2.completa-casi completa" ~ "Near-complete",
-                                  respuesta_RM == "3.completa" ~ "Complete"),
-         respuesta_endoscopia = case_when(respuesta_endoscopia == "1.parcial" ~ "Partial",
-                                          respuesta_endoscopia == "2.completa-casi completa" ~ "Near-complete",
-                                          respuesta_endoscopia == "3. completa" ~ "Complete", 
-                                          respuesta_endoscopia == "3.completa" ~ "Complete"),
-         esquema2 = case_when(esquema == "1.RAPIDO" ~ "1.RAPIDO",
-                              TRUE ~ "2.Otros TNT"),
-         response = factor(response, levels = c("Bad response", "Good response")), 
-         respuesta_RM = factor(respuesta_RM, levels = c("Complete", "Near-complete", "Partial")),
-         respuesta_endoscopia = factor(respuesta_endoscopia, levels = c("Complete", "Near-complete", "Partial")),
-         TNM_cT = case_when(TNM_cT == "T2." ~ "T2",
-                            TNM_cT == "T3." ~ "T3",
-                            TNM_cT == "T3a." ~ "T3",
-                            TNM_cT == "T3b." ~ "T3",
-                            TNM_cT == "T3c." ~ "T3",
-                            TNM_cT == "T3d." ~ "T3",
-                            TNM_cT == "T4a." ~ "T4",
-                            TNM_cT == "T4b." ~ "T4"),
-         TNM_cN = case_when(TNM_cN == "N0." ~ "N0",
-                            TNM_cN == "N1." ~ "N1",
-                            TNM_cN == "N1c." ~ "N1",
-                            TNM_cN == "N2." ~ "N2",
-                            TNM_cN == "Nx.no es posible evaluar" ~ "Nx"),
-         TNM_cM = case_when(TNM_cM == "M0." ~ "M0",
-                            TNM_cM == "Mx." ~ "Mx"),
-         TNM_ypT = case_when(TNM_ypT == "Tis." ~ "Tis",
-                             TNM_ypT == "T0." ~ "T0",
-                             TNM_ypT == "T1" ~ "T1",
-                             TNM_ypT == "T2." ~ "T2",
-                             TNM_ypT == "T3." ~ "T3",
-                             TNM_ypT == "T4b." ~ "T4"),
-         TNM_ypN = case_when(TNM_ypN == "N0." ~ "N0",
-                             TNM_ypN == "N1." ~ "N1",
-                             TNM_ypN == "N1a." ~ "N1", 
-                             TNM_ypN == "N1b." ~ "N1",
-                             TNM_ypN == "N1c." ~ "N1",
-                             TNM_ypN == "N2a." ~ "N2",
-                             TNM_ypN == "N2b." ~ "N2"), 
-         TNM_ypM = case_when(TNM_ypM == "M0." ~ "M0"),
-         TNM_cT = factor(TNM_cT, levels = c("T2", "T3", "T4")),
-         TNM_cN = factor(TNM_cN, levels = c("N0", "N1", "N2", "Nx")),
-         TNM_ypT = factor(TNM_ypT, levels = c("T0", "Tis", "T2", "T3", "T4")),
-         TNM_ypN = factor(TNM_ypN, levels = c("N0", "N1", "N2")),
-         IMC_cat = case_when(IMC_cat == "1.bajo peso" ~ "bajo peso",
-                             IMC_cat == "2. normal" ~ "normal",
-                             IMC_cat == "3.sobrepeso" ~ "sobrepeso",
-                             IMC_cat == "4.obesidad I" ~ "obesidad",
-                             IMC_cat == "5. obesidadII" ~ "obesidad",
-                             IMC_cat == "6.obesidad III" ~ "obesidad"),
-         sexo = 
-           case_when(sexo == "1.varon" ~ "Male",
-                     sexo == "2.mujer" ~ "Female"),
-         sexo =
-           factor(sexo, levels = c("Male", "Female"))) %>% 
+  mutate_at(vars(fecha_nacimiento, fecha_diagnostico, fecha_sangrepostneo,
+                 fecha_ww, ult_seguim_recaida), as.Date, format = "%Y%m%d") %>% 
+  mutate(CEA_1 = case_when(
+    CEA_1 == "<0,5" ~ "0.25",
+    TRUE ~ CEA_1),
+    CEA_1 = as.numeric(CEA_1), 
+    response = case_when(
+      mandard == "1.I" ~ "Good response",
+      mandard == "2.II" ~ "Bad response",
+      mandard == "3.III" ~ "Bad response",
+      mandard == "4.IV" ~ "Bad response",
+      mandard == "5.V" ~ "Bad response",
+      codigo_BB == "BT1150" | codigo_BB == "BT606" ~ "Bad response", #
+      codigo_BB == "BT582" |  codigo_BB == "BT893" | codigo_BB == "BT1047" | codigo_BB == "BT1086" ~ "Good response", #Pacientes que siguen en respuesta al menos con 1 año de seguimiento
+      codigo_BB == "BT1244" ~ "Good response", #lo operan después y es Mandard I
+      TRUE ~ mandard
+      ), #hemos vuelto a incluir aquellos que han tenido 1 o 2 ciclos "BT617", "BT1013", "BT1385"
+    respuesta_RM = case_when(
+      respuesta_RM == "1.parcial" ~ "Partial",
+      respuesta_RM == "2.completa-casi completa" ~ "Near-complete",
+      respuesta_RM == "3.completa" ~ "Complete"
+      ),
+    respuesta_endoscopia = case_when(
+      respuesta_endoscopia == "1.parcial" ~ "Partial",
+      respuesta_endoscopia == "2.completa-casi completa" ~ "Near-complete",
+      respuesta_endoscopia == "3. completa" ~ "Complete", 
+      respuesta_endoscopia == "3.completa" ~ "Complete"
+      ),
+    esquema2 = case_when(
+      esquema == "1.RAPIDO" ~ "1.RAPIDO",
+      TRUE ~ "2.Otros TNT"
+      ),
+    response = factor(
+      response, levels = c("Bad response", "Good response")
+      ), 
+    respuesta_RM = factor(
+      respuesta_RM, levels = c("Complete", "Near-complete", "Partial")
+      ),
+    respuesta_endoscopia = factor(
+      respuesta_endoscopia, levels = c("Complete", "Near-complete", "Partial")
+      ),
+    TNM_cT = case_when(
+      TNM_cT == "T2." ~ "T2",
+      TNM_cT == "T3." ~ "T3",
+      TNM_cT == "T3a." ~ "T3",
+      TNM_cT == "T3b." ~ "T3",
+      TNM_cT == "T3c." ~ "T3",
+      TNM_cT == "T3d." ~ "T3",
+      TNM_cT == "T4a." ~ "T4",
+      TNM_cT == "T4b." ~ "T4"
+      ),
+    TNM_cN = case_when(
+      TNM_cN == "N0." ~ "N0",
+      TNM_cN == "N1." ~ "N1",
+      TNM_cN == "N1c." ~ "N1",
+      TNM_cN == "N2." ~ "N2",
+      TNM_cN == "Nx.no es posible evaluar" ~ "Nx"),
+    TNM_cM = case_when(
+      TNM_cM == "M0." ~ "M0",
+      TNM_cM == "Mx." ~ "Mx"
+      ),
+    TNM_ypT = case_when(
+      TNM_ypT == "Tis." ~ "Tis",
+      TNM_ypT == "T0." ~ "T0",
+      TNM_ypT == "T1" ~ "T1",
+      TNM_ypT == "T2." ~ "T2",
+      TNM_ypT == "T3." ~ "T3",
+      TNM_ypT == "T4b." ~ "T4"),
+    TNM_ypN = case_when(
+      TNM_ypN == "N0." ~ "N0",
+      TNM_ypN == "N1." ~ "N1",
+      TNM_ypN == "N1a." ~ "N1", 
+      TNM_ypN == "N1b." ~ "N1",
+      TNM_ypN == "N1c." ~ "N1",
+      TNM_ypN == "N2a." ~ "N2",
+      TNM_ypN == "N2b." ~ "N2"
+      ),
+    TNM_ypM = case_when(
+      TNM_ypM == "M0." ~ "M0"
+      ),
+    TNM_cT = factor(
+      TNM_cT, levels = c("T2", "T3", "T4")
+      ),
+    TNM_cN = factor(
+      TNM_cN, levels = c("N0", "N1", "N2", "Nx")
+      ),
+    TNM_ypT = factor(
+      TNM_ypT, levels = c("T0", "Tis", "T2", "T3", "T4")
+      ),
+    TNM_ypN = factor(
+      TNM_ypN, levels = c("N0", "N1", "N2")
+      ),
+    IMC_cat = case_when(
+      IMC_cat == "1.bajo peso" ~ "bajo peso",
+      IMC_cat == "2. normal" ~ "normal",
+      IMC_cat == "3.sobrepeso" ~ "sobrepeso",
+      IMC_cat == "4.obesidad I" ~ "obesidad",
+      IMC_cat == "5. obesidadII" ~ "obesidad",
+      IMC_cat == "6.obesidad III" ~ "obesidad"
+      ),
+    sexo = case_when(
+      sexo == "1.varon" ~ "Male",
+      sexo == "2.mujer" ~ "Female"
+      ),
+    sexo = factor(
+      sexo, levels = c("Male", "Female"))
+    ) %>% 
   relocate(response, .after = mandard)
 
+View(recto_DB)
 recto_DB %>% 
   group_by(response) %>% 
   summarize(CEA_1_min = min(CEA_1, na.rm = TRUE),
             CEA_1_max = max(CEA_1, na.rm = TRUE))
 
-str(recto_DB)
 
 
+theme_gtsummary_compact(font_size = 14)
+
+list("tbl_summary-str:default_con_type" = "continuous2",
+     "tbl_summary-arg:statistic" = list(all_continuous() ~ c("{median} ({p25} - {p75})", "{min} - {max}"),
+                                        all_categorical() ~ "{n} ({p}%)"),
+     "add_stat_label-arg:location" = "row",
+     "tbl_summary-arg:digits" = all_continuous2() ~ function(x) style_number(x, 1)) |>
+  set_gtsummary_theme()
 
 Tabla_general <- recto_DB %>% 
   drop_na(response) %>% 
   select(response, mandard,sexo, edad_diagnostico, peso, talla, IMC, IMC_cat, alcohol, tabaco, esquema, QTesquema, MMRp, grado_diferenciacion,
          TNM_cT, TNM_cN, TNM_cM, localizacion, margen_afectacion, EMVI, afectacion_esfinter, tumor_mucinoso,respuesta_RM, respuesta_endoscopia,
-         calidad_mesorrecto, margen_reseccion_ap, invasion_lifovascular, invasion_perineural, adyuvancia, glucosa_1,albumina_1,neutrofilos_1,
-         linfocitos_1, plaquetas_1, NLR_1, CEA_1) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+         calidad_mesorrecto, margen_reseccion_ap, invasion_lifovascular, invasion_perineural, adyuvancia, glucosa_1,glucosa_2,
+         colesterol_1, colesterol_2, LDL_1, LDL_2, HDL_1, HDL_2, relcolesterol_HDL_1, relcolesterol_HDL_2,
+         trigliceridos_1, trigliceridos_2, albumina_1, albumina_2, neutrofilos_1, neutrofilos_2, linfocitos_1, linfocitos_2, 
+         plaquetas_1, plaquetas_2, NLR_1, NLR_2, CEA_1, CEA_2) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_general
 
 
-tau_val <- 
+tau_val <- 0.5
   
 set.seed(123)
 
@@ -329,8 +379,50 @@ kappa2(kappa_complete2)
 epi.tests(tabla2_kappa)
 
 
+#Cutpointr----
+
+
+
+CP <- cutpointr(recto_DB, CEA_1, response,
+                method = maximize_metric, metric = sum_sens_spec, 
+                pos_class = "Good response", na.rm = TRUE)
+
+CP_b <- cutpointr(recto_DB, CEA_1, response,
+                method = maximize_metric, metric = sum_sens_spec, 
+                pos_class = "Good response", na.rm = TRUE, tabaco)
+
+summary(CP_b)
+plot(CP_b)
+
+modelo <- glm(response ~ CEA_1 + tabaco, data = recto_DB, family = "binomial")
+
+
+exp(coef(modelo))
+
+coef(modelo) #1.0517448 + CEA_1 * -0.3534489 + [tabaco no * -0.2329529] | [exfumador * -1.1967113]
+
+#para calcular una nueva variable a partir del modelo (GLM)
+
+recto_DB$variable_combinada <- NA
+recto_DB[rownames(modelo$model), "variable_combinada"] <-
+  predict(modelo, type = "link")
+
+str(recto_DB)
+
+
+
+
+
+CP_variablecombinada <- cutpointr(recto_DB, variable_combinada, response,
+                                  method = maximize_metric, metric = sum_sens_spec,
+                                  pos_class = "Good response", na.rm = TRUE)
+
+
+summary(CP_variablecombinada)
+plot(CP_variablecombinada)
 
   
+recto_DB$response_num <- ifelse(recto_DB$response == "Good response", 1, 0)
 
 
-
+recto_DB %>% count(response)
