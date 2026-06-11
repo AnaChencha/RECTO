@@ -504,7 +504,7 @@ metadata_selected <- recto_DB %>%
 cytometry_dataset <- cytometry_full_long %>% 
   inner_join(metadata_selected, by = "codigo_BB") %>% 
   mutate(esquema2 = case_when(esquema == "1.RAPIDO" ~ "1.RAPIDO",
-                              TRUE ~ "2.Otros TTD")
+                              TRUE ~ "2.Otros TNT")
          )
 
 cytometry_dataset_wide <- cytometry_dataset %>% 

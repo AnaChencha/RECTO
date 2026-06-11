@@ -1,0 +1,223 @@
+---
+title: "RECTO_correlations"
+author: "Ana Elsa Huerta"
+date: today
+format: 
+  html:
+    fontsize: medium
+    embed-resources: true
+    html-table-processing: none
+    self-contained-math: true
+    toc: true
+    toc-title: Contents
+execute:
+  echo: false
+  warning: false
+  editor_options:
+    chunk_output_type: console
+---
+
+```{r}
+#| label: load-packages
+#| include: false
+
+source(here::here("RECTO_dependencies.R"))
+source(here::here("RECTO_functions.R"))
+```
+
+```{r}
+#| label: load-datasets
+#| include: false
+
+recto_DB <- read_xlsx(
+  here("Datasets", "Recto_analisis.xlsx"), sheet = "recto_DB", col_names = TRUE)
+
+citometry_wide <- read_xlsx(
+  here("Datasets", "citometria_analisis.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
+
+corr_matrix_basal <- read_xlsx(
+  here("Datasets", "corr_matrix.xlsx"), sheet = "corr_matrix_basal", col_names = TRUE)
+
+corr_matrix_NAT <- read_xlsx(
+  here("Datasets", "corr_matrix.xlsx"), sheet = "corr_matrix_NAT", col_names = TRUE)
+```
+
+```{r}
+
+corr_matrix_basal_LDN <- corr_matrix_basal %>% 
+  select(ends_with("density"), 
+         contains("LDN"))
+
+corr_matrix_basal_cd11b <- corr_matrix_basal %>% 
+  select(ends_with("density"),
+         starts_with("cd11"))
+
+corr_matrix_basal_linfocitos <- corr_matrix_basal %>% 
+  select(ends_with("density"), 
+         contains(c("cd3", "cd8", "cd4")))
+
+corr_matrix_basal_otros <- corr_matrix_basal %>% 
+  select(ends_with("density"), 
+         contains(c("Fce", "fox", "klrg")))
+  
+
+corr_matrix_NAT_LDN <- corr_matrix_NAT %>% 
+  select(ends_with("density"), contains("LDN"))
+
+corr_matrix_NAT_cd11b <- corr_matrix_NAT %>% 
+  select(ends_with("density"), starts_with("cd11"))
+
+corr_matrix_NAT_linfocitos <- corr_matrix_NAT %>% 
+  select(ends_with("density"), contains(c("cd3", "cd8", "cd4")))
+
+corr_matrix_NAT_otros <- corr_matrix_NAT %>% 
+  select(ends_with("density"), contains(c("Fce", "fox", "klrg")))
+```
+
+
+A continuación se presenta el análisis de correlaciones entre los linfocitos medidos en tejido (TILs) y las poblaciones inmunes evaluadas por plasma. He hecho las correlaciones por Pearson y Spearman, en principio si nuestra variable tiene outliers y no sigue una distribución normal, se usa Spearman. La correlación de Pearson, implica una relación lineal mientras que la de Spearman no, para su cálculo no se toma el número real, sino se ordena la variable y se evalúa si el cambio en una variable se relaciona con el cambio en otra pero esta relación no es necesariamente lineal.  Lo que se suele hacer es realizar las correlaciones por ambos métodos y si difieren entre ellos, graficar y observar si la relación entre variables es lineal o no y elegir el método más adecuado.  
+
+# Basal
+
+```{r}
+#| label: CorrelacionesTILS-LDNs
+#| fig-cap: Correlaciones TILs vs poblaciones LDNs medidos por citometría. El primer gráfico es por Pearson y el segundo es por Spearman
+#| fig-width: 12
+#| fig-height: 7
+#| results: 'hide'
+
+par(mfrow = c(1, 2))
+
+plot_corr(corr_matrix_basal_LDN, method = "pearson", title = "", conf.level = 0.95,
+          order = "alphabet")
+
+plot_corr(corr_matrix_basal_LDN, method = "spearman", title = "",
+          conf.level = 0.95,
+          order = "alphabet")
+```
+
+```{r}
+#| label: CorrelacionesTILS-CD11pos
+#| fig-cap: Correlaciones TILs vs poblaciones positivas para CD11b. El primer gráfico es por Pearson y el segundo es por Spearman
+#| fig-width: 12
+#| fig-height: 6
+#| results: 'hide'
+
+par(mfrow = c(1, 2))
+
+plot_corr(corr_matrix_basal_cd11b, method = "pearson", title = "", conf.level = 0.95,
+          order = "alphabet")
+
+plot_corr(corr_matrix_basal_cd11b, method = "spearman", title = "",
+          conf.level = 0.95,
+          order = "alphabet")
+```
+
+```{r}
+#| label: CorrelacionesTILS1
+#| fig-cap: Correlaciones TILS vs algunos marcadores de citometría a nivel basal. El primer gráfico es por Pearson y el segundo es por Spearman
+#| fig-width: 10
+#| fig-height: 5
+#| results: 'hide'
+
+par(mfrow = c(1, 2))
+
+plot_corr(corr_matrix_basal_otros, method = "pearson", title = "", conf.level = 0.95,
+          order = "alphabet")
+
+plot_corr(corr_matrix_basal_otros, method = "spearman", title = "",
+          conf.level = 0.95,
+          order = "alphabet")
+
+```
+
+```{r}
+#| label: CorrelacionesTILS1-linfocitos
+#| fig-cap: Correlaciones TILS vs marcadores de linfocitos por citometría a nivel basal. El primer gráfico es por Pearson y el segundo es por Spearman
+#| fig-width: 13
+#| fig-height: 8
+#| results: 'hide'
+
+par(mfrow = c(1, 2))
+
+plot_corr(corr_matrix_basal_linfocitos, method = "pearson", title = "", conf.level = 0.95,
+          order = "alphabet")
+
+plot_corr(corr_matrix_basal_linfocitos, method = "spearman", title = "",
+          conf.level = 0.95,
+          order = "alphabet")
+
+```
+
+# Post-NAT
+
+```{r}
+#| label: CorrelacionesTILS-LDNs-postNAT
+#| fig-cap: Correlaciones TILs vs poblaciones LDNs medidos por citometría post-NAT. El primer gráfico es por Pearson y el segundo es por Spearman
+#| fig-width: 12
+#| fig-height: 7
+#| results: 'hide'
+
+par(mfrow = c(1, 2))
+
+plot_corr(corr_matrix_NAT_LDN, method = "pearson", title = "", conf.level = 0.95,
+          order = "alphabet")
+
+plot_corr(corr_matrix_NAT_LDN, method = "spearman", title = "",
+          conf.level = 0.95,
+          order = "alphabet")
+```
+
+```{r}
+#| label: CorrelacionesTILS-CD11pos-postNAT
+#| fig-cap: Correlaciones TILs vs poblaciones positivas para CD11b medidas por citometría post-NAT. El primer gráfico es por Pearson y el segundo es por Spearman
+#| fig-width: 14
+#| fig-height: 8
+#| results: 'hide'
+
+par(mfrow = c(1, 2))
+
+plot_corr(corr_matrix_NAT_cd11b, method = "pearson", title = "", conf.level = 0.95,
+          order = "alphabet")
+
+plot_corr(corr_matrix_NAT_cd11b, method = "spearman", title = "",
+          conf.level = 0.95,
+          order = "alphabet")
+```
+
+```{r}
+#| label: CorrelacionesTILS2
+#| fig-cap: Correlaciones TILS vs algunos marcadores de citometría post-NAT. El primer gráfico es por Pearson y el segundo es por Spearman
+#| fig-width: 10
+#| fig-height: 5
+#| results: 'hide'
+
+par(mfrow = c(1, 2))
+
+plot_corr(corr_matrix_NAT_otros, method = "pearson", title = "", conf.level = 0.95,
+          order = "alphabet")
+
+plot_corr(corr_matrix_NAT_otros, method = "spearman", title = "",
+          conf.level = 0.95,
+          order = "alphabet")
+```
+
+```{r}
+#| label: CorrelacionesTILS1-linfocitos-postNAT
+#| fig-cap: Correlaciones TILS vs marcadores de linfocitos por citometría post-NAT. El primer gráfico es por Pearson y el segundo es por Spearman
+#| fig-width: 13
+#| fig-height: 8
+#| results: 'hide'
+
+par(mfrow = c(1, 2))
+
+plot_corr(corr_matrix_NAT_linfocitos, method = "pearson", title = "", conf.level = 0.95,
+          order = "alphabet")
+
+plot_corr(corr_matrix_NAT_linfocitos, method = "spearman", title = "",
+          conf.level = 0.95,
+          order = "alphabet")
+
+par(mfrow = c(1, 1))
+```
+

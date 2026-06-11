@@ -257,7 +257,7 @@ Tabla_resonancia <- recto_DB %>%
   drop_na(response) %>% 
   select(response, difusion_mean1, difusion_mean2, dif_mean_por, difusion_median1, difusion_median2, dif_median_por,
          difusion_simetria1, difusion_simetria2, dif_simetria_por, difusion_curtosis1, difusion_curtosis2,
-         dif_curtosis_por) %>% 
+         dif_curtosis_por, volumen_cm3_1, volumen_cm3_2, diferencia_volumen) %>% 
   tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                                        all_dichotomous() ~ "categorical")) %>% 
   add_p() 
@@ -317,6 +317,24 @@ resonancia_ajustes
 
 ```
 
+# TILs
+
+En cada biopsia se seleccionaron manualmente los fragmentos tumorales evlauables o regiones de interés (regions of interest ROI), excluyendo zonas de necrosis, mucina acelular, artefacto, hemorragia y tejido no tumoral. 
+
+Se cuantificó las células positivas con QuPath dentro de las ROI seleccionadas y generó una única medida por marcador expresada en densidad celular (células positivas/mm2), la cual se obtuvo a partir del número total de células inmunoreactivas detectadas en los ROI dividido por la superficie total analizada de dichas ROI. 
+
+```{r}
+#| label: tbl-TILS
+#| tbl-cap: Linfocitos tumorales en tejido tumoral de pacientes de RECTO
+
+tbl_tils <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(response, cd3_density, cd4_density, cd8_density, cd15_density) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
+                                        all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+tbl_tils
+```
 
 # Citometría
 
@@ -465,10 +483,10 @@ B <- Adjusted_basal %>%
   ggplot(aes(x = response, y= per))+
   geom_boxplot(outlier.shape = NA)+
   geom_jitter(aes(color =sexo), width = 0.15, size = 3, alpha = 0.7)+
-  scale_color_manual(values = c("turquoise", "salmon"))+
+  scale_color_manual(values = c("beige", "mediumorchid"))+
   stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
                      label = "p.format", size = 5, paired = FALSE)+
-  labs(title = "Raw data", x= "", y = "Basal %KLGR1-CD28+ \n(from single viable cells)")+
+  labs(title = "Raw data", x= "", y = "pre-NAT %KLGR1-CD28+ \n(from single viable cells)")+
   theme_classic()+
   theme(
     axis.text.x = element_text(size = 14),  
@@ -487,7 +505,7 @@ C <- Adjusted_basal %>%
   ggplot(aes(x = response, y= per_adj))+
   geom_boxplot(outlier.shape = NA)+
   geom_jitter(aes(color =sexo), width = 0.15, size = 3, alpha = 0.7)+
-  scale_color_manual(values = c("turquoise", "salmon"))+
+  scale_color_manual(values = c("beige", "mediumorchid"))+
   labs(title = "Adjusted data (p-value modelo = 0.041)", x= "", y = "Basal %CD8+PD1+ \n(distribution of adjusted data by sex)")+
   theme_classic()+
   theme(
@@ -507,7 +525,7 @@ D <- Adjusted_basal %>%
   ggplot(aes(x = response, y= per))+
   geom_boxplot(outlier.shape = NA)+
   geom_jitter(aes(color =sexo), width = 0.15, size = 3, alpha = 0.7)+
-  scale_color_manual(values = c("turquoise", "salmon"))+
+  scale_color_manual(values = c("beige", "mediumorchid"))+
   stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
                      label = "p.format", size = 5, paired = FALSE)+
   labs(title = "Raw data", x= "", y = "Basal %CD8+PD1+ \n(from single viable cells)")+

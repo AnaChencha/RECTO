@@ -28,15 +28,18 @@ library(epiR)
 library(cutpointr)
 
 
-#Cargar archivo -----------
+#Cargar archivos -----------
 Recto <- read_xlsx("M:\\Proyecto_recto\\Muestras\\Pacientes_GN2022-RECTO_versionBUENA_9sep25.xlsx", sheet = "BD_recto_variables",
                               col_names = TRUE)
 
+Volumen_RM <- read_xlsx(
+  here("Datasets", "Volumen_RM.xlsx")
+)
 
-# Recto %>%  count(respuesta_endoscopia)
-# filter <- Recto %>% 
-#   filter(is.na(mandard))
-
+tils <- read_xlsx(
+  here("Docs_extra", "Grupos_Comparativa_densidad.xlsx")
+)
+  
 
 #El BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
 
@@ -44,7 +47,6 @@ Recto <- read_xlsx("M:\\Proyecto_recto\\Muestras\\Pacientes_GN2022-RECTO_version
 #BD general -----------
 recto_DB <- Recto %>% 
   drop_na(codigo_BB) %>% 
-  select(-NHC) %>% 
   mutate_at(c("sexo", "IMC_cat", "grado_diferenciacion", "TNM_cT", "esquema", "QTesquema",
               "MMRp","TNM_cN", "TNM_cM", "localizacion", "margen_afectacion",
               "EMVI", "afectacion_esfinter", "tumor_mucinoso", "respuesta_RM",
@@ -53,6 +55,7 @@ recto_DB <- Recto %>%
               "NLR1_cat", "NLR_2_cat"), as.factor) %>% 
   mutate_at(vars(fecha_nacimiento, fecha_diagnostico, fecha_sangrepostneo,
                  fecha_ww, ult_seguim_recaida), as.Date, format = "%Y%m%d") %>% 
+  mutate_at(c("NHC"), as.character) %>% 
   mutate(CEA_1 = case_when(
     CEA_1 == "<0,5" ~ "0.25",
     TRUE ~ CEA_1),
@@ -158,13 +161,26 @@ recto_DB <- Recto %>%
     sexo = factor(
       sexo, levels = c("Male", "Female"))
     ) %>% 
-  relocate(response, .after = mandard)
+  relocate(response, .after = mandard) %>% 
+  select(-IHC_CD3, -IHC_CD8, -...91)
 
-View(recto_DB)
-recto_DB %>% 
-  group_by(response) %>% 
-  summarize(CEA_1_min = min(CEA_1, na.rm = TRUE),
-            CEA_1_max = max(CEA_1, na.rm = TRUE))
+
+tils_DB <- tils %>% 
+  select(NHC, BIOPSIA, starts_with("cd")) 
+
+
+
+recto_DB <- recto_DB %>% 
+  left_join(tils_DB, by = "NHC") %>% 
+  left_join(Volumen_RM, by = "NHC") %>% 
+  select(-NHC)
+
+str(recto_DB)
+
+# recto_DB %>% 
+#   group_by(response) %>% 
+#   summarize(CEA_1_min = min(CEA_1, na.rm = TRUE),
+#             CEA_1_max = max(CEA_1, na.rm = TRUE))
 
 
 
