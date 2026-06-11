@@ -1,5 +1,5 @@
-El proyecto de recto contiene: 
+Analysis of the RECTO database. The project contains: 
 
--Código para generar todos los Datasets contenidos en esta carpeta
--En Análisis los archivos quarto para generar el reporte, el archivo RECT_report_conajustes_2.qmd es el último, el otro es la versión anterior
--En Docs_extra están todos los archivos necesarios para generar los datasets (raw_data)
+1. The code to generate the datasets for analysis. 
+2. The qmd files to generate the analysis report. RECTO_report_conajustes_2.qmd is the lastest version. 
+3. Docs_extra contains raw_data (not publicly available). 
