@@ -132,12 +132,30 @@ Para ello se hicieron varias aproximaciones.
 1. Usando el valor del CEA basal sin ningún ajuste.
 
 ```{r}
+
+set.seed(123)
 CP <- cutpointr(recto_DB, CEA_1, response,
+                boot_runs = 1000, boot_stratify = TRUE,
                 method = maximize_metric, metric = sum_sens_spec, 
                 pos_class = "Good response", na.rm = TRUE)
 
 summary(CP)
+
 ```
+
+**IC del AUC**
+
+```{r}
+boot_ci(CP, AUC, in_bag = FALSE, alpha = 0.05)
+```
+
+
+**IC95% del optimal cutpoint**
+
+```{r}
+boot_ci(CP, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
+```
+
 
 ```{r}
 #| label: fig-ROCcurve-cEAbasal
@@ -164,11 +182,28 @@ recto_DB[rownames(modelo$model), "variable_combinada"] <-
 ```
 
 ```{r}
+
+set.seed(123)
 CP_variablecombinada <- cutpointr(recto_DB, variable_combinada, response,
+                                  boot_runs = 1000, boot_stratify = TRUE,
                                   method = maximize_metric, metric = sum_sens_spec,
                                   pos_class = "Good response", na.rm = TRUE)
 
 summary(CP_variablecombinada)
+
+
+```
+
+**IC del AUC**
+
+```{r}
+boot_ci(CP_variablecombinada, AUC, in_bag = FALSE, alpha = 0.05)
+```
+
+**IC95% del optimal cutpoint**
+
+```{r}
+boot_ci(CP_variablecombinada, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
 ```
 
 ```{r}
@@ -181,11 +216,27 @@ plot(CP_variablecombinada)
 3. Estableciendo un punto de corte para cada subgrupo (tabaco si, tabaco no y exfumador). El problema con esta aproximación es que nuestra "n" es muy pequeña en cada caso y es aún menos fiable. 
 
 ```{r}
-CP_b <- cutpointr(recto_DB, CEA_1, response,
+
+set.seed(123)
+CP_b <- cutpointr(recto_DB, CEA_1, response, tabaco,
+                  boot_runs = 1000, boot_stratify = TRUE,
                 method = maximize_metric, metric = sum_sens_spec, 
-                pos_class = "Good response", na.rm = TRUE, tabaco)
+                pos_class = "Good response", na.rm = TRUE)
 
 summary(CP_b)
+
+```
+
+**IC del AUC**
+
+```{r}
+boot_ci(CP_b, AUC, in_bag = FALSE, alpha = 0.05)
+```
+
+**IC95% del optimal cutpoint**
+
+```{r}
+boot_ci(CP_b, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
 ```
 
 ```{r}
@@ -217,7 +268,7 @@ kappa_index <- recto_DB %>%
   )
 
 kappa_complete1 <- kappa_index %>% 
-  filter(!is.na(response), !is.na(respuesta_RM_k)) %>% 
+  filter(!is.na(mandard), !is.na(respuesta_RM_k)) %>% 
   select(respuesta_RM_k, response)
   
 tabla1_kappa <-  kappa_complete1 %>%
@@ -233,7 +284,7 @@ epi.tests(tabla1_kappa)
 
 ```{r}
 kappa_complete2 <- kappa_index %>% 
-  filter(!is.na(response), !is.na(respuesta_endoscopia_k)) %>% 
+  filter(!is.na(mandard), !is.na(respuesta_endoscopia_k)) %>% 
   select(respuesta_endoscopia_k, response)
 
 tabla2_kappa <-  kappa_complete2 %>%
@@ -1348,7 +1399,7 @@ G <- citometry_wide %>%
   geom_line(aes(group = codigo_BB), color = "gray70") +
   stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
                      label = "p.format", size = 5.5, paired = TRUE)+
-  labs(title = "", x= "", y = "%CD11b+ CD14+ CD11 + HLDR-")+
+  labs(title = "", x= "", y = "%CD11b+ CD14+ CD33+ HLDR-")+
   theme(panel.background = element_blank(),
         axis.line=element_line(color="black"),
         axis.text.x = element_text(size = 14),  
