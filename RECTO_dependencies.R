@@ -15,13 +15,38 @@ suppressMessages({
   library(coin)
   library(GGally)
   library(corrplot)
-  library(ggpubr)
   library(dplyr)
+  library(ANCOMBC)
+  library(phyloseq)
+  library(ape)
+  library(microbiome)
+  library(writexl)
+  library(cutpointr)
+  library(gridExtra)
+  library(patchwork)
+  library(ggVennDiagram)
+  library(knitr)
+  library(compositions)
+  library(quantreg)
+  library(conflicted)
+  library(ComplexHeatmap)
+  library(circlize)
+  library(kableExtra)
+  library(vegan)
+  library(ggtext)
+  library(ggrepel)
+  library(ggbreak)
+  library(pals) 
+  library(data.table)
+  library(readr)
+  library(utils)
+  library(maftools)
+  library(irr)
+  library(epiR)
   
-
  })
 
 # Conflicts resolution
-# conflicted::conflicts_prefer(
-#   dplyr::filter,
-#   dplyr::lag)
+ conflicted::conflicts_prefer(
+   dplyr::filter,
+   dplyr::lag)
