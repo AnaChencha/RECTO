@@ -146,7 +146,7 @@ datos_pareados <- datos_selected_3 %>%
 
 #Guardar datasets------
 
-setwd("M:/Proyecto_recto/Codigo_analisisR/RECTO/Docs_extra/ctDNA")
+setwd("M:/Proyecto_recto/Codigo_analisisR/RECTO/Datasets")
 
 #datos_selected en el archivo datos_unidos_2...no incluye la info que luego agregó Ibone
 

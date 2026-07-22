@@ -20,35 +20,21 @@ Elaborado por: Ana Elsa Huerta Hernández e Irene Cáseda
 
 
 ```{r}
-#| label: load-packages
+#| label: load-packages ANCOMBC
 #| include: false
 
-library(readxl)
-library(tidyverse)
-library(ggplot2)
-library(gtsummary)
-library(broom)
-library(car)
-library(rstatix)
-library(ggpubr)
-library(cutpointr)
-library(vegan)
-library(ggtext)
-library(ggrepel)
-library(ggbreak)
-library(pals) 
-library(dplyr)
-library(data.table)
-library(readr)
-library(purrr)
-library(utils)
-library(here)
-library(maftools)
-library(quantreg)
-library(coin)
-library(irr)
-library(epiR)
+source(here::here("RECTO_ANCOMBC_dependencies.R"))
+source(here::here("RECTO_ANCOMBC_functions.R"))
 
+library(conflicted)
+conflicts_prefer(stats::cov)
+
+```
+
+
+```{r}
+#| label: load-datasets
+#| include: false
 
 recto_DB <- read_xlsx(
   here("Datasets", "Recto_analisis.xlsx"), sheet = "recto_DB", col_names = TRUE)
@@ -60,10 +46,10 @@ cytometry_long <- read_xlsx(
   here("Datasets", "citometria_analisis.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
 
 ctDNA_QC <- read_xlsx(
-  here("Docs_extra", "ctDNA", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "ctDNA_QC", col_names = TRUE)
+  here("Datasets", "ctDNA", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "ctDNA_QC", col_names = TRUE)
 
 ctDNA_selected <- read_xlsx(
-  here("Docs_extra", "ctDNA", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_selected", col_names = TRUE)
+  here("Datasets", "ctDNA", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_selected", col_names = TRUE)
 
 microbiota_long_nofilter <- read_xlsx(
   here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_nofilter", col_names = TRUE)
@@ -83,47 +69,36 @@ nmds_genus_PT <- read_xlsx(
 ```
 
 
-```{r}
-#| label: load-packages ANCOMBC
-#| include: false
-
-source(here::here("Analisis", "ANCOMBC", "RECTO_ANCOMBC_dependencies.R"))
-source(here::here("Analisis", "ANCOMBC", "RECTO_ANCOMBC_functions.R"))
-
-library(conflicted)
-conflicts_prefer(stats::cov)
-
-```
-
 
 ```{r}
 #| label: load-datasets ANCOMBC
 #| include: false
 
-List_PS <- readRDS(here::here("Analisis", "ANCOMBC", "Datasets", "List_PS.rds"))
-List_PS_Response <- readRDS(here::here("Analisis", "ANCOMBC", "Datasets", "List_PS_Response.rds"))
-Results_ANCOMBC <- readRDS(here::here("Analisis", "ANCOMBC", "Datasets", "Results_ANCOMBC.rds"))
-Results_ANCOMBC_Response <- readRDS(here::here("Analisis", "ANCOMBC", "Datasets", "Results_ANCOMBC_Response.rds"))
-Tablas_Sig_Global <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Sig_Global.rds"))
-Tablas_Sig_Global_Response <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Sig_Global_Response.rds"))
-Tablas_Global <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Global.rds"))
-Tablas_Global_Response <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Global_Response.rds"))
-Results_ANCOMBC_Sex <- readRDS(here::here("Analisis", "ANCOMBC", "Datasets", "Results_ANCOMBC_Sex.rds"))
-Results_ANCOMBC_Sex_Response <- readRDS(here::here("Analisis", "ANCOMBC", "Datasets", "Results_ANCOMBC_Sex_Response.rds"))
-Tablas_Sig_Global_Sex <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Sig_Global_Sex.rds"))
-Tablas_Sig_Global_Sex_Response <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Sig_Global_Sex_Response.rds"))
-Tablas_Global_Sex_Response <- readRDS(here("Analisis", "ANCOMBC", "Datasets", "Tablas_Global_Sex_Response.rds"))
+List_PS <- readRDS(here::here("Datasets", "List_PS.rds"))
+Results_ANCOMBC_Sex <- readRDS(here::here("Datasets", "Results_ANCOMBC_Sex.rds"))
+Tablas_Sig_Global_Sex <- readRDS(here::here("Datasets", "Tablas_Sig_Global_Sex.rds"))
+Tablas_Global_Sex <- readRDS(here::here("Datasets", "Tablas_Global_Sex.rds"))
 
 ```
 
 
+```{r}
+theme_gtsummary_compact(font_size = 14)
+
+list("tbl_summary-str:default_con_type" = "continuous2",
+     "tbl_summary-arg:statistic" = list(all_continuous() ~ c("{median} ({p25} - {p75})", "{min} - {max}"),
+                                        all_categorical() ~ "{n} ({p}%)"),
+     "add_stat_label-arg:location" = "row",
+     "tbl_summary-arg:digits" = all_continuous2() ~ function(x) style_number(x, 1)) |>
+  set_gtsummary_theme()
+```
 
 
 # Flowchart participants
 
 En el grupo de "Good reponders" se encuentran todos aquellos pacientes que fueron TRG 1 y aquellos que siguiendo con la estrategia de W&W, cuenten con un seguimiento de al menos 1 año desde el fin de la neoadyuvancia y sigan en respuesta, en este análisis se han incluido pacientes que tuvieron solo 1 o 2 ciclos de QT. En el grupo de "Bad responders" se encuentran el resto de categorías Mandard (TRG 2-5) y aquellos pacientes que aún no teniendo cirugía hayan tenido una respuesta incompleta (no se quisieron operar) en las pruebas post-neoadyuvancia o hayan recaído (W&W). 
 
-Tomando en cuenta esta clasificación tenemos en el grupo de "Good response" un total de 14 pacientes, 11 TRG1 y 3 sin mandard pero con seguimiento de al menos 1 año y en "Bad response" un total de 40 paciente, 10 TRG2, 16 TRG3, 8 TRG4, 4 TRG5 y 2 sin cirugía (1 w&w con recaída y otro que no se pudo operar pero tuvo mala respuesta). 
+Tomando en cuenta esta clasificación tenemos en el grupo de "Good response" un total de 15 pacientes, 11 TRG1 y 3 sin mandard pero con seguimiento de al menos 1 año y en "Bad response" un total de 40 paciente, 10 TRG2, 16 TRG3, 8 TRG4, 4 TRG5 y 2 sin cirugía (1 w&w con recaída y otro que no se pudo operar pero tuvo mala respuesta). 
 
 
 ![Flowchart of patients included in RECTO study.](M:/Proyecto_recto/Codigo_analisisR/RECTO/Docs_extra/FlowChart_paticipants.jpg){width=100%}
@@ -136,14 +111,189 @@ Tomando en cuenta esta clasificación tenemos en el grupo de "Good response" un 
 
 Tabla_general <- recto_DB %>% 
   drop_na(response) %>% 
-  select(response, mandard,sexo, peso, talla, IMC, IMC_cat, alcohol, tabaco, esquema, esquema2, QTesquema, MMRp, grado_diferenciacion,
-         TNM_cT, TNM_cN, TNM_cM, localizacion, margen_afectacion, EMVI, afectacion_esfinter, respuesta_RM, respuesta_endoscopia,
-         calidad_mesorrecto, margen_reseccion_ap, invasion_lifovascular, invasion_perineural, adyuvancia, glucosa_1,albumina_1,neutrofilos_1,
-         linfocitos_1, plaquetas_1, NLR_1, CEA_1) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+  select(response, mandard,sexo, edad_diagnostico, peso, talla, IMC, IMC_cat, alcohol, tabaco, esquema, QTesquema, MMRp, grado_diferenciacion,
+         TNM_cT, TNM_cN, TNM_cM, localizacion, margen_afectacion, EMVI, afectacion_esfinter, tumor_mucinoso,respuesta_RM, respuesta_endoscopia,
+         calidad_mesorrecto, margen_reseccion_ap, invasion_lifovascular, invasion_perineural, adyuvancia, glucosa_1,glucosa_2,
+         colesterol_1, colesterol_2, LDL_1, LDL_2, HDL_1, HDL_2, relcolesterol_HDL_1, relcolesterol_HDL_2,
+         trigliceridos_1, trigliceridos_2, albumina_1, albumina_2, neutrofilos_1, neutrofilos_2, linfocitos_1, linfocitos_2, 
+         plaquetas_1, plaquetas_2, NLR_1, NLR_2, CEA_1, CEA_2) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_general
+```
+
+## Curvas ROC CEA
+
+Para valorar el uso de CEA basalcomo marcador de buena repuesta, se usó el paquete cutpointr de R que te permite usando diferentes métricas encontrar ese punto de corte y establecer la sensibilidad (sensitivity - capacidad de detectar la buena respuesta), especificidad (specificity - capacidad de detectar la mala respuesta) y la exactitud (accuracy-- acc - concordancia entre el valor medido y el verdadero). Un AUC aceptable es partir de 0.7.
+
+Para ello se hicieron varias aproximaciones. 
+
+1. Usando el valor del CEA basal sin ningún ajuste.
+
+```{r}
+
+set.seed(123)
+CP <- cutpointr(recto_DB, CEA_1, response,
+                boot_runs = 1000, boot_stratify = TRUE,
+                method = maximize_metric, metric = sum_sens_spec, 
+                pos_class = "Good response", na.rm = TRUE)
+
+summary(CP)
+
+```
+
+**IC del AUC**
+
+```{r}
+boot_ci(CP, AUC, in_bag = FALSE, alpha = 0.05)
+```
+
+
+**IC95% del optimal cutpoint**
+
+```{r}
+boot_ci(CP, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
+```
+
+
+```{r}
+#| label: fig-ROCcurve-cEAbasal
+#| fig-cap: Punto de corte del CEA_1 y curva ROC
+
+plot(CP)
+```
+
+2. Usando el CEA basal ajustando por tabaco (si, no, exfumador). Y a partir de la ecuación del modelo calcular un valor para ser usado como punto de corte. Fórmula: 1.0517448 + CEA_1 * -0.3534489 + [tabaco no * -0.2329529] | [exfumador * -1.1967113]
+
+```{r}
+
+recto_DB$response <- as.factor(recto_DB$response)
+
+modelo <- glm(response ~ CEA_1 + tabaco, data = recto_DB, family = "binomial")
+
+coef(modelo)
+```
+
+```{r}
+recto_DB$variable_combinada <- NA
+recto_DB[rownames(modelo$model), "variable_combinada"] <-
+  predict(modelo, type = "link")
+```
+
+```{r}
+
+set.seed(123)
+CP_variablecombinada <- cutpointr(recto_DB, variable_combinada, response,
+                                  boot_runs = 1000, boot_stratify = TRUE,
+                                  method = maximize_metric, metric = sum_sens_spec,
+                                  pos_class = "Good response", na.rm = TRUE)
+
+summary(CP_variablecombinada)
+
+
+```
+
+**IC del AUC**
+
+```{r}
+boot_ci(CP_variablecombinada, AUC, in_bag = FALSE, alpha = 0.05)
+```
+
+**IC95% del optimal cutpoint**
+
+```{r}
+boot_ci(CP_variablecombinada, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
+```
+
+```{r}
+#| label: fig-ROCcurve-cEAbasal-modelo
+#| fig-cap: Punto de corte del modelo de CEA basal ajustado por tabaco y curva ROC
+
+plot(CP_variablecombinada)
+```
+
+3. Estableciendo un punto de corte para cada subgrupo (tabaco si, tabaco no y exfumador). El problema con esta aproximación es que nuestra "n" es muy pequeña en cada caso y es aún menos fiable. 
+
+```{r}
+
+set.seed(123)
+CP_b <- cutpointr(recto_DB, CEA_1, response, tabaco,
+                  boot_runs = 1000, boot_stratify = TRUE,
+                method = maximize_metric, metric = sum_sens_spec, 
+                pos_class = "Good response", na.rm = TRUE)
+
+summary(CP_b)
+
+```
+
+**IC del AUC**
+
+```{r}
+boot_ci(CP_b, AUC, in_bag = FALSE, alpha = 0.05)
+```
+
+**IC95% del optimal cutpoint**
+
+```{r}
+boot_ci(CP_b, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
+```
+
+```{r}
+#| label: fig-ROCcurve-cEAbasal-subgrupos
+#| fig-cap: Punto de corte del modelo de CEA basal, tomando en cuenta la variable tabaco para establecer subgrupos y curva ROC
+
+plot(CP_b)
+```
+
+## Concordancia
+
+Se calculó el índice Kappa de Cohen para evaluar el nivel de concordancia entre la respuesta obtenida por cirugía y la respuesta por resonancia magnética o endoscopía, solo en los pacientes de los cuales diponemos del mandard. Dejando en el grupo de "Good response" aquellos pacientes con una respuesta "complete" y en el grupo de "Bad response" pacientes "near-complete" y "partial". En general vimos que el nivel de cooncordancia de ambas pruebas es bajo respecto al resultado con el tejido quirúrgico post-cirugía. Un nivel de kappa de 0.20 es leve, de 0.21-0.40 bajo, de 0.41-0.61 moderado, etc. También evaluamos la sensibilidad de la resonancia y de la endoscopia (encontrar TP) y la especificidad (TN). 
+
+**CONCORDANCIA ENTRE REPUESTA POR MANDARD Y RESPUESTA POR RM Y SENSIBILIDAD Y ESPECIFICIDAD DE LA RM.**
+
+```{r}
+kappa_index <- recto_DB %>% 
+  drop_na(response) %>% 
+  mutate(
+    respuesta_RM_k = case_when(respuesta_RM == "Partial" ~ "Bad response",
+                             respuesta_RM == "Near-complete" ~ "Bad response",
+                             respuesta_RM == "Complete" ~ "Good response"),
+    respuesta_endoscopia_k = case_when(respuesta_endoscopia == "Partial" ~ "Bad response",
+                                     respuesta_endoscopia == "Near-complete" ~ "Bad response",
+                                     respuesta_endoscopia == "Complete" ~ "Good response"),
+    respuesta_RM_k = factor(respuesta_RM_k, levels = c("Good response", "Bad response")),
+    respuesta_endoscopia_k = factor(respuesta_endoscopia_k, levels = c("Good response", "Bad response")),
+    response = factor(response, levels = c("Good response", "Bad response"))
+  )
+
+kappa_complete1 <- kappa_index %>% 
+  filter(!is.na(mandard), !is.na(respuesta_RM_k)) %>% 
+  select(respuesta_RM_k, response)
+  
+tabla1_kappa <-  kappa_complete1 %>%
+  with(table(respuesta_RM_k, response))
+tabla1_kappa
+
+
+kappa2(kappa_complete1)
+epi.tests(tabla1_kappa)
+```
+
+**CONCORDANCIA ENTRE REPUESTA POR MANDARD Y RESPUESTA POR ENDOSCOPIA Y SENSIBILIDAD Y ESPECIFICIDAD DE LA ENDOSCOPIA.**
+
+```{r}
+kappa_complete2 <- kappa_index %>% 
+  filter(!is.na(mandard), !is.na(respuesta_endoscopia_k)) %>% 
+  select(respuesta_endoscopia_k, response)
+
+tabla2_kappa <-  kappa_complete2 %>%
+  with(table(respuesta_endoscopia_k, response))
+tabla2_kappa
+
+
+kappa2(kappa_complete2)
+epi.tests(tabla2_kappa)
 ```
 
 # Resonancia
@@ -158,8 +308,8 @@ Tabla_resonancia <- recto_DB %>%
   drop_na(response) %>% 
   select(response, difusion_mean1, difusion_mean2, dif_mean_por, difusion_median1, difusion_median2, dif_median_por,
          difusion_simetria1, difusion_simetria2, dif_simetria_por, difusion_curtosis1, difusion_curtosis2,
-         dif_curtosis_por) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+         dif_curtosis_por, volumen_cm3_1, volumen_cm3_2, diferencia_volumen) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                                        all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_resonancia
@@ -218,53 +368,23 @@ resonancia_ajustes
 
 ```
 
-## Concordancia
+# TILs
 
-Se calculó el índice Kappa de Cohen para evaluar el nivel de concordancia entre la respuesta obtenida por cirugía y la respuesta por resonancia magnética o endoscopía. Dejando en el grupo de "Good response" aquellos pacientes con una respuesta "complete" y en el grupo de "Bad response" pacientes "near-complete" y "partial". En general vimos que el nivel de cooncordancia de ambas pruebas es bajo respecto al resultado con el tejido quirúrgico post-cirugía. Un nivel de kappa de 0.20 es leve, de 0.21-0.40 bajo, de 0.41-0.61 moderado, etc. También evaluamos la sensibilidad de la resonancia y de la endoscopia (encontrar TP) y la especificidad (TN). 
+En cada biopsia se seleccionaron manualmente los fragmentos tumorales evlauables o regiones de interés (regions of interest ROI), excluyendo zonas de necrosis, mucina acelular, artefacto, hemorragia y tejido no tumoral. 
 
-**CONCORDANCIA ENTRE REPUESTA POR MANDARD Y RESPUESTA POR RM Y SENSIBILIDAD Y ESPECIFICIDAD DE LA RM.**
-
-```{r}
-kappa_index <- recto_DB %>% 
-  mutate(
-    respuesta_RM_k = case_when(respuesta_RM == "Partial" ~ "Bad response",
-                             respuesta_RM == "Near-complete" ~ "Bad response",
-                             respuesta_RM == "Complete" ~ "Good response"),
-    respuesta_endoscopia_k = case_when(respuesta_endoscopia == "Partial" ~ "Bad response",
-                                     respuesta_endoscopia == "Near-complete" ~ "Bad response",
-                                     respuesta_endoscopia == "Complete" ~ "Good response"),
-    respuesta_RM_k = factor(respuesta_RM_k, levels = c("Good response", "Bad response")),
-    respuesta_endoscopia_k = factor(respuesta_endoscopia_k, levels = c("Good response", "Bad response")),
-    response = factor(response, levels = c("Good response", "Bad response"))
-  )
-
-kappa_complete1 <- kappa_index %>% 
-  filter(!is.na(response), !is.na(respuesta_RM_k)) %>% 
-  select(respuesta_RM_k, response)
-  
-tabla1_kappa <-  kappa_complete1 %>%
-  with(table(respuesta_RM_k, response))
-tabla1_kappa
-
-
-kappa2(kappa_complete1)
-epi.tests(tabla1_kappa)
-```
-
-**CONCORDANCIA ENTRE REPUESTA POR MANDARD Y RESPUESTA POR ENDOSCOPIA Y SENSIBILIDAD Y ESPECIFICIDAD DE LA ENDOSCOPIA.**
+Se cuantificó las células positivas con QuPath dentro de las ROI seleccionadas y generó una única medida por marcador expresada en densidad celular (células positivas/mm2), la cual se obtuvo a partir del número total de células inmunoreactivas detectadas en los ROI dividido por la superficie total analizada de dichas ROI. 
 
 ```{r}
-kappa_complete2 <- kappa_index %>% 
-  filter(!is.na(response), !is.na(respuesta_endoscopia_k)) %>% 
-  select(respuesta_endoscopia_k, response)
+#| label: tbl-TILS
+#| tbl-cap: Linfocitos tumorales en tejido tumoral de pacientes de RECTO
 
-tabla2_kappa <-  kappa_complete2 %>%
-  with(table(respuesta_endoscopia_k, response))
-tabla2_kappa
-
-
-kappa2(kappa_complete2)
-epi.tests(tabla2_kappa)
+tbl_tils <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(response, cd3_density, cd4_density, cd8_density, cd15_density) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
+                                        all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+tbl_tils
 ```
 
 # Citometría
@@ -280,7 +400,7 @@ En la siguiente tabla se compara a nivel basal, post RT (solo en esquema RAPIDO)
 tbl_citometria <- citometry_wide %>% 
   drop_na(response) %>% 
   select(-codigo_BB) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() %>% 
   add_q()
@@ -414,10 +534,10 @@ B <- Adjusted_basal %>%
   ggplot(aes(x = response, y= per))+
   geom_boxplot(outlier.shape = NA)+
   geom_jitter(aes(color =sexo), width = 0.15, size = 3, alpha = 0.7)+
-  scale_color_manual(values = c("turquoise", "salmon"))+
+  scale_color_manual(values = c("beige", "mediumorchid"))+
   stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
                      label = "p.format", size = 5, paired = FALSE)+
-  labs(title = "Raw data", x= "", y = "Basal %KLGR1-CD28+ \n(from single viable cells)")+
+  labs(title = "Raw data", x= "", y = "pre-NAT %KLGR1-CD28+ \n(from single viable cells)")+
   theme_classic()+
   theme(
     axis.text.x = element_text(size = 14),  
@@ -436,7 +556,7 @@ C <- Adjusted_basal %>%
   ggplot(aes(x = response, y= per_adj))+
   geom_boxplot(outlier.shape = NA)+
   geom_jitter(aes(color =sexo), width = 0.15, size = 3, alpha = 0.7)+
-  scale_color_manual(values = c("turquoise", "salmon"))+
+  scale_color_manual(values = c("beige", "mediumorchid"))+
   labs(title = "Adjusted data (p-value modelo = 0.041)", x= "", y = "Basal %CD8+PD1+ \n(distribution of adjusted data by sex)")+
   theme_classic()+
   theme(
@@ -456,7 +576,7 @@ D <- Adjusted_basal %>%
   ggplot(aes(x = response, y= per))+
   geom_boxplot(outlier.shape = NA)+
   geom_jitter(aes(color =sexo), width = 0.15, size = 3, alpha = 0.7)+
-  scale_color_manual(values = c("turquoise", "salmon"))+
+  scale_color_manual(values = c("beige", "mediumorchid"))+
   stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
                      label = "p.format", size = 5, paired = FALSE)+
   labs(title = "Raw data", x= "", y = "Basal %CD8+PD1+ \n(from single viable cells)")+
@@ -1279,7 +1399,7 @@ G <- citometry_wide %>%
   geom_line(aes(group = codigo_BB), color = "gray70") +
   stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
                      label = "p.format", size = 5.5, paired = TRUE)+
-  labs(title = "", x= "", y = "%CD11b+ CD14+ CD11 + HLDR-")+
+  labs(title = "", x= "", y = "%CD11b+ CD14+ CD33+ HLDR-")+
   theme(panel.background = element_blank(),
         axis.line=element_line(color="black"),
         axis.text.x = element_text(size = 14),  
@@ -1657,7 +1777,7 @@ Tabla_QC <- clinicas %>%
 Tabla_QC_basal <- Tabla_QC %>% 
   filter(Sample.Type == "basal") %>% 
   select(-Sample.Type) %>% 
-  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous",
+  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous2",
                                                 all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_QC_basal
@@ -1670,7 +1790,7 @@ Tabla_QC_basal
 Tabla_QC_PT <- Tabla_QC %>% 
   filter(Sample.Type == "post_NAT") %>% 
   select(-Sample.Type) %>% 
-  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous",
+  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous2",
                                                 all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_QC_PT
@@ -2306,7 +2426,7 @@ ctDNA_selected_3 <- ctDNA_selected_2 %>%
 Tabla_kras_basal <- ctDNA_selected_3 %>% 
   filter(Sample.Type == "basal") %>% 
   select(response, kras_presente) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                                 all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_kras_basal
@@ -2320,7 +2440,7 @@ Tabla_kras_basal
 Tabla_kras_PT <- ctDNA_selected_3 %>% 
   filter(Sample.Type == "post_NAT") %>% 
   select(response, kras_presente) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                          all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_kras_PT
@@ -2348,7 +2468,7 @@ ctDNA_selected_4 <- ctDNA_selected_2 %>%
 Tabla_tp53_basal <- ctDNA_selected_4 %>% 
   filter(Sample.Type == "basal") %>% 
   select(response, tp53_presente) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                                 all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_tp53_basal
@@ -2362,7 +2482,7 @@ Tabla_tp53_basal
 Tabla_tp53_PT <- ctDNA_selected_4 %>% 
   filter(Sample.Type == "post_NAT") %>% 
   select(response, tp53_presente) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                          all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_tp53_PT
@@ -2395,7 +2515,7 @@ t_alpha_diversity_basal <-
   filter(Sample == "basal") %>% 
   select(response, sobs, simpson, invsimpson, shannon) %>% 
   tbl_summary(by = response,
-            type = list(where(is.numeric) ~ "continuous")) %>%
+            type = list(where(is.numeric) ~ "continuous2")) %>%
   add_p() 
 t_alpha_diversity_basal
 ```
@@ -2409,7 +2529,7 @@ t_alpha_diversity_PT <-
   filter(Sample == "pre_surgery") %>% 
   select(response, sobs, simpson, invsimpson, shannon) %>% 
   tbl_summary(by = response,
-              type = list(where(is.numeric) ~ "continuous")) %>%
+              type = list(where(is.numeric) ~ "continuous2")) %>%
   add_p() 
 t_alpha_diversity_PT
 ```
@@ -2562,7 +2682,7 @@ Tabla_F_B_ratio <- Firmicutes_bacteroidetes %>%
   filter(Sample == "basal") %>% 
   drop_na(response) %>% 
   select(response, rel_abund_Bacteroidota, rel_abund_Firmicutes, F_B_ratio) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_F_B_ratio
@@ -2576,7 +2696,7 @@ Tabla_F_B_ratio2 <- Firmicutes_bacteroidetes %>%
   filter(Sample == "pre_surgery") %>% 
   drop_na(response) %>% 
   select(response, rel_abund_Bacteroidota, rel_abund_Firmicutes, F_B_ratio) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous",
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Tabla_F_B_ratio2
@@ -2717,6 +2837,7 @@ Después de aplicar ANCOM-BC2 obtengo:
 
 
 ### Basal Family
+
 ```{r}
 tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Basal_Family)
 ```
@@ -2726,8 +2847,19 @@ tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Basal_Family)
 #| fig-height: 4
 #| echo: false
 
-graficar_ancom(Tablas_Sig_Global_Sex$Basal_Family, titulo = "Diferencias Basales (Familia)", "Good vs Bad Responders")
+graficar_ancom(Tablas_Sig_Global_Sex$Basal_Family, titulo = "Diferencias Basales (Familia)")
 ```
+
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex$Basal_Family, Tablas_Sig_Global_Sex$Basal_Family, List_PS$`Basal Family`, titulo = "Diferencias Basales (Familia)")
+
+```
+
 
 ### Pre-surgery Family
 ```{r}
@@ -2739,53 +2871,45 @@ tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Pre_Family)
 #| fig-height: 4
 #| echo: false
 
-graficar_ancom(Tablas_Sig_Global_Sex$Pre_Family, titulo = "Diferencias Pre-Surgery (Familia)", "Good vs Bad Responders")
+graficar_ancom(Tablas_Sig_Global_Sex$Pre_Family, titulo = "Diferencias Pre-Surgery (Familia)")
 ```
+
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex$Pre_Family, Tablas_Sig_Global_Sex$Pre_Family, List_PS$`Pre-surgery Family`, titulo = "Diferencias Pre-surgery (Familia)")
+```
+
+
 
 ### Response Family
 El nivel de refencia es el primero por orden alfabético: en tiempo es basal (se compara pre_surgery contra basal) y en grupo es bad response (se compara good response contra bad):  
 -LFC Positivo: el taxón aumenta más en los good responders durante el tratamiento en comparación con los bad  
 -LFC Negativo: el taxón disminuye más en los good responders en comparación con los bad
+
 ```{r}
-tablas_lfc_ordenada(Tablas_Sig_Global_Sex_Response$Response_Family)
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Response_Family)
 ```
 
 ```{r}
 #| fig-width: 6
-#| fig-height: 5
+#| fig-height: 4
 #| echo: false
 
-graficar_ancom(Tablas_Sig_Global_Sex_Response$Response_Family, titulo = "Dinámica de Respuesta (Familia)", "Basal vs Pre-Surgery")
+graficar_ancom(Tablas_Sig_Global_Sex$Response_Family, titulo = "Diferencias Response (Familia)")
 ```
 
-El modelo Sample * response identifica qué bacterias se comportan de forma diferente según la respuesta. Para esas bacterias identificadas en el modelo global, voy a los modelos de Good y de Bad por separado para ver la dirección del cambio. Para ello, como ANCOM-BC2 borra taxones en los grupos pequeños por falta de varianza, extraigo las abundancias normalizadas directamente. 
-
 ```{r}
-taxones_interes_fam <- Tablas_Sig_Global_Sex_Response$Response_Family$taxon
-
-df_good_fam_plot <- preparar_datos_comparativa(Tablas_Global_Sex_Response$Response_Family_Good, taxones_interes_fam)
-df_bad_fam_plot <- preparar_datos_comparativa(Tablas_Global_Sex_Response$Response_Family_Bad, taxones_interes_fam)
-
-Tabla_comparativa_fam <- unir_datos_comparativa(df_good_fam_plot, df_bad_fam_plot, 
-                                                tabla_referencia = Tablas_Sig_Global_Sex_Response$Response_Family)
-knitr::kable(Tabla_comparativa_fam, digits = 4)
-```
-
-
-```{r}
-#| fig-width: 7
-#| fig-height: 5
+#| fig-width: 11
+#| fig-height: 12
 #| echo: false
 
-fam_bad <- graficar_ancom_bad(df_bad_fam_plot, tabla_referencia = Tablas_Sig_Global_Sex_Response$Response_Family)
-fam_good <- graficar_ancom_good(df_good_fam_plot, tabla_referencia = Tablas_Sig_Global_Sex_Response$Response_Family)
-
-comparativa_final_fam <- fam_good + fam_bad +
-  plot_layout(guides = "collect") & 
-  theme(legend.position = "bottom")
-
-print(comparativa_final_fam)
+graficar_box_plot(Results_ANCOMBC_Sex$Response_Family, Tablas_Sig_Global_Sex$Response_Family, List_PS$`Response Family`, titulo = "Diferencias Response (Familia)")
 ```
+
 
 
 ### Basal Genus
@@ -2798,12 +2922,20 @@ tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Basal_Genus)
 #| fig-height: 8
 #| echo: false
 
-mapa_tax_basal_genus <- as.data.frame(tax_table(List_PS[["Basal Genus"]])) %>%
-  dplyr::select(family, genus) %>%
-  distinct()
+graficar_ancom(Tablas_Sig_Global_Sex$Basal_Genus, titulo = "Diferencias Basales (Género)")
 
-graficar_ancom(Tablas_Sig_Global_Sex$Basal_Genus, Tablas_Sig_Global_Sex$Basal_Family, mapa_tax_basal_genus, "Diferencias Basales (Género)", "Good vs Bad Responders")
 ```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 10
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex$Basal_Genus, Tablas_Sig_Global_Sex$Basal_Genus, List_PS$`Basal Genus`, titulo = "Diferencias Basales (Género)")
+
+```
+
+
 
 ### Pre-surgery Genus
 ```{r}
@@ -2812,56 +2944,195 @@ tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Pre_Genus)
 
 ```{r}
 #| fig-width: 8
-#| fig-height: 9
+#| fig-height: 11
 #| echo: false
 
-mapa_tax_pre_surgery_genus <- as.data.frame(tax_table(List_PS[["Pre-surgery Genus"]])) %>%
-  dplyr::select(family, genus) %>%
-  distinct()
+graficar_ancom(Tablas_Sig_Global_Sex$Pre_Genus, titulo = "Diferencias Pre-Surgery (Género)")
 
-graficar_ancom(Tablas_Sig_Global_Sex$Pre_Genus, Tablas_Sig_Global_Sex$Pre_Family, mapa_tax_pre_surgery_genus, "Diferencias Pre-Surgery (Género)", "Good vs Bad Responders")
 ```
+
+```{r}
+#| fig-width: 11
+#| fig-height: 20
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex$Pre_Genus, Tablas_Sig_Global_Sex$Pre_Genus, List_PS$`Pre-surgery Genus`, titulo = "Diferencias Pre-surgery (Género)")
+```
+
+
 
 ### Response Genus
 ```{r}
-tablas_lfc_ordenada(Tablas_Sig_Global_Sex_Response$Response_Genus)
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex$Response_Genus)
 ```
 
 ```{r}
 #| fig-width: 8
-#| fig-height: 8
+#| fig-height: 9
 #| echo: false
 
-graficar_ancom(Tablas_Sig_Global_Sex_Response$Response_Genus, titulo = "Dinámica de Respuesta (Género)", "Basal vs Pre-Surgery")
+graficar_ancom(Tablas_Sig_Global_Sex$Response_Genus, titulo = "Diferencias Response (Género)")
 ```
 
-El modelo Sample * response identifica qué bacterias se comportan de forma diferente según la respuesta. Para esas bacterias identificadas en el modelo global, iré a los modelos de Good y de Bad por separado para ver la dirección del cambio. Para ello, como ANCOM-BC2 borra taxones en los grupos pequeños por falta de varianza, extraigo las abundancias normalizadas directamente. 
-
 ```{r}
-taxones_interes_genus <- Tablas_Sig_Global_Sex_Response$Response_Genus$taxon
+#| fig-width: 11
+#| fig-height: 20
+#| echo: false
 
-df_good_genus_plot <- preparar_datos_comparativa(Tablas_Global_Sex_Response$Response_Genus_Good, taxones_interes_genus)
-df_bad_genus_plot <- preparar_datos_comparativa(Tablas_Global_Sex_Response$Response_Genus_Bad, taxones_interes_genus)
-
-Tabla_comparativa_genus <- unir_datos_comparativa(df_good_genus_plot, df_bad_genus_plot, tabla_referencia = Tablas_Sig_Global_Sex_Response$Response_Genus)
-
-knitr::kable(Tabla_comparativa_genus, digits = 4)
+graficar_box_plot(Results_ANCOMBC_Sex$Response_Genus, Tablas_Sig_Global_Sex$Response_Genus, List_PS$`Response Genus`,  titulo = "Diferencias Response (Género)")
 ```
 
 
 
+
+# Other
+## Bacteria dysbiosis
+
 ```{r}
-#| fig-width: 9
+#| include: false
+List_PS_disbiosis <- readRDS(here::here("Datasets", "List_PS_disbiosis.rds"))
+Results_ANCOMBC_Sex_disbiosis <- readRDS(here::here("Datasets", "Results_ANCOMBC_Sex_disbiosis.rds"))
+Tablas_Global_Sex_disbiosis <- readRDS(here("Datasets", "Tablas_Global_Sex_disbiosis.rds"))
+Tablas_Sig_Global_Sex_disbiosis <- readRDS(here("Datasets", "Tablas_Sig_Global_Sex_disbiosis.rds"))
+
+```
+
+
+### Basal Genus
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Basal_Genus_disbiosis)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 3
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Basal_Genus_disbiosis, titulo = "Diferencias Basales (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Basal_Genus_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Basal_Genus_disbiosis, List_PS_disbiosis$`Basal Genus Disbiosis`, titulo = "Diferencias Basales (Género) Disbiosis")
+
+```
+
+
+### Pre-surgery Genus
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Pre_Genus_disbiosis)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Pre_Genus_disbiosis, titulo = "Diferencias Pre-surgery (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Pre_Genus_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Pre_Genus_disbiosis, List_PS_disbiosis$`Pre-surgery Genus Disbiosis`, titulo = "Diferencias Pre-surgery (Género) Disbiosis")
+
+```
+
+
+### Response Genus
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Response_Genus_disbiosis)
+```
+
+```{r}
+#| fig-width: 4
+#| fig-height: 5
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Response_Genus_disbiosis, titulo = "Diferencias Response (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Response_Genus_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Response_Genus_disbiosis, List_PS_disbiosis$`Response Genus Disbiosis`,  titulo = "Diferencias Response (Género) Disbiosis")
+
+```
+
+
+### Basal Specie
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Basal_Specie_disbiosis)
+```
+
+```{r}
+#| fig-width: 5
+#| fig-height: 6
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Basal_Specie_disbiosis, titulo = "Diferencias Basales (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 6
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Basal_Specie_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Basal_Specie_disbiosis, List_PS_disbiosis$`Basal Specie Disbiosis`, titulo = "Diferencias Basales (Especie) Disbiosis")
+
+```
+
+
+
+### Pre-surgery Specie
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Pre_Specie_disbiosis)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 7
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Pre_Specie_disbiosis, titulo = "Diferencias Pre-surgery (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 6
+#| echo: false
+
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Pre_Specie_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Pre_Specie_disbiosis, List_PS_disbiosis$`Pre-surgery Specie Disbiosis`, titulo = "Diferencias Pre-surgery (Especie) Disbiosis")
+
+```
+
+
+### Response Specie
+```{r}
+tablas_lfc_ordenada(Tablas_Sig_Global_Sex_disbiosis$Response_Specie_disbiosis)
+```
+
+```{r}
+#| fig-width: 5
+#| fig-height: 6
+#| echo: false
+
+graficar_ancom(Tablas_Sig_Global_Sex_disbiosis$Response_Specie_disbiosis, titulo = "Diferencias Response (Género) Disbiosis")
+```
+
+```{r}
+#| fig-width: 11
 #| fig-height: 8
 #| echo: false
 
-gen_bad  <- graficar_ancom_bad(df_bad_genus_plot, tabla_referencia = Tablas_Sig_Global_Sex_Response$Response_Genus)
-gen_good <- graficar_ancom_good(df_good_genus_plot, tabla_referencia = Tablas_Sig_Global_Sex_Response$Response_Genus)
+graficar_box_plot(Results_ANCOMBC_Sex_disbiosis$Response_Specie_disbiosis, Tablas_Sig_Global_Sex_disbiosis$Response_Specie_disbiosis, List_PS_disbiosis$`Response Specie Disbiosis`, titulo = "Diferencias Response (Especie) Disbiosis")
 
-comparativa_final_gen <- gen_good + gen_bad +
-  plot_layout(guides = "collect") & 
-  theme(legend.position = "bottom")
-
-print(comparativa_final_gen)
 ```
 

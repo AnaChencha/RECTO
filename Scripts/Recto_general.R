@@ -439,25 +439,3 @@ summary(CP_variablecombinada)
 plot(CP_variablecombinada)
 
   
-recto_DB$response_num <- ifelse(recto_DB$response == "Good response", 1, 0)
-
-
-kappa_index <- recto_DB %>% 
-  drop_na(response) %>% 
-  mutate(
-    respuesta_RM_k = case_when(respuesta_RM == "Partial" ~ "Bad response",
-                               respuesta_RM == "Near-complete" ~ "Bad response",
-                               respuesta_RM == "Complete" ~ "Good response"),
-    respuesta_endoscopia_k = case_when(respuesta_endoscopia == "Partial" ~ "Bad response",
-                                       respuesta_endoscopia == "Near-complete" ~ "Bad response",
-                                       respuesta_endoscopia == "Complete" ~ "Good response"),
-    respuesta_RM_k = factor(respuesta_RM_k, levels = c("Good response", "Bad response")),
-    respuesta_endoscopia_k = factor(respuesta_endoscopia_k, levels = c("Good response", "Bad response")),
-    response = factor(response, levels = c("Good response", "Bad response"))
-  )
-
-kappa_complete1 <- kappa_index %>% 
-  filter(!is.na(mandard), !is.na(respuesta_RM_k)) %>% 
-  select(respuesta_RM_k, response, mandard)
-
-View(kappa_complete1)
