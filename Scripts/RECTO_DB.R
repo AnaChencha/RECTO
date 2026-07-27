@@ -1,0 +1,173 @@
+#ANÁLISIS DE DATOS RESONANCIA 
+#última actualización: 22/07/2026
+#elaborado por: Ana Elsa Huerta
+#Estos análisis los he hecho en base a lo que tuvimos en la reunión monotemática del 09/09/2025
+
+#Paquetes a instalar
+#install.packages("tidyverse")
+#install.packages("readxl")
+#install.packages("writexl")
+#install.packages("irr")
+# install.packages("epiR")
+#install.packages(c("tidyverse", "readxl"))
+
+#Cargar las librerias ----------
+library(readxl)
+library(ggplot2)
+library(tidyverse)
+library(tidyr)
+library(dplyr)
+library(data.table)
+library(writexl)
+library(here)
+
+
+#Cargar archivos -----------
+Recto <- read_xlsx(
+  here("..", "..", "Muestras", "Pacientes_GN2022-RECTO_versionBUENA_9sep25.xlsx"), sheet = "BD_recto_variables", col_names = TRUE)
+
+Volumen_RM <- read_xlsx(
+  here("Datasets", "Volumen_RM.xlsx"))
+
+tils <- read_xlsx(
+  here("Docs", "Grupos_Comparativa_densidad.xlsx"))
+
+
+#El BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
+
+
+#BD general -----------
+recto_DB <- Recto %>% 
+  drop_na(codigo_BB) %>% 
+  mutate_at(c("sexo", "IMC_cat", "grado_diferenciacion", "TNM_cT", "esquema", "QTesquema",
+              "MMRp","TNM_cN", "TNM_cM", "localizacion", "margen_afectacion",
+              "EMVI", "afectacion_esfinter", "tumor_mucinoso", "respuesta_RM",
+              "mandard", "alcohol", "tabaco", "calidad_mesorrecto", "margen_reseccion_ap",
+              "invasion_lifovascular", "invasion_perineural", "TNM_ypT", "TNM_ypN", "TNM_ypM", "adyuvancia",
+              "NLR1_cat", "NLR_2_cat"), as.factor) %>% 
+  mutate_at(vars(fecha_nacimiento, fecha_diagnostico, fecha_sangrepostneo,
+                 fecha_ww, ult_seguim_recaida), as.Date, format = "%Y%m%d") %>% 
+  mutate_at(c("NHC"), as.character) %>% 
+  mutate(CEA_1 = case_when(
+    CEA_1 == "<0,5" ~ "0.25",
+    TRUE ~ CEA_1),
+    CEA_1 = as.numeric(CEA_1), 
+    response = case_when(
+      mandard == "1.I" ~ "Good response",
+      mandard == "2.II" ~ "Bad response",
+      mandard == "3.III" ~ "Bad response",
+      mandard == "4.IV" ~ "Bad response",
+      mandard == "5.V" ~ "Bad response",
+      codigo_BB == "BT1150" | codigo_BB == "BT606" ~ "Bad response", #
+      codigo_BB == "BT582" |  codigo_BB == "BT893" | codigo_BB == "BT1047" | codigo_BB == "BT1086" ~ "Good response", #Pacientes que siguen en respuesta al menos con 1 año de seguimiento
+      codigo_BB == "BT1244" ~ "Good response", #lo operan después y es Mandard I
+      TRUE ~ mandard
+    ), #hemos vuelto a incluir aquellos que han tenido 1 o 2 ciclos "BT617", "BT1013", "BT1385"
+    respuesta_RM = case_when(
+      respuesta_RM == "1.parcial" ~ "Partial",
+      respuesta_RM == "2.completa-casi completa" ~ "Near-complete",
+      respuesta_RM == "3.completa" ~ "Complete"
+    ),
+    respuesta_endoscopia = case_when(
+      respuesta_endoscopia == "1.parcial" ~ "Partial",
+      respuesta_endoscopia == "2.completa-casi completa" ~ "Near-complete",
+      respuesta_endoscopia == "3. completa" ~ "Complete", 
+      respuesta_endoscopia == "3.completa" ~ "Complete"
+    ),
+    esquema2 = case_when(
+      esquema == "1.RAPIDO" ~ "1.RAPIDO",
+      TRUE ~ "2.Otros TNT"
+    ),
+    response = factor(
+      response, levels = c("Bad response", "Good response")
+    ), 
+    respuesta_RM = factor(
+      respuesta_RM, levels = c("Complete", "Near-complete", "Partial")
+    ),
+    respuesta_endoscopia = factor(
+      respuesta_endoscopia, levels = c("Complete", "Near-complete", "Partial")
+    ),
+    TNM_cT = case_when(
+      TNM_cT == "T2." ~ "T2",
+      TNM_cT == "T3." ~ "T3",
+      TNM_cT == "T3a." ~ "T3",
+      TNM_cT == "T3b." ~ "T3",
+      TNM_cT == "T3c." ~ "T3",
+      TNM_cT == "T3d." ~ "T3",
+      TNM_cT == "T4a." ~ "T4",
+      TNM_cT == "T4b." ~ "T4"
+    ),
+    TNM_cN = case_when(
+      TNM_cN == "N0." ~ "N0",
+      TNM_cN == "N1." ~ "N1",
+      TNM_cN == "N1c." ~ "N1",
+      TNM_cN == "N2." ~ "N2",
+      TNM_cN == "Nx.no es posible evaluar" ~ "Nx"),
+    TNM_cM = case_when(
+      TNM_cM == "M0." ~ "M0",
+      TNM_cM == "Mx." ~ "Mx"
+    ),
+    TNM_ypT = case_when(
+      TNM_ypT == "Tis." ~ "Tis",
+      TNM_ypT == "T0." ~ "T0",
+      TNM_ypT == "T1" ~ "T1",
+      TNM_ypT == "T2." ~ "T2",
+      TNM_ypT == "T3." ~ "T3",
+      TNM_ypT == "T4b." ~ "T4"),
+    TNM_ypN = case_when(
+      TNM_ypN == "N0." ~ "N0",
+      TNM_ypN == "N1." ~ "N1",
+      TNM_ypN == "N1a." ~ "N1", 
+      TNM_ypN == "N1b." ~ "N1",
+      TNM_ypN == "N1c." ~ "N1",
+      TNM_ypN == "N2a." ~ "N2",
+      TNM_ypN == "N2b." ~ "N2"
+    ),
+    TNM_ypM = case_when(
+      TNM_ypM == "M0." ~ "M0"
+    ),
+    TNM_cT = factor(
+      TNM_cT, levels = c("T2", "T3", "T4")
+    ),
+    TNM_cN = factor(
+      TNM_cN, levels = c("N0", "N1", "N2", "Nx")
+    ),
+    TNM_ypT = factor(
+      TNM_ypT, levels = c("T0", "Tis", "T2", "T3", "T4")
+    ),
+    TNM_ypN = factor(
+      TNM_ypN, levels = c("N0", "N1", "N2")
+    ),
+    IMC_cat = case_when(
+      IMC_cat == "1.bajo peso" ~ "bajo peso",
+      IMC_cat == "2. normal" ~ "normal",
+      IMC_cat == "3.sobrepeso" ~ "sobrepeso",
+      IMC_cat == "4.obesidad I" ~ "obesidad",
+      IMC_cat == "5. obesidadII" ~ "obesidad",
+      IMC_cat == "6.obesidad III" ~ "obesidad"
+    ),
+    sexo = case_when(
+      sexo == "1.varon" ~ "Male",
+      sexo == "2.mujer" ~ "Female"
+    ),
+    sexo = factor(
+      sexo, levels = c("Male", "Female"))
+  ) %>% 
+  relocate(response, .after = mandard) %>% 
+  select(-IHC_CD3, -IHC_CD8, -...91)
+
+
+tils_DB <- tils %>% 
+  select(NHC, BIOPSIA, starts_with("cd")) 
+
+
+
+recto_DB <- recto_DB %>% 
+  left_join(tils_DB, by = "NHC") %>% 
+  left_join(Volumen_RM, by = "NHC") %>% 
+  select(-NHC)
+
+str(recto_DB)
+
+#Dataset RECTO-----
+writexl::write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))

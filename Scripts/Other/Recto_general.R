@@ -30,16 +30,14 @@ library(here)
 
 
 #Cargar archivos -----------
-Recto <- read_xlsx("M:\\Proyecto_recto\\Muestras\\Pacientes_GN2022-RECTO_versionBUENA_9sep25.xlsx", sheet = "BD_recto_variables",
-                              col_names = TRUE)
+Recto <- read_xlsx(
+  here("..", "..", "Muestras", "Pacientes_GN2022-RECTO_versionBUENA_9sep25.xlsx"), sheet = "BD_recto_variables", col_names = TRUE)
 
 Volumen_RM <- read_xlsx(
-  here("Datasets", "Volumen_RM.xlsx")
-)
+  here("Datasets", "Volumen_RM.xlsx"))
 
 tils <- read_xlsx(
-  here("Docs_extra", "Grupos_Comparativa_densidad.xlsx")
-)
+  here("Docs", "Grupos_Comparativa_densidad.xlsx"))
   
 
 #El BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
@@ -178,6 +176,12 @@ recto_DB <- recto_DB %>%
 
 str(recto_DB)
 
+#Dataset RECTO-----
+writexl::write_xlsx(list("recto_DB" = recto_DB), here("Datasets", "Recto_analisis.xlsx"))
+
+
+
+
 # recto_DB %>% 
 #   group_by(response) %>% 
 #   summarize(CEA_1_min = min(CEA_1, na.rm = TRUE),
@@ -185,27 +189,6 @@ str(recto_DB)
 
 
 
-theme_gtsummary_compact(font_size = 14)
-
-list("tbl_summary-str:default_con_type" = "continuous2",
-     "tbl_summary-arg:statistic" = list(all_continuous() ~ c("{median} ({p25} - {p75})", "{min} - {max}"),
-                                        all_categorical() ~ "{n} ({p}%)"),
-     "add_stat_label-arg:location" = "row",
-     "tbl_summary-arg:digits" = all_continuous2() ~ function(x) style_number(x, 1)) |>
-  set_gtsummary_theme()
-
-Tabla_general <- recto_DB %>% 
-  drop_na(response) %>% 
-  select(response, mandard,sexo, edad_diagnostico, peso, talla, IMC, IMC_cat, alcohol, tabaco, esquema, QTesquema, MMRp, grado_diferenciacion,
-         TNM_cT, TNM_cN, TNM_cM, localizacion, margen_afectacion, EMVI, afectacion_esfinter, tumor_mucinoso,respuesta_RM, respuesta_endoscopia,
-         calidad_mesorrecto, margen_reseccion_ap, invasion_lifovascular, invasion_perineural, adyuvancia, glucosa_1,glucosa_2,
-         colesterol_1, colesterol_2, LDL_1, LDL_2, HDL_1, HDL_2, relcolesterol_HDL_1, relcolesterol_HDL_2,
-         trigliceridos_1, trigliceridos_2, albumina_1, albumina_2, neutrofilos_1, neutrofilos_2, linfocitos_1, linfocitos_2, 
-         plaquetas_1, plaquetas_2, NLR_1, NLR_2, CEA_1, CEA_2) %>% 
-  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
-                                        all_dichotomous() ~ "categorical")) %>% 
-  add_p() 
-Tabla_general
 
 
 tau_val <- 0.5
@@ -352,11 +335,6 @@ Normalidad_BR_c <- recto_DB %>%
   mutate(normality = case_when(p.value > 0.05 ~ "normal", 
                                p.value <= 0.05 ~ "not_normal")) %>%  print(n=50)
 
-#Dataset RECTO-----
-
-setwd("M:/Proyecto_recto/Codigo_analisisR/RECTO/Datasets")
-writexl::write_xlsx(list("recto_DB" = recto_DB),
-                    "Recto_analisis.xlsx")
 
 
 

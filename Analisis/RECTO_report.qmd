@@ -20,14 +20,11 @@ Elaborado por: Ana Elsa Huerta Hernández e Irene Cáseda
 
 
 ```{r}
-#| label: load-packages ANCOMBC
+#| label: load-depencies-functions
 #| include: false
 
-source(here::here("RECTO_ANCOMBC_dependencies.R"))
-source(here::here("RECTO_ANCOMBC_functions.R"))
-
-library(conflicted)
-conflicts_prefer(stats::cov)
+source(here::here("RECTO_dependencies.R"))
+source(here::here("functions", "RECTO_functions.R"))
 
 ```
 
@@ -37,19 +34,31 @@ conflicts_prefer(stats::cov)
 #| include: false
 
 recto_DB <- read_xlsx(
-  here("Datasets", "Recto_analisis.xlsx"), sheet = "recto_DB", col_names = TRUE)
+  here("Datasets", "Recto_DB.xlsx"), col_names = TRUE)
+
 
 citometry_wide <- read_xlsx(
-  here("Datasets", "citometria_analisis.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
 
 cytometry_long <- read_xlsx(
-  here("Datasets", "citometria_analisis.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
+
 
 ctDNA_QC <- read_xlsx(
-  here("Datasets", "ctDNA", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "ctDNA_QC", col_names = TRUE)
+  here("Datasets", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "ctDNA_QC", col_names = TRUE)
 
 ctDNA_selected <- read_xlsx(
-  here("Datasets", "ctDNA", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_selected", col_names = TRUE)
+  here("Datasets", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_selected", col_names = TRUE)
+
+onco_maf_basal2 <- read.maf(
+  here("Datasets", "maf_dataset_basal2.maf"), vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), clinicalData = clin_basal)
+
+onco_maf_postNAT2 <- read.maf(
+  here("Datasets", "maf_dataset_postNAT2.maf"), vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), clinicalData = clin_postNAT)
+
+onco_maf_pareado <- read.maf(
+  here("Datasets", "maf_dataset_pareada.maf"), vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), clinicalData = clin_pareada)
+
 
 microbiota_long_nofilter <- read_xlsx(
   here("Datasets", "Microbiota_join.xlsx"), sheet = "microbiota_long_nofilter", col_names = TRUE)
@@ -66,18 +75,17 @@ nmds_genus_b <- read_xlsx(
 nmds_genus_PT <- read_xlsx(
   here("Datasets", "Microbiota_join.xlsx"), sheet = "nmds_genus_PT", col_names = TRUE)
 
-```
+List_PS <- readRDS(
+  here("Datasets", "List_PS.rds"))
 
+Results_ANCOMBC_Sex <- readRDS(
+  here("Datasets", "Results_ANCOMBC_Sex.rds"))
 
+Tablas_Sig_Global_Sex <- readRDS(
+  here("Datasets", "Tablas_Sig_Global_Sex.rds"))
 
-```{r}
-#| label: load-datasets ANCOMBC
-#| include: false
-
-List_PS <- readRDS(here::here("Datasets", "List_PS.rds"))
-Results_ANCOMBC_Sex <- readRDS(here::here("Datasets", "Results_ANCOMBC_Sex.rds"))
-Tablas_Sig_Global_Sex <- readRDS(here::here("Datasets", "Tablas_Sig_Global_Sex.rds"))
-Tablas_Global_Sex <- readRDS(here::here("Datasets", "Tablas_Global_Sex.rds"))
+Tablas_Global_Sex <- readRDS(
+  here("Datasets", "Tablas_Global_Sex.rds"))
 
 ```
 
@@ -190,8 +198,6 @@ CP_variablecombinada <- cutpointr(recto_DB, variable_combinada, response,
                                   pos_class = "Good response", na.rm = TRUE)
 
 summary(CP_variablecombinada)
-
-
 ```
 
 **IC del AUC**
@@ -318,8 +324,6 @@ Tabla_resonancia
 Además, hemos comparado estos parámetros ajustando por sexo. No hay nada significativo. 
 
 ```{r}
-
-
 tau_val <- 0.5   # cuantil deseado (0.5 = mediana)
 
 set.seed(123)
@@ -1750,6 +1754,55 @@ ggarrange(A, B, C, D,
           ncol = 1, nrow = 4, common.legend = TRUE, legend = "top")
 ```
 
+# Correlations, colinearity and normality
+
+```{r}
+# Dividir la pantalla en 1 fila y 2 columnas
+par(mfrow = c(1, 2))
+
+# Graficar Pearson
+matriz_pearson_otros <- cor(corr_matrix_basal_otros, method = "pearson", use = "pairwise.complete.obs") 
+
+
+testRes = cor.mtest(corr_matrix_basal_otros, conf.level = 0.95)
+
+corrplot(matriz_pearson_otros, p.mat = testRes$p, method = "circle", type = "lower", insig = "label_sig",
+         pch.cex = 2, title = "Pearson (Lineal)", mar = c(0,0,2,0), 
+         diag = FALSE, order = 'alphabet')
+
+corrplot(matriz_pearson_otros, method = "number", type = "lower",
+         title = "Pearson (Lineal)", mar = c(0,0,2,0), 
+         diag = FALSE, order = 'alphabet')
+
+
+# Grafica Spearman
+
+matriz_spearman_otros <- cor(corr_matrix_basal_otros, method = "spearman", use = "pairwise.complete.obs")
+
+testRes_2 = cor.mtest(corr_matrix_basal_otros, conf.level = 0.95, method = "spearman")
+
+corrplot(matriz_spearman_otros, p.mat = testRes_2$p, method = "circle", type = "lower", insig = "label_sig",
+         pch.cex = 2, title = "Spearman (rangos)", mar = c(0,0,2,0), 
+         diag = FALSE, order = 'alphabet')
+
+corrplot(matriz_spearman_otros, method = "number", type = "lower",
+         title = "Spearman", mar = c(0,0,2,0), 
+         diag = FALSE, order = 'alphabet')
+
+par(mfrow = c(1, 1))
+
+
+
+# Matriz con la diferencia absoluta
+matriz_diferencia_otros <- matriz_pearson_otros - matriz_spearman_otros
+
+# Visualizar la diferencia (valores cercanos a 0 significan que ambos métodos coinciden)
+corrplot(matriz_diferencia_otros, method = "number", type = "upper",
+         title = "Diferencia (Pearson - Spearman)", mar = c(0,0,2,0), order = 'alphabet')
+
+
+```
+
 
 # ctDNA
 
@@ -1994,21 +2047,6 @@ clin_pareada <- clin %>%
 ```
 
 ```{r}
-setwd("M:/Proyecto_recto/Codigo_analisisR/RECTO/Datasets")
-
-onco_maf_basal2 <- read.maf("maf_dataset_basal2.maf", 
-                           vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
-                           clinicalData = clin_basal)
-
-onco_maf_postNAT2 <- read.maf("maf_dataset_postNAT2.maf", 
-                             vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
-                             clinicalData = clin_postNAT)
-
-onco_maf_pareado <- read.maf("maf_dataset_pareada.maf", 
-                              vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
-                              clinicalData = clin_pareada)
-
-
 clin <- onco_maf_pareado@clinical.data
 
 # Ordenar por Response y luego por código_BB
@@ -2188,6 +2226,10 @@ oncoplot(
 #| fig-width: 10
 #| fig-height: 11
 
+my_comparisons <- list(c("Bad response", "Good response"))
+
+my_comparisons_moment <- list(c("Basal", "PostNAT"))
+
 A <- ctDNA_selected_2 %>% 
   filter(Sample.Type == "basal") %>% 
   drop_na(response) %>% 
@@ -2266,6 +2308,9 @@ ggarrange(A, B, C,
 #| fig-cap: VAF of most frequent variant; oncogenic, likely oncogenic or moderate oncogenic variants. 
 #| fig-width: 10
 #| fig-height: 11
+
+my_comparisons <- list(c("Bad response", "Good response"))
+my_comparisons_moment <- list(c("Basal", "PostNAT"))
 
 A <- ctDNA_selected_2 %>% 
   drop_na(response) %>% 
