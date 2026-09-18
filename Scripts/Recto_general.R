@@ -38,7 +38,7 @@ Volumen_RM <- read_xlsx(
 )
 
 tils <- read_xlsx(
-  here("Docs_extra", "Grupos_Comparativa_densidad.xlsx")
+  here("Docs", "Grupos_Comparativa_densidad.xlsx")
 )
   
 
@@ -57,6 +57,14 @@ recto_DB <- Recto %>%
   mutate_at(vars(fecha_nacimiento, fecha_diagnostico, fecha_sangrepostneo,
                  fecha_ww, ult_seguim_recaida), as.Date, format = "%Y%m%d") %>% 
   mutate_at(c("NHC"), as.character) %>% 
+  mutate(alcohol = case_when(alcohol == "1.si" ~ "Yes",
+                             alcohol == "2.no" ~ "No",
+                             alcohol == "3.exalcohólico" ~ "Former drinker",
+                             TRUE ~ as.character(alcohol))) %>%
+  mutate(tabaco = case_when(tabaco == "1.si" ~ "Smoker",
+                            tabaco == "2.no" ~ "Non-smoker",
+                            tabaco == "3.exfumador" ~ "Ex-smoker",
+                            TRUE ~ tabaco)) %>%
   mutate(CEA_1 = case_when(
     CEA_1 == "<0,5" ~ "0.25",
     TRUE ~ CEA_1),
@@ -148,12 +156,12 @@ recto_DB <- Recto %>%
       TNM_ypN, levels = c("N0", "N1", "N2")
       ),
     IMC_cat = case_when(
-      IMC_cat == "1.bajo peso" ~ "bajo peso",
-      IMC_cat == "2. normal" ~ "normal",
-      IMC_cat == "3.sobrepeso" ~ "sobrepeso",
-      IMC_cat == "4.obesidad I" ~ "obesidad",
-      IMC_cat == "5. obesidadII" ~ "obesidad",
-      IMC_cat == "6.obesidad III" ~ "obesidad"
+      IMC_cat == "1.bajo peso" ~ "Low",
+      IMC_cat == "2. normal" ~ "Normal",
+      IMC_cat == "3.sobrepeso" ~ "Overweight",
+      IMC_cat == "4.obesidad I" ~ "Obesity",
+      IMC_cat == "5. obesidadII" ~ "Obesity",
+      IMC_cat == "6.obesidad III" ~ "Obesity"
       ),
     sexo = case_when(
       sexo == "1.varon" ~ "Male",
@@ -162,6 +170,67 @@ recto_DB <- Recto %>%
     sexo = factor(
       sexo, levels = c("Male", "Female"))
     ) %>% 
+  mutate(esquema = case_when(
+    esquema == "1.RAPIDO"  ~ "RAPIDO",
+    esquema == "2.CONCOMITANTE"  ~ "Concomitant",
+    esquema == "3.QUIMIOTERAPIA" ~ "Chemotherapy",
+    esquema == "4.OPRA"  ~ "OPRA",
+    TRUE ~ as.character(esquema)),
+  QTesquema = case_when(
+    QTesquema == "1.FOLFOX" ~ "FOLFOX",
+    QTesquema == "2.XELOX"  ~ "XELOX",
+    QTesquema == "3.CAPECITABINA" ~ "Capecitabine",
+    TRUE ~ as.character(QTesquema)),
+  MMRp = case_when(
+    MMRp == "1.si" ~ "Yes",
+    MMRp == "2.no" ~ "No",
+    MMRp == "0.no especificada" ~ NA_character_, 
+    TRUE ~ as.character(MMRp)),
+  grado_diferenciacion = case_when(
+    grado_diferenciacion == "1.bien diferenciado" ~ "G1",
+    grado_diferenciacion == "2.moderadamente diferenciado" ~ "G2",
+    grado_diferenciacion == "3.poco diferenciado" ~ "G3",
+    grado_diferenciacion == "0.no especificado" ~ NA_character_,
+    TRUE ~ as.character(grado_diferenciacion)),
+  localizacion = case_when(
+    localizacion == "1.inferior" ~ "Low",
+    localizacion == "2.medio_inferior" ~ "Middle-Low",
+    localizacion == "3.medio" ~ "Middle",
+    localizacion == "4.medio_alt" ~ "High",
+    localizacion == "5.superior" ~ "Upper",
+    localizacion == "0" ~ NA_character_, 
+    TRUE  ~ as.character(localizacion)),
+  margen_afectacion = case_when(
+    margen_afectacion == "1.si" ~ "Yes",
+    margen_afectacion == "2.no" ~ "No",
+    margen_afectacion == "0"  ~ NA_character_,
+    TRUE ~ as.character(margen_afectacion)),
+  EMVI = case_when(
+    EMVI == "1.si" ~ "Yes",
+    EMVI == "2.no" ~ "No",
+    TRUE ~ as.character(EMVI)),
+  afectacion_esfinter = case_when(
+    afectacion_esfinter == "1.si" ~ "Yes",
+    afectacion_esfinter == "2.no" ~ "No",
+    afectacion_esfinter == "0" ~ NA_character_,
+    TRUE ~ as.character(afectacion_esfinter)),
+  tumor_mucinoso = case_when(
+    tumor_mucinoso == "1.si" ~ "Yes",
+    tumor_mucinoso == "2.no" ~ "No",
+    tumor_mucinoso == "0" ~ NA_character_,
+    TRUE ~ as.character(tumor_mucinoso)),
+  calidad_mesorrecto = case_when(
+    calidad_mesorrecto == "1.completa"   ~ "Complete",
+    calidad_mesorrecto == "2.incompleta" ~ "Incomplete",
+    TRUE ~ NA_character_ ),
+  invasion_perineural = case_when(
+    invasion_perineural == "1.si" ~ "Yes",
+    invasion_perineural == "2.no" ~ "No",
+    TRUE  ~ NA_character_),
+  adyuvancia = case_when(
+    adyuvancia == "1.si" ~ "Yes",
+    adyuvancia == "2.no" ~ "No",
+    TRUE ~ NA_character_)) %>%
   relocate(response, .after = mandard) %>% 
   select(-IHC_CD3, -IHC_CD8, -...91)
 
@@ -177,6 +246,7 @@ recto_DB <- recto_DB %>%
   select(-NHC)
 
 str(recto_DB)
+write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))
 
 # recto_DB %>% 
 #   group_by(response) %>% 
