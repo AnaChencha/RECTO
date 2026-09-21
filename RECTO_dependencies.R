@@ -43,10 +43,23 @@ suppressMessages({
   library(maftools)
   library(irr)
   library(epiR)
+  library(phyloseq)
+  library(graphics)
+  library(ggtree)
+  library(qiime2R)
+  library(pheatmap)
+  library(ggpicrust2)
+  library(ggvenn)
   
  })
 
 # Conflicts resolution
  conflicted::conflicts_prefer(
    dplyr::filter,
-   dplyr::lag)
+   dplyr::lag,
+   stats::cor,
+   stats::cov,
+   ComplexHeatmap::pheatmap,
+   stats::var,
+   stats::median,
+   stats::sd)

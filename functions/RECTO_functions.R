@@ -2,39 +2,66 @@
 library(corrplot)
 library(grid)
 
-# Función para calcular p-values
+#Cytometry----
+cytometry_plot <- function(df, cells = "", per = "", title = "", y_lab = "", moment = NULL, add_stats = FALSE){
+  df_plot <- df %>%
+    filter(Cells == cells)
+  if (!is.null(moment)) {
+    df_plot <- df_plot %>% 
+      filter(moment == !!moment)}
+  df_plot <- df_plot %>%
+    mutate(
+      response = factor(response, levels = c("Bad response", "Good response")),
+      sexo     = factor(sexo, levels = c("Male", "Female"))) %>%
+    drop_na(response)
+  p <- ggplot(df_plot, aes(x = response, y = .data[[per]])) +
+    geom_boxplot(outlier.shape = NA, color = "grey30", size = 0.4) +
+    geom_jitter(aes(color = sexo), width = 0.15, size = 3, alpha = 0.7) +
+    scale_color_manual(values = c("Male" = "darkorange", "Female" = "magenta4")) +
+    labs(title = title, x = "", y = y_lab) +
+    theme_classic() +
+    theme(
+      axis.text.x     = element_text(family = "Avenir Next", size = 14),  
+      axis.text.y     = element_text(family = "Avenir Next", size = 15),
+      axis.title      = element_text(family = "Avenir Next", size = 15, face = "bold"),
+      plot.title      = element_text(family = "Avenir Next", size = 18, face = "bold"), 
+      legend.text     = element_text(family = "Avenir Next", size = 13), 
+      legend.title    = element_blank())
+  if (add_stats) {
+    my_comparisons <- list(c("Bad response", "Good response"))
+    p <- p + stat_compare_means(
+      comparisons = my_comparisons, 
+      method      = "wilcox.test", 
+      label       = "p.format", 
+      size        = 5, 
+      paired      = FALSE)}
+  return(p)}
+
+
+
+#Correlations----
 cor_mtest <- function(mat, method = "pearson", conf.level = 0.95) {
   mat <- as.matrix(mat)
   n <- ncol(mat)
   p.mat <- matrix(NA, n, n)
   diag(p.mat) <- 0
-  
   for (i in 1:(n - 1)) {
     for (j in (i + 1):n) {
       tmp <- cor.test(mat[, i], mat[, j],
                       method = method,
                       conf.level = conf.level,
                       exact = FALSE)  # importante para Spearman
-      p.mat[i, j] <- p.mat[j, i] <- tmp$p.value
-    }
-  }
-  
+      p.mat[i, j] <- p.mat[j, i] <- tmp$p.value}}
   colnames(p.mat) <- rownames(p.mat) <- colnames(mat)
-  return(list(p = p.mat))
-}
+  return(list(p = p.mat))}
 
-
-# Función principal
 plot_corr <- function(data,
                       method = "pearson", 
                       title = "Correlación",
                       conf.level = 0.95,
                       order = "alphabet") {
-  
   matriz_corr <- cor(data, method = method, use = "pairwise.complete.obs")
   testRes <- cor_mtest(data, method = method, conf.level = conf.level)
-  
-  # Crear el gráfico
   corrplot(matriz_corr,
            p.mat = testRes$p,
            method = "circle",
@@ -45,118 +72,1519 @@ plot_corr <- function(data,
            mar = c(0, 0, 0, 0),
            diag = FALSE,
            order = order)
-  
-  # Devuelve resultados
   return(list(
     matriz = matriz_corr,
-    p_values = testRes$p
-  ))
-}
+    p_values = testRes$p))}
   
-  # Capturarlo correctamente
-#   g <- recordPlot()
-#   
-#   return(g)
-# }
+#Microbiota----
+## 1.Phylogenetic tree (MAFFT + FastTree)----
+
+tree_no_colors <- function(ps, title = "") {
+  
+  tree <- ggtree(
+    tr = phy_tree(ps), 
+    layout = "circular",  
+    ladderize = TRUE, 
+    branch.length = "none") +
+    labs(title = title) +
+    theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+  return(tree)}
+
+tree_colors_response <- function(ps, title = "") {
+  
+  ps_clean <- prune_taxa(taxa_sums(ps) > 0, ps)
+  
+  table_plot <- psmelt(ps_clean) %>%
+    filter(Abundance > 0) %>%
+    group_by(OTU) %>%
+    summarise(
+      Good = any(response == "Good response", na.rm = TRUE),
+      Bad = any(response == "Bad response", na.rm = TRUE),
+      .groups = "drop") %>%
+    mutate(Response_group = case_when(
+      Good & Bad ~ "Both",
+      Good & !Bad ~ "Good responders",
+      !Good & Bad ~ "Bad responders",
+      TRUE ~ NA_character_)) %>%
+    filter(!is.na(Response_group)) %>%
+    rename(label = OTU)
+  
+  tree <- ggtree(
+    phy_tree(ps_clean), 
+    layout = "circular",
+    ladderize = TRUE, 
+    branch.length = "none") %<+%
+    table_plot + 
+    geom_tree(size = 0.3, color = "grey40") +
+    geom_tippoint(aes(color = Response_group), size = 1.5, alpha = 0.7) +
+    scale_color_manual(values = c(
+      "Good responders" = "#1b9e77",
+      "Bad responders" = "#A51515",
+      "Both" = "#3182BD")) +
+    ggtitle(title) +
+    labs(color = "Response")+
+    theme(plot.title = element_text(hjust = 0.5, face = "bold"),
+          legend.position = "bottom")
+  
+  return(tree)}
+
+filogenetic_diversity_faith_R <- function(ps, type = NULL, title = "") {
+  otu_table_ps <- as(otu_table(ps), "matrix")
+  if (taxa_are_rows(ps)) {
+    otu_table_ps <- t(otu_table_ps)}
+  
+  metadata_ps <- data.frame(sample_data(ps))
+  phylogenetic_tree <- phy_tree(ps)
+  
+  faith <- picante::pd(
+    samp = otu_table_ps,
+    tree = phylogenetic_tree,
+    include.root = TRUE)
+  
+  faith_metadata <- faith %>%
+    rownames_to_column("sample") %>%
+    select(sample, Faith_PD = PD) %>%
+    left_join(
+      metadata_ps %>% 
+        rownames_to_column("sample"),
+      by = "sample") %>%
+    drop_na(response) %>%
+    mutate(patient_id = sub("_.*", "", sample)) %>%
+    mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
+  
+  if(is.null(type)){
+    faith_test <- wilcox.test(Faith_PD ~ response, data = faith_metadata)
+    faith_test_p_val <- round(faith_test$p.value, 3)
+    
+    faith_boxplot <- ggplot(faith_metadata, aes(x = response, y = Faith_PD, fill = response)) +
+      geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") + 
+      geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+      scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      ggtitle(title) +
+      labs(
+        x = "Treatment Response", 
+        y = "Phylogenetic Diversity (PD)", 
+        subtitle = paste0("Wilcoxon test, p = ", faith_test_p_val)) +
+      theme_classic() +
+      theme(
+        plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+        plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+        axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+        axis.text     = element_text(family = "Avenir Next", size = 9),
+        legend.position = "none")}
+  
+  if(!is.null(type) && type == "paired"){
+    
+    df_paired <- faith_metadata %>% 
+      group_by(patient_id) %>%
+      filter(n_distinct(moment) == 2) %>%
+      ungroup() %>%
+      arrange(patient_id, moment)
+    
+    calc_paired_p <- function(df_sub) {
+      
+      wide_df <- df_sub %>%
+        select(patient_id, moment, Faith_PD) %>%
+        pivot_wider(names_from = moment, values_from = Faith_PD) %>%
+        drop_na(basal, pre_surgery)
+      
+      p_val <- wilcox.test(wide_df$basal, wide_df$pre_surgery, paired = TRUE)$p.value
+      return(round(p_val, 3))}
+    
+    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Bad response"))
+    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Good response"))
+    
+    p_labels <- data.frame(
+      response = c("Bad response", "Good response"),
+      label = c(paste0("Paired Wilcoxon, p = ", p_val_bad), paste0("Paired Wilcoxon, p = ", p_val_good)))
+
+    max_y <- max(df_paired$Faith_PD, na.rm = TRUE) * 1.08
+    
+    faith_boxplot <- ggplot(df_paired, aes(x = moment, y = Faith_PD, group = patient_id)) +
+      geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
+      geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
+      geom_point(aes(color = response), size = 2, alpha = 0.8) +
+      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      ggtitle(title) +
+      labs(
+        x = "Timeline", 
+        y = "Phylogenetic Diversity (PD)", 
+        color = "Outcome") +
+      facet_wrap(~response, ncol = 2) +
+      geom_text(data = p_labels, aes(x = 1.5, y = max_y, label = label),
+                inherit.aes = FALSE, size = 3.5, fontface = "italic", hjust = 0.5) +
+      theme_classic() +
+      theme(
+        plot.title   = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+        plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 9, hjust = 0.5, color = "grey30"),
+        axis.title   = element_text(family = "Avenir Next", face = "bold", size = 10),
+        legend.title = element_text(family = "Avenir Next", face = "bold", size = 9),
+        legend.text  = element_text(family = "Avenir Next", size = 8),
+        legend.position = "bottom",
+        strip.text    = element_text(family = "Avenir Next", face = "bold", size = 11),
+        strip.background = element_rect(fill = "whitesmoke", color = "grey80"))}
+  return(faith_boxplot)}
+
+filogenetic_diversity_unifrac_matrix_R <- function(ps, method = "") {
+  metadata_selected <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample") %>%
+    drop_na(response)
+  ps_clean <- prune_samples(metadata_selected$sample, ps)
+  unifrac_matrix_R <- distance(ps_clean, method = method)
+  pcoa_R <- pcoa(unifrac_matrix_R)
+  var_explained <- round(100 * (pcoa_R$values$Relative_eig[1:2]), 2)
+  
+  unifrac_R_output <- list(
+    matrix= unifrac_matrix_R,
+    pcoa = list(
+      data = list(
+        Vectors = data.frame(pcoa_R$vectors) %>%
+          rownames_to_column("SampleID") %>%
+          rename(PC1 = Axis.1, PC2 = Axis.2),
+        Eigvals = pcoa_R$values$Relative_eig,
+        Prop_Explained = var_explained)))
+  return(unifrac_R_output)}
+
+plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, title = ""){
+  
+  distance_matrix <- beta_diversity_matrix$matrix
+  pcoa_obj <- beta_diversity_matrix$pcoa
+  metadata <- data.frame(sample_data(ps))
+  
+  df <- tibble(
+    sample = rownames(as.matrix(distance_matrix))) %>%
+    left_join(
+      metadata %>% rownames_to_column("sample"),
+      by = "sample") %>%
+    drop_na(response) %>%
+    mutate(patient_id = sub("_.*", "", sample)) %>%
+    column_to_rownames("sample")
+  
+  samples <- rownames(df)
+  df_clean <- as.dist(as.matrix(distance_matrix)[samples, samples])
+  pcoa_coordinates <- pcoa_obj$data$Vectors
+  pcoa_values <- pcoa_obj$data$Eigvals
+  
+  pos_eig <- pcoa_values[pcoa_values > 0]
+  var_pc1 <- round((pcoa_values[1] / sum(pos_eig)) * 100, 1)
+  var_pc2 <- round((pcoa_values[2] / sum(pos_eig)) * 100, 1)
+  
+  pcoa_plot_data <- pcoa_coordinates %>%
+    select(sample = SampleID, PC1, PC2) %>%
+    left_join(df %>% rownames_to_column("sample"), by = "sample")
+  
+  if(is.null(type)){
+    p_val <- adonis2(df_clean ~ response, data = df)
+    
+    p_format <- round(p_val[1, "Pr(>F)"], 3)
+    
+    centroids <- pcoa_plot_data %>%
+      group_by(response) %>%
+      summarize(PC1 = mean(PC1), PC2 = mean(PC2), .groups = "drop")
+    
+    pcoa_plot <- ggplot(pcoa_plot_data, aes(x = PC1, y = PC2, color = response)) +
+      geom_vline(xintercept = 0, linetype = "dashed", color = "grey85", linewidth = 0.4) +
+      geom_hline(yintercept = 0, linetype = "dashed", color = "grey85", linewidth = 0.4) +
+      geom_point(size = 2.5, alpha = 0.8) +
+      stat_ellipse(show.legend = FALSE, linetype = "solid", linewidth = 0.5)+
+      geom_point(data = centroids, aes(fill = response), size = 5.5, shape = 21, color = "black", show.legend = FALSE) +
+      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_fill_manual(values = c("Good response" = "#147659", "Bad response" = "#7C1010")) +
+      labs(
+        x = paste0("PC1 (", var_pc1, "%)"), 
+        y = paste0("PC2 (", var_pc2, "%)"),
+        subtitle = paste0("PERMANOVA test, p = ", p_format),
+        color = "Response") +
+      ggtitle(title) +
+      theme_classic() +
+      theme(
+        plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+        plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+        axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+        axis.text     = element_text(family = "Avenir Next", size = 9),
+        legend.position = "none")}
+  
+  if(!is.null(type) && type == "paired"){
+    
+    p_val_paired <- vegan::adonis2(df_clean ~ moment, data = df, strata = df$patient_id)
+    p_format_paired <- round(p_val_paired[1, "Pr(>F)"], 3)
+    
+    centroids_paired <- pcoa_plot_data %>%
+      group_by(moment) %>%
+      summarize(PC1 = mean(PC1), PC2 = mean(PC2), .groups = "drop")
+    
+    pcoa_plot <- ggplot(pcoa_plot_data, aes(x = PC1, y = PC2, group = patient_id, color = response)) +
+      geom_vline(xintercept = 0, linetype = "dashed", color = "grey85", linewidth = 0.4) +
+      geom_hline(yintercept = 0, linetype = "dashed", color = "grey85", linewidth = 0.4) +
+      geom_line(color = "grey75", linewidth = 0.4, alpha = 0.5) +
+      geom_point(aes(shape = moment), size = 2.5, alpha = 0.8) +
+      stat_ellipse(aes(group = moment), show.legend = FALSE, linetype = "solid", linewidth = 0.5, color = "grey50") +
+      geom_point(data = centroids_paired, aes(x = PC1, y = PC2, shape = moment), 
+                 size = 4, color = "black", inherit.aes = FALSE, show.legend = FALSE) +
+      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_fill_manual(values = c("Good response" = "#147659", "Bad response" = "#7C1010"), guide = "none") +
+      labs(
+        x = paste0("PC1 (", var_pc1, "%)"), 
+        y = paste0("PC2 (", var_pc2, "%)"), 
+        subtitle = paste0("Paired PERMANOVA, p = ", p_format_paired),
+        color = "Response", 
+        shape = "Timeline") +
+      ggtitle(title) +
+      theme_classic() +
+      theme(
+        plot.title   = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+        axis.title   = element_text(family = "Avenir Next", face = "bold", size = 10),
+        legend.title = element_text(family = "Avenir Next", face = "bold", size = 9),
+        legend.text  = element_text(family = "Avenir Next", size = 8),
+        legend.position = "bottom")}
+  
+  return(pcoa_plot)}
 
 
-#Función para calcular la divergencia media según respuesta
-calcular_div_respuesta <- function(ps) {
-  ps_good <- subset_samples(ps, response == "Good response")
-  ps_bad  <- subset_samples(ps, response == "Bad response")
-  ref_good <- rowMeans(microbiome::abundances(ps_good))
-  div_good <- microbiome::divergence(ps_good, ref_good)
-  ref_bad <- rowMeans(microbiome::abundances(ps_bad))
-  div_bad  <- microbiome::divergence(ps_bad, ref_bad)
-  test_res <- wilcox.test(div_good, div_bad)
-  return(data.frame(
-    Media_Good = mean(div_good),
-    Media_Bad  = mean(div_bad),
-    Diff_Medias = mean(div_bad) - mean(div_good),
-    P_val_divergencia = test_res$p.value))}
+## 3.Core diversity metrics----
 
-#Mostrar tablas LFC ordenadas por p-valor
+## a)Alpha-diversity----
 
-tablas_lfc_ordenada <- function(df_sig) {
-  if(is.null(df_sig) || nrow(df_sig) == 0){
-    return(knitr::asis_output("*Sin resultados significativos*"))}
+alpha_diversity_observed_features_R <- function(ps, type = NULL, title = "") {
+  df <- estimate_richness(ps, measures = "Observed") %>%
+    rownames_to_column("sample") %>%
+    left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
+    drop_na(response) %>%
+    mutate(patient_id = sub("_.*", "", sample)) %>%
+    mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
+  if(is.null(type)){
+    p_val <- round(wilcox.test(Observed ~ response, data = df)$p.value, 3)
+    plot <- ggplot(df,aes (x = response, y = Observed, fill = response)) +
+      geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+      geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+      scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      labs(x = "Treatment Response", y = "Observed Richness", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+      ggtitle(title) +
+      theme_classic() +
+      theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+            plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+            axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+            axis.text     = element_text(family = "Avenir Next", size = 9),
+            legend.position = "none")}
+  if(!is.null(type) && type == "paired"){
+    df_paired <- df %>%
+      distinct(patient_id, moment, .keep_all = TRUE) %>%
+      group_by(patient_id) %>%
+      filter(n_distinct(moment) == 2) %>%
+      ungroup() %>%
+      arrange(patient_id, moment)
+    
+    values_basal <- df_paired %>% filter(moment == "basal") %>% arrange(patient_id) %>% pull(Observed)
+    values_pre   <- df_paired %>% filter(moment == "pre_surgery") %>% arrange(patient_id) %>% pull(Observed)
+    p_val <- round(wilcox.test(values_basal, values_pre, paired = TRUE)$p.value, 3)
+    
+    plot <- ggplot(df_paired, aes(x = moment, y = Observed, group = patient_id)) +
+      geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
+      geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
+      geom_point(aes(color = response), size = 2, alpha = 0.8) +
+      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      labs(x = "Timeline", y = "Observed Richness", color = "Response", subtitle = paste0("Paired Wilcoxon test, p = ", p_val)) +
+      ggtitle(title) +
+      theme_classic() +
+      theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+            plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+            axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+            axis.text     = element_text(family = "Avenir Next", size = 9),
+            legend.position = "bottom")}
+  return(plot)}
+  
+  
+alpha_diversity_observed_features_QIIME2 <- function(qza_path, ps, type = NULL, title = "") {
+  qza_obj <- read_qza(qza_path)$data
+  if("SampleID" %in% colnames(qza_obj)) {
+    df_qza <- qza_obj %>% rename(sample = SampleID, observed_features = 2)} 
+  else {
+    df_qza <- qza_obj %>% rownames_to_column("sample") %>% rename(observed_features = 2)}
+  df_metadata <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample")
+  df <- df_qza %>%
+    left_join(df_metadata, by = "sample") %>%
+    drop_na(response)
+  p_val <- round(wilcox.test(observed_features ~ response, data = df)$p.value, 3)
+  plot <- ggplot(df,aes (x = response, y = observed_features, fill = response)) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+    geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+    labs(x = "Treatment Response", y = "Observed Richness", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+    ggtitle(title) +
+    theme_classic() +
+    theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+          plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+          axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+          axis.text     = element_text(family = "Avenir Next", size = 9),
+          legend.position = "none")
+  return(plot)}
+
+
+alpha_diversity_chao1_R <- function(ps, type = NULL, title = "") {
+  
+  df <- estimate_richness(ps, measures = "Chao1") %>%
+    rownames_to_column("sample") %>%
+    left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
+    drop_na(response) %>%
+    mutate(patient_id = sub("_.*", "", sample)) %>%
+    mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
+  
+  if(is.null(type)){
+    p_val <- round(wilcox.test(Chao1 ~ response, data = df)$p.value, 3)
+    
+    plot <- ggplot(df, aes(x = response, y = Chao1, fill = response)) +
+      geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+      geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+      scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      labs(x = "Treatment Response", y = "Chao1 Estimator", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+      ggtitle(title) +
+      theme_classic() +
+      theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+            plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+            axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+            axis.text     = element_text(family = "Avenir Next", size = 9),
+            legend.position = "none")}
+  
+  if(!is.null(type) && type == "paired"){
+    df_paired <- df %>%
+      distinct(patient_id, moment, .keep_all = TRUE) %>%
+      group_by(patient_id) %>%
+      filter(n_distinct(moment) == 2) %>%
+      ungroup() %>%
+      arrange(patient_id, moment)
+    
+    values_basal <- df_paired %>% filter(moment == "basal") %>% arrange(patient_id) %>% pull(Chao1)
+    values_pre   <- df_paired %>% filter(moment == "pre_surgery") %>% arrange(patient_id) %>% pull(Chao1)
+    p_val <- round(wilcox.test(values_basal, values_pre, paired = TRUE)$p.value, 3)
+    
+    plot <- ggplot(df_paired, aes(x = moment, y = Chao1, group = patient_id)) +
+      geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
+      geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
+      geom_point(aes(color = response), size = 2, alpha = 0.8) +
+      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      labs(x = "Timeline", y = "Chao1 Estimator", color = "Response", subtitle = paste0("Paired Wilcoxon test, p = ", p_val)) +
+      ggtitle(title) +
+      theme_classic() +
+      theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+            plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+            axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+            axis.text     = element_text(family = "Avenir Next", size = 9),
+            legend.position = "bottom")}
+  
+  return(plot)}
+
+alpha_diversity_chao1_QIIME2 <- function(qza_path, ps, title = "") {
+  
+  qza_obj <- read_qza(qza_path)$data
+  
+  if("SampleID" %in% colnames(qza_obj)) {
+    df_qza <- qza_obj %>% rename(sample = SampleID, chao1 = 2)} 
+  else {
+    df_qza <- qza_obj %>% rownames_to_column("sample") %>% rename(chao1 = 2)}
+  
+  df_metadata <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample")
+  
+  df <- df_qza %>%
+    left_join(df_metadata, by = "sample") %>%
+    drop_na(response)
+  
+  p_val <- round(wilcox.test(chao1 ~ response, data = df)$p.value, 3)
+  
+  plot <- ggplot(df, aes(x = response, y = chao1, fill = response)) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+    geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+    labs(x = "Treatment Response", y = "Chao1 Estimator", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+    ggtitle(title) +
+    theme_classic() +
+    theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+          plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+          axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+          axis.text     = element_text(family = "Avenir Next", size = 9),
+          legend.position = "none")
+  
+  return(plot)}
+
+
+alpha_diversity_shannon_R <- function(ps, type = NULL, title = "") {
+  
+  df <- estimate_richness(ps, measures = "Shannon") %>%
+    rownames_to_column("sample") %>%
+    left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
+    drop_na(response) %>%
+    mutate(patient_id = sub("_.*", "", sample)) %>%
+    mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
+  
+  if(is.null(type)){
+    p_val <- round(wilcox.test(Shannon ~ response, data = df)$p.value, 3)
+    
+    plot <- ggplot(df, aes(x = response, y = Shannon, fill = response)) +
+      geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+      geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+      scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      labs(x = "Treatment Response", y = "Shannon Index", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+      ggtitle(title) +
+      theme_classic() +
+      theme(
+        plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+        plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+        axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+        axis.text     = element_text(family = "Avenir Next", size = 9),
+        legend.position = "none")}
+  
+  if(!is.null(type) && type == "paired"){
+    df_paired <- df %>%
+      distinct(patient_id, moment, .keep_all = TRUE) %>%
+      group_by(patient_id) %>%
+      filter(n_distinct(moment) == 2) %>%
+      ungroup() %>%
+      arrange(patient_id, moment)
+    
+    values_basal <- df_paired %>% filter(moment == "basal") %>% arrange(patient_id) %>% pull(Shannon)
+    values_pre   <- df_paired %>% filter(moment == "pre_surgery") %>% arrange(patient_id) %>% pull(Shannon)
+    p_val <- round(wilcox.test(values_basal, values_pre, paired = TRUE)$p.value, 3)
+    
+    plot <- ggplot(df_paired, aes(x = moment, y = Shannon, group = patient_id)) +
+      geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
+      geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
+      geom_point(aes(color = response), size = 2, alpha = 0.8) +
+      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      labs(x = "Timeline", y = "Shannon Index", color = "Response", subtitle = paste0("Paired Wilcoxon test, p = ", p_val)) +
+      ggtitle(title) +
+      theme_classic() +
+      theme(
+        plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+        plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+        axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+        axis.text     = element_text(family = "Avenir Next", size = 9),
+        legend.position = "bottom")}
+  
+  return(plot)}
+
+
+alpha_diversity_shannon_QIIME2 <- function(qza_path, ps, title = "") {
+  
+  qza_obj <- read_qza(qza_path)$data
+  
+  if("SampleID" %in% colnames(qza_obj)) {
+    df_qza <- qza_obj %>% rename(sample = SampleID, shannon = 2)} 
+  else {
+    df_qza <- qza_obj %>% rownames_to_column("sample") %>% rename(shannon = 2)}
+  
+  df_metadata <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample")
+  
+  df <- df_qza %>%
+    left_join(df_metadata, by = "sample") %>%
+    drop_na(response)
+  
+  p_val <- round(wilcox.test(shannon ~ response, data = df)$p.value, 3)
+  
+  plot <- ggplot(df, aes(x = response, y = shannon, fill = response)) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+    geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+    labs(x = "Treatment Response", y = "Shannon Index", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+    ggtitle(title) +
+    theme_classic() +
+    theme(
+      plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+      plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+      axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+      axis.text     = element_text(family = "Avenir Next", size = 9),
+      legend.position = "none")
+  
+  return(plot)}
+
+
+alpha_diversity_simpson_R <- function(ps, type = NULL, title = "") {
+  
+  df <- estimate_richness(ps, measures = "Simpson") %>%
+    rownames_to_column("sample") %>%
+    left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
+    drop_na(response) %>%
+    mutate(patient_id = sub("_.*", "", sample)) %>%
+    mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
+  
+  if(is.null(type)){
+    p_val <- round(wilcox.test(Simpson ~ response, data = df)$p.value, 3)
+    
+    plot <- ggplot(df, aes(x = response, y = Simpson, fill = response)) +
+      geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+      geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+      scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      labs(x = "Treatment Response", y = "Simpson Index", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+      ggtitle(title) +
+      theme_classic() +
+      theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+            plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+            axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+            axis.text     = element_text(family = "Avenir Next", size = 9),
+            legend.position = "none")}
+  
+  if(!is.null(type) && type == "paired"){
+    df_paired <- df %>%
+      distinct(patient_id, moment, .keep_all = TRUE) %>%
+      group_by(patient_id) %>%
+      filter(n_distinct(moment) == 2) %>%
+      ungroup() %>%
+      arrange(patient_id, moment)
+    
+    values_basal <- df_paired %>% filter(moment == "basal") %>% arrange(patient_id) %>% pull(Simpson)
+    values_pre   <- df_paired %>% filter(moment == "pre_surgery") %>% arrange(patient_id) %>% pull(Simpson)
+    p_val <- round(wilcox.test(values_basal, values_pre, paired = TRUE)$p.value, 3)
+    
+    plot <- ggplot(df_paired, aes(x = moment, y = Simpson, group = patient_id)) +
+      geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
+      geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
+      geom_point(aes(color = response), size = 2, alpha = 0.8) +
+      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      labs(x = "Timeline", y = "Simpson Index", color = "Response", subtitle = paste0("Paired Wilcoxon test, p = ", p_val)) +
+      ggtitle(title) +
+      theme_classic() +
+      theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+            plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+            axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+            axis.text     = element_text(family = "Avenir Next", size = 9),
+            legend.position = "bottom")}
+  
+  return(plot)}
+
+
+alpha_diversity_simpson_QIIME2 <- function(qza_path, ps, title = "") {
+  
+  qza_obj <- read_qza(qza_path)$data
+  
+  if("SampleID" %in% colnames(qza_obj)) {
+    df_qza <- qza_obj %>% rename(sample = SampleID, simpson = 2)} 
+  else {
+    df_qza <- qza_obj %>% rownames_to_column("sample") %>% rename(simpson = 2)}
+  
+  df_metadata <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample")
+  
+  df <- df_qza %>%
+    left_join(df_metadata, by = "sample") %>%
+    drop_na(response)
+  
+  p_val <- round(wilcox.test(simpson ~ response, data = df)$p.value, 3)
+  
+  plot <- ggplot(df, aes(x = response, y = simpson, fill = response)) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+    geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+    labs(x = "Treatment Response", y = "Simpson Index", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+    ggtitle(title) +
+    theme_classic() +
+    theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+          plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+          axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+          axis.text     = element_text(family = "Avenir Next", size = 9),
+          legend.position = "none")
+  
+  return(plot)}
+
+
+## b)Beta-diversity----
+
+beta_diversity_jaccard_matrix_R <- function(ps) {
+  metadata_selected <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample") %>%
+    drop_na(response)
+  
+  ps_clean <- prune_samples(metadata_selected$sample, ps)
+  ps_clean <- prune_taxa(taxa_sums(ps_clean) > 0, ps_clean)
+  
+  jaccard_matrix_R <- distance(ps_clean, method = "jaccard", binary = TRUE)
+  pcoa_R <- pcoa(jaccard_matrix_R, correction = "lingoes")
+
+  eigvals <- if ("Corr_eig" %in% colnames(pcoa_R$values)) {
+    pcoa_R$values$Corr_eig}
+  else {
+    pcoa_R$values$Eigenvalues}
+  
+  var_explained <- round((eigvals / sum(eigvals)) * 100, 2)
+  
+  jaccard_output <- list(
+    matrix = jaccard_matrix_R,
+    pcoa = list(
+      data = list(
+        Vectors = data.frame(pcoa_R$vectors) %>%
+          rownames_to_column("SampleID") %>%
+          rename(PC1 = Axis.1, PC2 = Axis.2),
+        Eigvals = eigvals,
+        VarExplained = var_explained)))
+  
+  return(jaccard_output)}
+
+
+beta_diversity_jaccard_matrix_QIIME2 <- function(qza_path) {
+  jaccard_matrix_QIIME2 <- read_qza(qza_path)$data
+  if (!inherits(jaccard_matrix_QIIME2, "dist")) {
+    jaccard_matrix_QIIME2 <- as.dist(jaccard_matrix_QIIME2)}
+  
+  pcoa_QIIME2 <- pcoa(jaccard_matrix_QIIME2, correction = "lingoes")
+  
+  eigvals <- if ("Corr_eig" %in% colnames(pcoa_QIIME2$values)) {
+    pcoa_QIIME2$values$Corr_eig}
+  else {
+    pcoa_QIIME2$values$Eigenvalues}
+  
+  var_explained <- round((eigvals / sum(eigvals)) * 100, 2)
+  
+  jaccard_output <- list(
+    matrix = jaccard_matrix_QIIME2,
+    pcoa = list(
+      data = list(
+        Vectors = data.frame(pcoa_QIIME2$vectors) %>%
+          rownames_to_column("SampleID") %>%
+          rename(PC1 = Axis.1, PC2 = Axis.2),
+        Eigvals = eigvals,
+        VarExplained = var_explained)))
+  
+  return(jaccard_output)}
+
+
+beta_diversity_bray_curtis_matrix_R <- function(ps) {
+  metadata_selected <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample") %>%
+    drop_na(response)
+  
+  ps_clean <- prune_samples(metadata_selected$sample, ps)
+  ps_clean <- prune_taxa(taxa_sums(ps_clean) > 0, ps_clean)
+  
+  bray_matrix_R <- distance(ps_clean, method = "bray")
+  pcoa_R <- pcoa(bray_matrix_R, correction = "lingoes")
+  
+  eigvals <- if ("Corr_eig" %in% colnames(pcoa_R$values)) {
+    pcoa_R$values$Corr_eig} 
+  else {
+    pcoa_R$values$Eigenvalues}
+  
+  var_explained <- round((eigvals / sum(eigvals)) * 100, 2)
+  
+  bray_output <- list(
+    matrix = bray_matrix_R,
+    pcoa = list(
+      data = list(
+        Vectors = data.frame(pcoa_R$vectors) %>%
+          rownames_to_column("SampleID") %>%
+          rename(PC1 = Axis.1, PC2 = Axis.2),
+        Eigvals = eigvals,
+        VarExplained = var_explained)))
+  
+  return(bray_output)}
+
+
+beta_diversity_bray_curtis_matrix_QIIME2 <- function(qza_path) {
+  bray_curtis_matrix_QIIME2 <- read_qza(qza_path)$data
+  if (!inherits(bray_curtis_matrix_QIIME2, "dist")) {
+    bray_curtis_matrix_QIIME2 <- as.dist(bray_curtis_matrix_QIIME2)}
+  
+  pcoa_QIIME2 <- pcoa(bray_curtis_matrix_QIIME2, correction = "lingoes")
+  
+  eigvals <- if ("Corr_eig" %in% colnames(pcoa_QIIME2$values)) {
+    pcoa_QIIME2$values$Corr_eig}
+  else {
+    pcoa_QIIME2$values$Eigenvalues}
+  
+  var_explained <- round((eigvals / sum(eigvals)) * 100, 2)
+  
+  bray_curtis_output <- list(
+    matrix = bray_curtis_matrix_QIIME2,
+    pcoa = list(
+      data = list(
+        Vectors = data.frame(pcoa_QIIME2$vectors) %>%
+          rownames_to_column("SampleID") %>%
+          rename(PC1 = Axis.1, PC2 = Axis.2),
+        Eigvals = eigvals,
+        VarExplained = var_explained)))
+  
+  return(bray_curtis_output)}
+
+
+## 4.Core microbiome analysis----
+
+core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter = 0.001, exclusivity_filter = 0.30, type = NULL) {
+  
+  ps_rel <- transform_sample_counts(ps, function(x) x / sum(x))
+  
+  taxonomy_table <- data.frame(tax_table(ps)) %>%
+    rownames_to_column("OTU")
+  
+  col_especie <- colnames(taxonomy_table)[grep("^species$", colnames(taxonomy_table), ignore.case = TRUE)]
+  col_genero  <- colnames(taxonomy_table)[grep("^genus$", colnames(taxonomy_table), ignore.case = TRUE)]
+  col_familia <- colnames(taxonomy_table)[grep("^family$", colnames(taxonomy_table), ignore.case = TRUE)]
+  
+  taxonomy_table <- taxonomy_table %>%
+    mutate(Taxon_Base = case_when(
+      length(col_especie) > 0 & !is.na(.data[[col_especie[1]]]) ~ .data[[col_especie[1]]],
+      length(col_genero) > 0  & !is.na(.data[[col_genero[1]]])  ~ .data[[col_genero[1]]],
+      length(col_familia) > 0 & !is.na(.data[[col_familia[1]]]) ~ .data[[col_familia[1]]],
+      TRUE ~ OTU)) %>%
+    mutate(Taxon_Clean = Taxon_Base %>%
+             str_remove_all("\\s*\\([^\\)]+\\)") %>%
+             str_replace_all("^([A-Za-z]+)_[A-Za-z0-9_]+", "\\1") %>%
+             str_squish(),
+           Taxon_Limpio = paste0(Taxon_Clean, " (", OTU, ")"))
+  
+  umbral_pct <- prevalence_filter * 100
+  excl_pct   <- exclusivity_filter * 100
+  
+  calc_stats <- function(ps_sub) {
+    if (nsamples(ps_sub) == 0) {
+      return(data.frame(OTU = character(), prevalence = numeric(), mean_abundance = numeric()))}
+    
+    otu_mat <- as(otu_table(ps_sub), "matrix")
+    if (!taxa_are_rows(ps_sub)) otu_mat <- t(otu_mat)
+    n_samples <- ncol(otu_mat)
+    
+    prev <- round((rowSums(otu_mat > abundance_filter) / n_samples) * 100, 1)
+    mean_ab <- round(rowMeans(otu_mat) * 100, 3)
+    
+    data.frame(OTU = rownames(otu_mat), prevalence = prev, mean_abundance = mean_ab)}
+  
+  
+  if (is.null(type)) {
+    ps_good <- subset_samples(ps_rel, response == "Good response")
+    ps_bad  <- subset_samples(ps_rel, response == "Bad response")
+    
+    df_good <- calc_stats(ps_good) %>% rename(prevalence_good = prevalence, mean_abundance_good = mean_abundance)
+    df_bad  <- calc_stats(ps_bad)  %>% rename(prevalence_bad = prevalence, mean_abundance_bad = mean_abundance)
+    
+    df <- full_join(df_good, df_bad, by = "OTU") %>%
+      left_join(taxonomy_table, by = "OTU") %>%
+      select(Taxon = Taxon_Clean, Taxon_Full = Taxon_Limpio, OTU, everything()) %>%
+      mutate(across(where(is.numeric), ~replace_na(., 0))) %>%
+      filter(prevalence_good >= umbral_pct | prevalence_bad >= umbral_pct) %>%
+      mutate(core = case_when(
+        prevalence_good >= umbral_pct & prevalence_bad >= umbral_pct ~ "Shared Core",
+        prevalence_good >= umbral_pct & prevalence_bad < excl_pct ~ "Good Responders Exclusive",
+        prevalence_bad >= umbral_pct & prevalence_good < excl_pct ~ "Bad Responders Exclusive",
+        TRUE ~ "Shared Variable Core")) %>%
+      arrange(desc(core), desc(prevalence_good))}
+  
+  if (!is.null(type) && type == "paired") {
+    meta <- data.frame(sample_data(ps_rel)) %>%
+      rownames_to_column("sample") %>%
+      mutate(patient_id = sub("_.*", "", sample)) %>%
+      distinct(patient_id, moment, .keep_all = TRUE) %>%
+      group_by(patient_id) %>%
+      filter(n_distinct(moment) == 2) %>%
+      ungroup()
+    
+    ps_paired <- prune_samples(meta$sample, ps_rel)
+    
+    ps_basal <- subset_samples(ps_paired, moment == "basal")
+    ps_pre   <- subset_samples(ps_paired, moment == "pre_surgery")
+    
+    df_basal <- calc_stats(ps_basal) %>% rename(prevalence_basal = prevalence, mean_abundance_basal = mean_abundance)
+    df_pre   <- calc_stats(ps_pre)   %>% rename(prevalence_pre_surgery = prevalence, mean_abundance_pre_surgery = mean_abundance)
+    
+    df <- full_join(df_basal, df_pre, by = "OTU") %>%
+      left_join(taxonomy_table, by = "OTU") %>%
+      select(Taxon = Taxon_Clean, Taxon_Full = Taxon_Limpio, OTU, everything()) %>%
+      mutate(across(where(is.numeric), ~replace_na(., 0))) %>%
+      filter(prevalence_basal >= umbral_pct | prevalence_pre_surgery >= umbral_pct) %>%
+      mutate(core = case_when(
+        prevalence_basal >= umbral_pct & prevalence_pre_surgery >= umbral_pct ~ "Shared Core",
+        prevalence_basal >= umbral_pct & prevalence_pre_surgery < excl_pct ~ "Baseline Exclusive Core",
+        prevalence_pre_surgery >= umbral_pct & prevalence_basal < excl_pct ~ "Pre-surgery Exclusive Core",
+        TRUE ~ "Persistent Variable Core")) %>%
+      arrange(desc(core), desc(prevalence_basal))}
+  
+  return(df)}
+
+
+
+plot_core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter = 0.001, exclusivity_filter = 0.30, type = NULL, title = "") {
+  
+  df_core <- core_microbiome(ps, prevalence_filter = prevalence_filter, abundance_filter = abundance_filter, exclusivity_filter = exclusivity_filter, type = type)
+  umbral_pct <- prevalence_filter * 100
+  
+  if (is.null(type)) {
+    list_venn <- list(
+      `Good Responders` = df_core %>% filter(prevalence_good >= umbral_pct) %>% pull(Taxon) %>% unique(),
+      `Bad Responders`  = df_core %>% filter(prevalence_bad >= umbral_pct) %>% pull(Taxon) %>% unique())
+    color_palette <- c("#1b9e77", "#A51515")} 
+  
+  if (!is.null(type) && type == "paired") {
+    list_venn <- list(
+      `Baseline (Day 0)` = df_core %>% filter(prevalence_basal >= umbral_pct) %>% pull(Taxon) %>% unique(),
+      `Pre-surgery`      = df_core %>% filter(prevalence_pre_surgery >= umbral_pct) %>% pull(Taxon) %>% unique())
+    color_palette <- c("#2b5c8f", "#d95f02")}
+  
+  subtitle_str <- paste0("Core Microbiome Overlap (Prevalence >= ", umbral_pct, "%, Min. Abundance >= ", abundance_filter * 100, "%)\n",
+                         "Intersection includes Shared Strict Core & Shared Variable Taxa")
+  
+  plot <- ggvenn(
+    list_venn, 
+    fill_color = color_palette,
+    stroke_size = 0.4, 
+    stroke_alpha = 0.6,
+    fill_alpha = 0.35,
+    text_size = 3.8,
+    text_color = "black",
+    set_name_size = 4.2) +
+    labs(
+      title = title,
+      subtitle = subtitle_str) +
+    theme(
+      plot.title    = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 8.5, color = "grey40", hjust = 0.5))
+  
+  return(plot)}
+
+
+## 5.Dysbiosis analysis ----
+
+firmicutes_bacteroidetes_ratio <- function(ps) {
+  
+  ps_rel <- transform_sample_counts(ps, function(x) x / sum(x))
+  
+  tax_df <- data.frame(tax_table(ps_rel)) %>% rownames_to_column("OTU")
+  otu_mat <- as(otu_table(ps_rel), "matrix")
+  if (!taxa_are_rows(ps_rel)) otu_mat <- t(otu_mat)
+  
+  fb_genes <- tax_df %>%
+    filter(grepl("^Bacillota|^Firmicutes|^Bacteroidota|^Bacteroidetes", Phylum, ignore.case = TRUE)) %>%
+    mutate(Phylum_clean = ifelse(grepl("^Bacillota|^Firmicutes", Phylum, ignore.case = TRUE), "Firmicutes", "Bacteroidetes")) %>%
+    select(OTU, Phylum_clean)
+  
+  if (nrow(fb_genes) == 0) {
+    stop(" ")}
+  
+  df_ratio <- otu_mat[fb_genes$OTU, , drop = FALSE] %>%
+    as.data.frame() %>%
+    rownames_to_column("OTU") %>%
+    left_join(fb_genes, by = "OTU") %>%
+    pivot_longer(cols = -c(OTU, Phylum_clean), names_to = "sample", values_to = "Abund") %>%
+    group_by(sample, Phylum_clean) %>%
+    summarise(Abund = sum(Abund), .groups = "drop") %>%
+    pivot_wider(names_from = Phylum_clean, values_from = Abund, values_fill = list(Abund = 0))
+  
+  if (!"Firmicutes" %in% colnames(df_ratio)) df_ratio$Firmicutes <- 0
+  if (!"Bacteroidetes" %in% colnames(df_ratio)) df_ratio$Bacteroidetes <- 0
+  
+  df_ratio <- df_ratio %>%
+    mutate(
+      Firmicutes = replace_na(Firmicutes, 0),
+      Bacteroidetes = replace_na(Bacteroidetes, 0),
+      F_B_ratio = (Firmicutes + 1e-4) / (Bacteroidetes + 1e-4),
+      log10_F_B_ratio = log10(F_B_ratio))
+  
+  df_metadata <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample") %>%
+    filter(!is.na(response))
+  
+  df_final <- df_metadata %>%
+    left_join(df_ratio, by = "sample")
+  
+  return(df_final)}
+
+
+plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL) {
+  df_plot <- df
+  
+  if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
+    df_plot <- df %>% filter(moment == !!moment)}
+  
+  v_bad  <- na.omit(df_plot %>% filter(response == "Bad response") %>% pull(log10_F_B_ratio))
+  v_good <- na.omit(df_plot %>% filter(response == "Good response") %>% pull(log10_F_B_ratio))
+  
+  if (length(v_bad) > 0 && length(v_good) > 0) {
+    wilcoxon <- wilcox.test(v_bad, v_good, paired = FALSE)
+    p_format <- format.pval(wilcoxon$p.value, digits = 3, eps = 0.001)
+    p_text <- paste0("Wilcoxon test, p = ", p_format)} 
+  else {
+    p_text <- "Wilcoxon test: N/A"}
+  
+  plot <- ggplot(df_plot, aes(x = response, y = log10_F_B_ratio, fill = response)) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+    geom_jitter(width = 0.15, alpha = 0.5, size = 2, color = "grey10") +
+    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    labs(
+      title = "Firmicutes / Bacteroidetes Ratio", 
+      x = "", 
+      y = "log10(Firmicutes / Bacteroidetes)", 
+      subtitle = p_text) +
+    theme_classic() +
+    theme(
+      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40", hjust = 0.5),
+      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 10),
+      axis.text.x     = element_text(family = "Avenir Next", size = 9, face = "bold"),
+      axis.text.y     = element_text(family = "Avenir Next", size = 9),
+      legend.position = "none")
+  
+  return(plot)}
+
+
+
+bacteroides_prevotella_ratio <- function(ps) {
+  ps_rel <- transform_sample_counts(ps, function(x) x / sum(x))
+  
+  tax_df <- data.frame(tax_table(ps_rel)) %>% rownames_to_column("OTU")
+  otu_mat <- as(otu_table(ps_rel), "matrix")
+  if (!taxa_are_rows(ps_rel)) otu_mat <- t(otu_mat)
+  
+  bp_genes <- tax_df %>%
+    filter(grepl("^Bacteroides|^Prevotella", Genus, ignore.case = TRUE)) %>%
+    mutate(Genus_clean = ifelse(grepl("^Bacteroides", Genus, ignore.case = TRUE), "Bacteroides", "Prevotella")) %>%
+    select(OTU, Genus_clean)
+  
+  if (nrow(bp_genes) == 0) {
+    stop(" ")}
+  
+  df_ratio <- otu_mat[bp_genes$OTU, , drop = FALSE] %>%
+    as.data.frame() %>%
+    rownames_to_column("OTU") %>%
+    left_join(bp_genes, by = "OTU") %>%
+    pivot_longer(cols = -c(OTU, Genus_clean), names_to = "sample", values_to = "Abund") %>%
+    group_by(sample, Genus_clean) %>%
+    summarise(Abund = sum(Abund), .groups = "drop") %>%
+    pivot_wider(names_from = Genus_clean, values_from = Abund, values_fill = list(Abund = 0))
+
+  if (!"Bacteroides" %in% colnames(df_ratio)) df_ratio$Bacteroides <- 0
+  if (!"Prevotella" %in% colnames(df_ratio)) df_ratio$Prevotella <- 0
+  
+  df_ratio <- df_ratio %>%
+    mutate(
+      Bacteroides = replace_na(Bacteroides, 0),
+      Prevotella = replace_na(Prevotella, 0),
+      B_P_ratio = (Bacteroides + 1e-4) / (Prevotella + 1e-4),
+      log10_B_P_ratio = log10(B_P_ratio))
+  
+  df_metadata <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample") %>%
+    filter(!is.na(response))
+  
+  df_final <- df_metadata %>%
+    left_join(df_ratio, by = "sample")
+  
+  return(df_final)}
+
+
+plot_bacteroides_prevotella_ratio <- function(df, moment = NULL) {
+  df_plot <- df
+  
+  if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
+    df_plot <- df %>% filter(moment == !!moment)}
+  
+  v_bad  <- na.omit(df_plot %>% filter(response == "Bad response") %>% pull(log10_B_P_ratio))
+  v_good <- na.omit(df_plot %>% filter(response == "Good response") %>% pull(log10_B_P_ratio))
+  
+  if (length(v_bad) > 0 && length(v_good) > 0) {
+    wilcoxon <- wilcox.test(v_bad, v_good, paired = FALSE)
+    p_format <- format.pval(wilcoxon$p.value, digits = 3, eps = 0.001)
+    p_text <- paste0("Wilcoxon test, p = ", p_format)} 
+  else {
+    p_text <- "Wilcoxon test: N/A"}
+  
+  plot <- ggplot(df_plot, aes(x = response, y = log10_B_P_ratio, fill = response)) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+    geom_jitter(width = 0.15, alpha = 0.5, size = 2, color = "grey10") +
+    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    labs(
+      title = "Bacteroides / Prevotella Ratio", 
+      x = "", 
+      y = "log10(Bacteroides / Prevotella)", 
+      subtitle = p_text) +
+    theme_classic() +
+    theme(
+      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40", hjust = 0.5),
+      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 10),
+      axis.text.x     = element_text(family = "Avenir Next", size = 9, face = "bold"),
+      axis.text.y     = element_text(family = "Avenir Next", size = 9),
+      legend.position = "none")
+  
+  return(plot)}
+
+
+
+## 6.Differential Abundance Analysis - ANCOMBC2----
+
+ancombc2_lfc_table <- function(df_sig) {
+  if (is.null(df_sig) || nrow(df_sig) == 0) {
+    return(knitr::asis_output("*No statistically significant results*"))}
+  
   df <- df_sig %>%
-    filter(Q_val < 0.05) %>%
-    arrange(Q_val, desc(abs(LFC))) %>%
-    dplyr::select(Taxón = taxon, LFC, `P-val` = P_val, `Q-val` = Q_val)
-  tabla_final <- df %>% 
+    filter(!is.na(LFC)) %>%
+    select(Taxon, Biomarker = Biomarker_Status, LFC, `Q-value` = Q_val) %>%
+    arrange(desc(abs(LFC)))
+  
+  if (nrow(df) == 0) {
+    return(knitr::asis_output("*No statistically significant LFC results*"))}
+  
+  df %>% 
     knitr::kable(digits = 4, booktabs = TRUE, format = "html") %>%
-    kableExtra:: kable_styling(
+    kableExtra::kable_styling(
       bootstrap_options = c("striped", "hover", "condensed", "responsive"),
       full_width = FALSE,
       position = "center",
-      font_size = 11)
-  return(tabla_final)}
+      font_size = 11)}
 
-#Graficar LFC
-graficar_ancom <- function(df_sig, titulo = "") {
+
+ancombc2_lfc_graph <- function(df_sig) {
   if (is.null(df_sig) || nrow(df_sig) == 0) {
-    return(ggplot() + 
-             theme_void() + 
-             labs(subtitle = "No hay resultados significativos para mostrar"))}
+    return(ggplot() + theme_void() + labs(subtitle = "No statistically significant results"))}
+  
   df_plot <- df_sig %>%
-    mutate(direct = ifelse(LFC > 0, "Aumento (Positive LFC)", "Disminución (Negative LFC)"),
-           taxon = fct_reorder(taxon, Q_val - abs(LFC)/1e6, .desc = TRUE))
-  ggplot(df_plot, aes(x = taxon, y = LFC, fill = direct)) +
-    geom_bar(stat = "identity", width = 0.7, color = "black", alpha = 0.8) +
-    geom_errorbar(aes(ymin = LFC - SE, ymax = LFC + SE), 
-                  width = 0.2, color = "black") +
-    geom_hline(yintercept = 0, linetype = "dashed", color = "grey30") +
+    filter(!is.na(LFC)) %>%
+    mutate(
+      direct = ifelse(LFC > 0, "Positive LFC", "Negative LFC"),
+      Taxon = fct_reorder(Taxon, abs(LFC), .desc = FALSE))
+  
+  if (nrow(df_plot) == 0) {
+    return(ggplot() + theme_void() + labs(subtitle = "No statistically significant results"))}
+  
+  ggplot(df_plot, aes(x = Taxon, y = LFC, fill = direct)) +
+    geom_bar(stat = "identity", width = 0.65, color = "black", alpha = 0.85) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "grey40", linewidth = 0.4) +
     coord_flip() + 
-    scale_fill_manual(values = c("Disminución (Negative LFC)" = "#A51515", 
-                                 "Aumento (Positive LFC)" = "#1b9e77")) +
-    theme_bw() +
-    labs(title = titulo, 
-         x = "Taxones", 
-         y = "Log Fold Change (LFC)",
-         fill = "Dirección del cambio") +
-    theme(legend.position = "bottom",
-          plot.title = element_text(face = "bold", size = 12),
-          axis.text.y = element_text(size = 9, color = "black"),
-          panel.grid.minor = element_blank())}
+    scale_fill_manual(values = c("Negative LFC" = "#A51515", "Positive LFC" = "#1b9e77")) +
+    theme_classic() +
+    labs(
+      x = "Taxon", 
+      y = "Log Fold Change (LFC)",
+      fill = "Direction of change") +
+    theme(
+      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40"),
+      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 10),
+      axis.text.x     = element_text(family = "Avenir Next", size = 9),
+      axis.text.y     = element_text(family = "Avenir Next", face = "italic", size = 9, color = "black"),
+      legend.title    = element_text(family = "Avenir Next", face = "bold", size = 9),
+      legend.text     = element_text(family = "Avenir Next", size = 8),
+      legend.position = "bottom")}
 
 
 
-#Box Plots
-graficar_box_plot <- function(ancom_obj, df_sig, ps_obj, titulo) {
-  if (is.null(df_sig) || nrow(df_sig) == 0) return(NULL)
-  otu_mat <- as.data.frame(ancom_obj$bias_correct_log_table) %>%
-    rownames_to_column("taxon")
-  metadata <- as.data.frame(as(sample_data(ps_obj), "data.frame")) %>%
-    rownames_to_column("sample.id")
-  df_plot <- otu_mat %>%
-    filter(taxon %in% df_sig$taxon) %>%
-    pivot_longer(-taxon, names_to = "sample.id", values_to = "Abundance") %>%
+ancombc2_str_zero_table <- function(df_sig) {
+  if (is.null(df_sig) || nrow(df_sig) == 0) return(invisible())
+  
+  df <- df_sig %>% filter(is.na(LFC))
+  
+  if (nrow(df) == 0) {
+    return(knitr::asis_output("*No structural zeros in this specific subset*"))}
+  
+  cols_to_select <- intersect(
+    c("Taxon", "Biomarker_Status", "prevalence_good", "prevalence_bad", "prevalence_basal", "prevalence_pre_surgery"),
+    colnames(df))
+  
+  df_clean <- df %>% select(all_of(cols_to_select))
+  
+  df_clean %>%
+    knitr::kable(digits = 1, booktabs = TRUE, format = "html") %>%
+    kableExtra::kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+      full_width = FALSE,
+      position = "center",
+      font_size = 11)}
+
+
+
+ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, title = "") {
+  if (is.null(df_sig) || !is.data.frame(df_sig) || nrow(df_sig) == 0) return(invisible())
+  
+  df_sig_clean <- df_sig %>% filter(!is.na(Taxon))
+  if (nrow(df_sig_clean) == 0) return(invisible())
+  
+  otu_mat_raw <- as.data.frame(ancom_obj$bias_correct_log_table) %>% 
+    rownames_to_column("OTU")
+  
+  tax_df <- data.frame(tax_table(ps_obj)) %>% 
+    rownames_to_column("OTU")
+  
+  col_especie <- colnames(tax_df)[grep("^species$", colnames(tax_df), ignore.case = TRUE)]
+  col_genero  <- colnames(tax_df)[grep("^genus$", colnames(tax_df), ignore.case = TRUE)]
+  col_familia <- colnames(tax_df)[grep("^family$", colnames(tax_df), ignore.case = TRUE)]
+  
+  tax_df <- tax_df %>%
+    mutate(Taxon_Base = case_when(
+      length(col_especie) > 0 & !is.na(.data[[col_especie[1]]]) ~ .data[[col_especie[1]]],
+      length(col_genero) > 0  & !is.na(.data[[col_genero[1]]])  ~ .data[[col_genero[1]]],
+      length(col_familia) > 0 & !is.na(.data[[col_familia[1]]]) ~ .data[[col_familia[1]]],
+      TRUE ~ OTU)) %>%
+    mutate(
+      Taxon_Clean = Taxon_Base %>%
+        str_remove_all("\\s*\\([^\\)]+\\)") %>%               
+        str_replace_all("^([A-Za-z]+)_[A-Za-z0-9_]+", "\\1") %>%
+        str_squish(),
+      Taxon_Full = paste0(Taxon_Clean, " (", OTU, ")"))
+  
+  metadata <- data.frame(sample_data(ps_obj)) %>% rownames_to_column("sample.id")
+  
+  if (!"LFC" %in% colnames(df_sig_clean)) {
+    df_sig_clean$LFC <- 0}
+  
+  df_plot <- otu_mat_raw %>%
+    left_join(tax_df %>% select(OTU, Taxon_Base, Taxon_Clean, Taxon_Full), by = "OTU") %>%
+    filter(Taxon_Clean %in% df_sig_clean$Taxon | 
+             Taxon_Full %in% df_sig_clean$Taxon | 
+             Taxon_Base %in% df_sig_clean$Taxon | 
+             OTU %in% df_sig_clean$Taxon) %>%
+    mutate(Taxon = Taxon_Clean) %>%
+    pivot_longer(-c(OTU, Taxon, Taxon_Base, Taxon_Full, Taxon_Clean), names_to = "sample.id", values_to = "Abundance") %>%
+    select(-Taxon_Base, -Taxon_Full, -Taxon_Clean) %>%
     left_join(metadata, by = "sample.id") %>%
-    left_join(df_sig %>% 
-                dplyr::select(taxon, LFC, Q_val), by = "taxon") %>%
-    mutate(taxon = forcats::fct_reorder(taxon, Q_val - (abs(LFC)/1e6), .desc = TRUE),
-           response = as.factor(response))
-  p <- ggplot(df_plot, aes(x = response, y = Abundance, fill = response)) +
-    geom_boxplot(alpha = 0.4, outlier.shape = NA) +
-    geom_jitter(aes(color = response), width = 0.2, alpha = 0.5, size = 1.2) +
-    facet_wrap(~taxon, scales = "free_y", ncol = 4) + 
-    scale_y_log10(labels = scales::label_log(), 
-                  breaks = scales::log_breaks(n = 5))+
+    left_join(df_sig_clean %>% select(Taxon, LFC) %>% distinct(Taxon, .keep_all = TRUE), by = "Taxon") %>%
+    mutate(
+      LFC_Orden = replace_na(LFC, 0),
+      Taxon = forcats::fct_reorder(Taxon, abs(LFC_Orden), .desc = TRUE),
+      response = as.factor(response)) %>%
+    filter(!is.na(response))
+  
+  if (nrow(df_plot) == 0) {
+    message(paste("[ANCOMBC2 Boxplot]", title))
+    return(
+      ggplot() + 
+        annotate("text", x = 0.5, y = 0.5, 
+                 label = paste("No hay abundancias para mostrar en:", title),
+                 size = 4, fontface = "italic", color = "gray30") +
+        theme_void())}
+  
+  ggplot(df_plot, aes(x = response, y = Abundance, fill = response)) +
+    geom_boxplot(alpha = 0.4, outlier.shape = NA, color = "grey30", linewidth = 0.4) +
+    geom_jitter(aes(color = response), width = 0.18, alpha = 0.5, size = 1.2) +
+    facet_wrap(~Taxon, scales = "free_y", ncol = 4) + 
     theme_bw() +
     scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
     scale_color_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
     labs(
-      title = paste("Validación de Abundancias:", titulo),
-      subtitle = "Taxones significativos ordenados por Q-val | Abundancia Relativa (%)",
+      title = paste("Abundance Validation:", title),
+      subtitle = "Bias-corrected log-abundances across individual samples",
       x = NULL, 
-      y = "Abundancia Relativa (%)") +
+      y = "Bias-Corrected Log Abundance") +
     theme(
-      legend.position = "bottom",
-      plot.title = element_text(face = "bold"),
-      strip.text = element_text(face = "bold.italic", size = 8),
-      axis.text.x = element_text(angle = 45, hjust = 1))
-  return(p)}
+      plot.title        = element_text(family = "Avenir Next", face = "bold", size = 12),
+      plot.subtitle     = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40"),
+      strip.text        = element_text(family = "Avenir Next", face = "bold.italic", size = 8, color = "grey10"),
+      strip.background  = element_rect(fill = "whitesmoke", color = "grey80"),
+      axis.text.x       = element_text(family = "Avenir Next", angle = 45, hjust = 1, size = 8, color = "black"),
+      axis.text.y       = element_text(family = "Avenir Next", size = 8),
+      panel.grid.minor  = element_blank(),
+      legend.position   = "bottom")}
+
+
+
+ancombc2_heatmap <- function(ancom_obj, df_sig, ps_obj, title = "") {
+  if (is.null(df_sig) || nrow(df_sig) == 0) return(invisible())
+  
+  mat_log <- as.data.frame(ancom_obj$bias_correct_log_table) %>% rownames_to_column("OTU")
+  
+  tax_df <- data.frame(tax_table(ps_obj)) %>% rownames_to_column("OTU")
+  col_especie <- colnames(tax_df)[grep("^species$", colnames(tax_df), ignore.case = TRUE)]
+  col_genero  <- colnames(tax_df)[grep("^genus$", colnames(tax_df), ignore.case = TRUE)]
+  col_familia <- colnames(tax_df)[grep("^family$", colnames(tax_df), ignore.case = TRUE)]
+  
+  tax_df <- tax_df %>%
+    mutate(Taxon_Base = case_when(
+      length(col_especie) > 0 & !is.na(.data[[col_especie[1]]]) ~ .data[[col_especie[1]]],
+      length(col_genero) > 0  & !is.na(.data[[col_genero[1]]])  ~ .data[[col_genero[1]]],
+      length(col_familia) > 0 & !is.na(.data[[col_familia[1]]]) ~ .data[[col_familia[1]]],
+      TRUE ~ OTU)) %>%
+    mutate(Taxon = paste0(Taxon_Base, " (", OTU, ")"))
+  
+  metadata <- data.frame(sample_data(ps_obj)) %>% rownames_to_column("sample.id")
+  
+  df_heatmap <- mat_log %>%
+    left_join(tax_df %>% select(OTU, Taxon), by = "OTU") %>%
+    filter(Taxon %in% df_sig$Taxon) %>%
+    select(-OTU) %>%
+    pivot_longer(-Taxon, names_to = "sample.id", values_to = "LogAbund") %>%
+    left_join(metadata %>% select(sample.id, response), by = "sample.id") %>%
+    filter(!is.na(response)) %>%
+    group_by(Taxon) %>%
+    mutate(Z_score = (LogAbund - mean(LogAbund, na.rm = TRUE)) / sd(LogAbund, na.rm = TRUE)) %>%
+    ungroup()
+  
+  ggplot(df_heatmap, aes(x = sample.id, y = Taxon, fill = Z_score)) +
+    geom_tile(color = "white", linewidth = 0.1) +
+    scale_fill_gradient2(
+      low = "#2b5c8f", mid = "white", high = "#A51515", 
+      midpoint = 0, name = "Z-score") +
+    facet_grid(~response, scales = "free_x", space = "free_x") +
+    labs(
+      title = paste("Heatmap de Marcadores ANCOM-BC2:", title),
+      subtitle = "Abundancias corregidas estandarizadas por taxón (Z-score)",
+      x = "Muestras", y = NULL) +
+    theme_minimal() +
+    theme(
+      axis.text.x = element_blank(),
+      axis.ticks.x = element_blank(),
+      axis.text.y = element_text(family = "Avenir Next", size = 8, face = "italic"),
+      strip.text = element_text(family = "Avenir Next", face = "bold", size = 9),
+      panel.grid = element_blank())}
+
+
+## 7.PICRUSt2 functional metagenome prediction----
+
+picrust_table <- function(df_picrust_sig) {
+  if (is.null(df_picrust_sig) || nrow(df_picrust_sig) == 0) {
+    return(knitr::asis_output("*No statistically significant metabolic pathways found*"))}
+  
+  df_clean <- df_picrust_sig %>%
+    filter(!is.na(LFC)) %>%
+    select(
+      `Predicted MetaCyc Pathway` = Description,
+      `Functional Status` = Biomarker_Status,
+      LFC,
+      `Q-value` = Q_val) %>%
+    arrange(desc(abs(LFC)))
+  
+  if (nrow(df_clean) == 0) {
+    return(knitr::asis_output("*No statistically significant metabolic pathways found*"))}
+  
+  df_clean %>% 
+    kable(digits = 4, booktabs = TRUE, format = "html", align = "llcc") %>%
+    kableExtra::kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+      full_width = FALSE, position = "center", font_size = 11) %>%
+    kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke")}
+
+
+picrust_table_supercategory <- function(df_picrust_sig) {
+  if (is.null(df_picrust_sig) || nrow(df_picrust_sig) == 0) {
+    return(knitr::asis_output("*No statistically significant metabolic pathways found*"))}
+  
+  if (!"Supercategory" %in% colnames(df_picrust_sig)) {
+    df_picrust_sig$Supercategory <- "Unclassified Supercategory"}
+  
+  df_clean <- df_picrust_sig %>%
+    filter(!is.na(LFC)) %>%
+    select(
+      `MetaCyc Supercategory`  = Supercategory,
+      `Predicted Pathway Name` = Description,
+      `MetaCyc Code`           = Pathway,
+      `Functional Status`      = Biomarker_Status,
+      LFC,
+      `Q-value`                = Q_val) %>%
+    arrange(`MetaCyc Supercategory`, desc(abs(LFC)))
+  
+  if (nrow(df_clean) == 0) {
+    return(knitr::asis_output("*No statistically significant metabolic pathways found*"))}
+  
+  df_clean %>% 
+    kable(digits = 4, booktabs = TRUE, format = "html", align = "lllcc") %>%
+    kableExtra::kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+      full_width = FALSE, position = "center", font_size = 11) %>%
+    kableExtra::collapse_rows(columns = 1, valign = "middle") %>%
+    kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke")}
+
+
+
+plot_picrust_lfc <- function(df_picrust_sig, title = "") {
+  if (is.null(df_picrust_sig) || nrow(df_picrust_sig) == 0) return(invisible())
+  
+  df_plot <- df_picrust_sig %>%
+    filter(!is.na(LFC)) %>%
+    mutate(
+      Enrichment = ifelse(LFC > 0, "Good response", "Bad response"),
+      Description = forcats::fct_reorder(Description, LFC, .desc = FALSE))
+  
+  if (nrow(df_plot) == 0) return(invisible())
+  
+  ggplot(df_plot, aes(x = LFC, y = Description, fill = Enrichment)) +
+    geom_vline(xintercept = 0, linetype = "solid", color = "grey40", linewidth = 0.5) +
+    geom_bar(stat = "identity", width = 0.75, color = "grey30", linewidth = 0.2) +
+    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    labs(
+      title = title,
+      subtitle = "MetaCyc predicted pathways ranked by Log-Fold Change effect size (FDR q < 0.05)",
+      x = "Log-Fold Change (LFC)",
+      y = NULL,
+      fill = "Enriched in:") +
+    theme_minimal() +
+    theme(
+      plot.title       = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle    = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40", hjust = 0.5),
+      axis.text.y      = element_text(family = "Avenir Next", face = "bold", size = 8, color = "black"),
+      axis.text.x      = element_text(family = "Avenir Next", size = 9),
+      axis.title.x     = element_text(family = "Avenir Next", face = "bold", size = 10),
+      panel.grid.minor = element_blank(),
+      legend.text      = element_text(family = "Avenir Next", size = 9),
+      legend.title     = element_text(family = "Avenir Next", face = "bold", size = 9),
+      legend.position  = "bottom")}
+
+
+
+plot_picrust_lfc_supercategory <- function(df_picrust_sig, title = "") {
+  if (is.null(df_picrust_sig) || nrow(df_picrust_sig) == 0) return(invisible())
+  
+  if (!"Supercategory" %in% colnames(df_picrust_sig)) return(invisible())
+  
+  df_plot <- df_picrust_sig %>%
+    filter(!is.na(LFC)) %>%
+    filter(Supercategory != "Unclassified Function" & !is.na(Supercategory)) %>%
+    mutate(
+      Enrichment = ifelse(LFC > 0, "Good response", "Bad response"),
+      Description = forcats::fct_reorder(Description, LFC, .desc = FALSE))
+  
+  if (nrow(df_plot) == 0) return(invisible())
+  
+  ggplot(df_plot, aes(x = LFC, y = Description, fill = Enrichment)) +
+    geom_vline(xintercept = 0, linetype = "solid", color = "grey40", linewidth = 0.5) +
+    geom_bar(stat = "identity", width = 0.75, color = "grey30", linewidth = 0.2) +
+    facet_grid(Supercategory ~ ., scales = "free_y", space = "free_y") +
+    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    labs(
+      title = title,
+      subtitle = "MetaCyc predicted pathways grouped by Supercategory",
+      x = "Log-Fold Change (LFC)",
+      y = NULL,
+      fill = "Enriched in:") +
+    theme_minimal() +
+    theme(
+      plot.title       = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle    = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40", hjust = 0.5),
+      strip.text.y     = element_text(family = "Avenir Next", face = "bold", size = 7, angle = 0),
+      strip.background = element_rect(fill = "whitesmoke", color = "grey80"),
+      axis.text.y      = element_text(family = "Avenir Next", size = 8, color = "black"),
+      axis.text.x      = element_text(family = "Avenir Next", size = 9),
+      axis.title.x     = element_text(family = "Avenir Next", face = "bold", size = 10),
+      panel.grid.minor = element_blank(),
+      legend.position  = "bottom")}
+
+
+
+
+plot_picrust_boxplots <- function(ancom_picrust_obj, df_picrust_sig, ps_picrust_obj, title = "") {
+  if (is.null(df_picrust_sig) || nrow(df_picrust_sig) == 0) return(invisible())
+  
+  otu_mat <- as.data.frame(ancom_picrust_obj$bias_correct_log_table) %>% 
+    rownames_to_column("Feature_ID")
+  
+  metadata <- data.frame(sample_data(ps_picrust_obj)) %>% 
+    rownames_to_column("sample.id")
+  
+  map_df <- df_picrust_sig %>%
+    mutate(Feature_ID = if("Pathway" %in% colnames(.)) Pathway else Description) %>%
+    select(Feature_ID, Description, LFC) %>%
+    distinct()
+  
+  df_plot <- otu_mat %>%
+    filter(Feature_ID %in% map_df$Feature_ID) %>%
+    left_join(map_df, by = "Feature_ID") %>%
+    select(-Feature_ID) %>%
+    pivot_longer(-c(Description, LFC), names_to = "sample.id", values_to = "Abundance") %>%
+    left_join(metadata, by = "sample.id") %>%
+    filter(!is.na(response)) %>%
+    mutate(
+      LFC_Orden = replace_na(LFC, 0),
+      Description = forcats::fct_reorder(Description, abs(LFC_Orden), .desc = TRUE),
+      response = as.factor(response))
+  
+  if (nrow(df_plot) == 0) return(invisible())
+  
+  ggplot(df_plot, aes(x = response, y = Abundance, fill = response)) +
+    geom_boxplot(alpha = 0.4, outlier.shape = NA, color = "grey30", linewidth = 0.4) +
+    geom_jitter(aes(color = response), width = 0.18, alpha = 0.5, size = 1.2) +
+    facet_wrap(~Description, scales = "free_y", ncol = 3) + 
+    scale_y_continuous(expand = expansion(mult = c(0.1, 0.15))) +
+    theme_bw() +
+    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    scale_color_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    labs(
+      title = paste("Functional Description Validation:", title),
+      subtitle = "Bias-corrected predicted pathways abundances | Ranked by effect size",
+      x = NULL, y = "Bias-Corrected Abundance") +
+    theme(
+      plot.title       = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle    = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40", hjust = 0.5),
+      strip.text       = element_text(family = "Avenir Next", face = "bold", size = 8, color = "grey10"),
+      strip.background = element_rect(fill = "whitesmoke", color = "grey80"),
+      axis.text.x      = element_text(family = "Avenir Next", size = 9, color = "black"),
+      axis.text.y      = element_text(family = "Avenir Next", size = 8),
+      panel.grid.minor = element_blank(),
+      legend.position  = "none")}
+
+
+
+plot_picrust_heatmap <- function(ps_picrust_obj, title = "") {
+  otu_mat_raw <- as.matrix(otu_table(ps_picrust_obj))
+  if (!taxa_are_rows(ps_picrust_obj)) otu_mat_raw <- t(otu_mat_raw)
+  
+  otu_mat_raw[!is.finite(otu_mat_raw)] <- 0
+  
+  row_vars <- apply(otu_mat_raw, 1, var, na.rm = TRUE)
+  otu_mat_clean <- otu_mat_raw[row_vars > 0, , drop = FALSE]
+  
+  if (nrow(otu_mat_clean) == 0) return(invisible())
+  
+  metadata <- data.frame(sample_data(ps_picrust_obj))
+  annot_col <- metadata %>% 
+    select(Response = response) %>% 
+    filter(Response %in% c("Good response", "Bad response"))
+  
+  otu_mat_clean <- otu_mat_clean[, rownames(annot_col), drop = FALSE]
+  
+  pheatmap(
+    mat           = otu_mat_clean,
+    cluster_rows  = TRUE, 
+    cluster_cols  = TRUE,
+    scale         = "row", 
+    annotation_col = annot_col,
+    annotation_colors = list(Response = c("Bad response" = "#A51515", "Good response" = "#1b9e77")),
+    show_colnames = FALSE,         
+    show_rownames = FALSE,        
+    color         = colorRampPalette(c("#313695", "#f4f4f4", "#a50026"))(100), 
+    main          = paste("Global Functional Metagenome (All Pathways):", title),
+    fontfamily    = "Avenir Next")}
+
+
+
+plot_picrust_sig_heatmap <- function(ancom_picrust_obj, df_picrust_sig, ps_picrust_obj, title = "") {
+  if (is.null(df_picrust_sig) || nrow(df_picrust_sig) == 0) return(invisible())
+  
+  otu_mat <- as.data.frame(ancom_picrust_obj$bias_correct_log_table) %>% 
+    rownames_to_column("Feature_ID")
+  
+  map_df <- df_picrust_sig %>%
+    mutate(Feature_ID = if("Pathway" %in% colnames(.)) Pathway else Description) %>%
+    select(Feature_ID, Description) %>%
+    distinct()
+  
+  df_filtered <- otu_mat %>%
+    filter(Feature_ID %in% map_df$Feature_ID) %>%
+    left_join(map_df, by = "Feature_ID") %>%
+    select(-Feature_ID) %>%
+    column_to_rownames("Description")
+  
+  if (nrow(df_filtered) == 0) return(invisible())
+  
+  mat_data <- as.matrix(df_filtered)
+  mat_data[!is.finite(mat_data)] <- 0
+  
+  mat_data <- mat_data[apply(mat_data, 1, var, na.rm = TRUE) > 0, , drop = FALSE]
+  if (nrow(mat_data) == 0) return(invisible())
+  
+  metadata <- data.frame(sample_data(ps_picrust_obj))
+  annot_col <- metadata %>% 
+    select(Response = response) %>% 
+    filter(Response %in% c("Good response", "Bad response"))
+  
+  cols_validas <- intersect(colnames(mat_data), rownames(annot_col))
+  mat_data <- mat_data[, cols_validas, drop = FALSE]
+  annot_col <- annot_col[cols_validas, , drop = FALSE]
+  
+  pheatmap(
+    mat           = mat_data,
+    cluster_rows  = TRUE,
+    cluster_cols  = TRUE,         
+    scale         = "row", 
+    annotation_col = annot_col,
+    annotation_colors = list(Response = c("Bad response" = "#A51515", "Good response" = "#1b9e77")),
+    show_colnames = FALSE,         
+    show_rownames = TRUE,         
+    color         = colorRampPalette(c("#313695", "#f4f4f4", "#a50026"))(100), 
+    main          = paste("Significant Predicted Pathways:", title),
+    fontsize_row  = 7.5,          
+    fontfamily    = "Avenir Next")}
 
 
 

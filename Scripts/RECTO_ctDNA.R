@@ -137,6 +137,54 @@ writexl::write_xlsx(list("ctDNA_QC" = ctDNA_QC,
                     here("Datasets", "RECTO_ctDNA_datosunidos.xlsx")) 
 
 ##MAF format-----
+#Crear variables clínicas para unirlas luego al MAF
+MAF_clinical_variables_all <- ctDNA_QC %>%
+  select(-response) %>% 
+  left_join(recto_DB, by = "codigo_BB") %>% 
+  rename(Tumor_Sample_Barcode =  Sample.ID)
+
+MAF_clinical_variables_filtered <- MAF_clinical_variables_all %>% 
+  drop_na(response) %>% 
+  rename(Sex = sexo,
+         BMI_cat = IMC_cat,
+         Age = edad_diagnostico,
+         Scheme = esquema,
+         Response = response) %>% 
+  mutate(Sex = factor(Sex, 
+                      labels = c("Male", "Female")),
+         BMI_cat = factor(BMI_cat, 
+                          levels = c("bajo peso", "normal", "sobrepeso", "obesidad"),
+                          labels = c("underweight", "normalweight", "overweight","obesity")),
+         Scheme = factor(Scheme, labels = c("RAPIDO", "Concomitant")), 
+         Age = as.character(Age)) %>% 
+  select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Sex, BMI_cat, Age, Scheme, Response, TNM_cT, TNM_cN) %>% 
+  arrange(Response, codigo_BB, Sample.Type)
+
+MAF_clinical_variables_basal <- MAF_clinical_variables_filtered %>% 
+  filter(Sample.Type == "basal") %>% 
+  select(-Sample.Type, -codigo_BB) %>%
+  arrange(Response)
+
+MAF_clinical_variables_postNAT <- MAF_clinical_variables_filtered %>% 
+  filter(Sample.Type == "post_NAT") %>% 
+  select(-Sample.Type, -codigo_BB) %>% 
+  arrange(Response)
+
+MAF_clinical_variables_paired <- MAF_clinical_variables_filtered %>% 
+  filter(n_distinct(Sample.Type) == 2) %>% 
+  mutate(Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D3", ".D2"),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, "-segunda tanda", ""),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D4", ".D2")) %>% 
+  arrange(Response, Tumor_Sample_Barcode, Sample.Type)
+
+MAF_clinical_variables <- list(
+  "MAF_clinical_variables_all" = MAF_clinical_variables_all,
+  "MAF_clinical_variables_basal" = MAF_clinical_variables_basal,
+  "MAF_clinical_variables_postNAT" = MAF_clinical_variables_postNAT,
+  "MAF_clinical_variables_paired" = MAF_clinical_variables_paired)
+write_xlsx(
+  x = MAF_clinical_variables,
+  path = here("Datasets", "MAF_clinical_variables.xlsx"))
 
 ##maf df2-------
 ###Separados-------
