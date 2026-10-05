@@ -21,7 +21,6 @@ library(data.table)
 library(writexl)
 library(here)
 
-
 #Cargar archivos -----------
 Recto <- read_xlsx(
   here("..", "..", "Muestras", "Pacientes_GN2022-RECTO_versionBUENA_9sep25.xlsx"), sheet = "BD_recto_variables", col_names = TRUE)
@@ -37,7 +36,7 @@ tils <- read_xlsx(
 
 
 #BD general -----------
-recto_DB <- Recto %>% 
+recto <- Recto %>% 
   drop_na(codigo_BB) %>% 
   mutate_at(c("sexo", "IMC_cat", "grado_diferenciacion", "TNM_cT", "esquema", "QTesquema",
               "MMRp","TNM_cN", "TNM_cM", "localizacion", "margen_afectacion",
@@ -160,14 +159,36 @@ recto_DB <- Recto %>%
 tils_DB <- tils %>% 
   select(NHC, BIOPSIA, starts_with("cd")) 
 
-
-
-recto_DB <- recto_DB %>% 
+recto_DB <- recto %>% 
   left_join(tils_DB, by = "NHC") %>% 
   left_join(Volumen_RM, by = "NHC") %>% 
-  select(-NHC)
+  select(-NHC) %>% 
+  
+  #Calcular el ratio CD4/CD8 e infiltración
+  mutate(ratio_CD4_CD8 = cd4_density / cd8_density,
+         infiltracion_cd3 = ifelse(
+           cd3_density > median(cd3_density, na.rm = TRUE), 1, 0),
+         infiltracion_cd4 = ifelse(
+           cd4_density > median(cd4_density, na.rm = TRUE), 1, 0), 
+         infiltracion_cd8 = ifelse(
+           cd8_density > median(cd8_density, na.rm = TRUE), 1, 0)
+         ) %>% 
+  mutate(infiltracion_total =
+           infiltracion_cd3 + infiltracion_cd4 + infiltracion_cd8) %>% 
+  
+  #Clasificar por nivel de infiltración
+  mutate(
+    nivel_infil_total = case_when(infiltracion_total <= 1 ~ "Bajo",
+                                   infiltracion_total == 2 ~ "Intermedio",
+                                   infiltracion_total == 3 ~ "Alto"),
+    nivel_infil_cd3 = ifelse(
+      cd3_density > median(cd3_density, na.rm = TRUE), "Alto", "Bajo"),
+    nivel_infil_cd4 = ifelse(
+      cd4_density > median(cd4_density, na.rm = TRUE), "Alto", "Bajo"),
+    nivel_infil_cd8 = ifelse(
+      cd8_density > median(cd8_density, na.rm = TRUE), "Alto", "Bajo")
+  )
 
-str(recto_DB)
 
 #Dataset RECTO-----
 writexl::write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))
