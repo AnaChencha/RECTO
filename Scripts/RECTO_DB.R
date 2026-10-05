@@ -189,6 +189,34 @@ recto_DB <- recto %>%
       cd8_density > median(cd8_density, na.rm = TRUE), "Alto", "Bajo")
   )
 
+#Calcular el inmunoscore en la biopsia - ISB (Sissy et al., AACR, 2020 / Sissy et al, ASCO JCO, 2023)
+
+recto_DB <- recto_DB %>% 
+  mutate(
+    cd3_percentil = percent_rank(cd3_density)*100,
+    cd8_percentil = percent_rank(cd8_density)*100
+    ) %>% 
+  
+  #Media aritmética de los dos percentiles
+  mutate(
+    mean_percentile = (cd3_percentil + cd8_percentil) / 2
+  ) %>% 
+  
+  #Convertir esa media en el imunoscore final 
+  mutate(
+    ISB_percentage = percent_rank(mean_percentile) * 100
+  ) %>% 
+  
+  #Crear categorías del inmunoscore
+  
+  mutate(
+    ISB_category = case_when(
+      ISB_percentage <= 25 ~ "ISB low",
+      ISB_percentage > 25 & ISB_percentage <= 70 ~"ISB intermediate",
+      ISB_percentage > 70 ~ "ISB high"
+    )
+  )
+
 
 #Dataset RECTO-----
 writexl::write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))
