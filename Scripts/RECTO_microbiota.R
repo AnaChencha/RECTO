@@ -2,10 +2,10 @@
 #Date: 21/09/2026
 
 #Install packages ----
-#remotes::install_local(
-#path = here("Carpeta_personal", "qiime2R-master.zip"), 
-#dependencies = TRUE, 
-#upgrade = "never")
+# remotes::install_local(
+# path = here("Carpeta_personal", "qiime2R-master.zip"), 
+# dependencies = TRUE, 
+# upgrade = "never")
 
 #Load packages ----
 library(tidyverse)
@@ -38,7 +38,7 @@ library(ggpicrust2)
 ## Quality and frequency statistics: 
 ### denoising-stats.qza/denoising-stats.qzv: quality repor of the denoising. How many reads we have in the start, how many go ahead after the quality filtering, how many weren's chimeras and how many survived in the end for each sample
 ### base-transition-stats.qza: technical statistics on base substitutions calculated by DADA2
-### feature-frequencies.qza/feature-frequencies.qzv: frequencity and intensity of each ASV in all the dataset
+### feature-frequencies.qza/feature-frequencies.qzv: frequency and intensity of each ASV in all the dataset
 ### sample-frequencies.qza/sample-frequencies.qzv: total number of reads of each sample. Key file to determine the rarefaction. 
 
 # diversity_data:
@@ -50,23 +50,23 @@ library(ggpicrust2)
 ## Alpha diversity: 
 ### alpha_diversity_observed_features.qza: number of pure detected ASVs per sample (Richness)
 ### alpha_diversity_chao1.qza: richness estimator
-### alpha_diversity_shannon.qza/alpha_diversity_simpson.qza: richness and uniformiti estimators
-### alpha_group_significance.qzv: Web visualizors of the comparison of the experimental groups (Kruskal-Wallis)
+### alpha_diversity_shannon.qza/alpha_diversity_simpson.qza: richness and uniformity estimators
+### alpha_group_significance.qzv: Web visualizers of the comparison of the experimental groups (Kruskal-Wallis)
 ### alpha_rarefaction.qzv: graph
 ## Beta diversity:
 ### beta_diversity_braycurtis/jaccard/unifrac_unweighted/unifrac_weighted.qza: beta diversity 
 ### pcoa.qza: previous matrices reduced to bidimensional/tridimensional graphs
-### emperor_plot.qzv: 3D visualizors
+### emperor_plot.qzv: 3D visualizers
 ### beta_group_sig...treatment.qzv: statistical probes (PERNAMOVA/ANOSIM) calculated if the visual differences of the PCoA are statistically significant
 ## Core microbiome: 
 ### core_features_50percent.qzv/core_features_75percent.qzv: interactive lists that explain which specific bacteria are present in at least 50/75% of the samples
 
 # taxonomy_data: 
 ## Taxonomic classification: 
-### final_taxonomy.qza: correspondance of each ASV and its complete bacteria lineage
-### final_taxonomy.qzv: interactive taxonomy visualizor. 
+### final_taxonomy.qza: correspondence of each ASV and its complete bacteria lineage
+### final_taxonomy.qzv: interactive taxonomy visualizer. 
 ### final_taxonomy folder: previous files exported as plain test (.tsv)
-## Frequency and abundancy tables: 
+## Frequency and abundance tables: 
 ### feature_table_relative.qza: abundances table converted to percentages
 ### feature_table_raw/feature_table relative folder: exported matrices in plain text format
 ### taxa-bar-plots.qzv: QIIME2 visualizer. Interactive barplots of the sample. 
