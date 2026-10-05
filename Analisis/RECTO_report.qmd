@@ -247,7 +247,6 @@ ancombc_df_kegg_pre_surgery_level3 <- readRDS(
 
 ```
 
-
 # Flowchart participants
 
 The "Good responders" group includes patients classified as TRG 1, as well as those under a Watch and Wait (W&W) strategy with a follow-up of at least 1 year since the completion of neoadjuvant therapy who remain in complete response. Patients who received only 1 or 2 cycles of chemotherapy have also been included in this analysis.
@@ -256,8 +255,7 @@ The "Bad responders" group comprises the remaining Mandard categories (TRG 2–5
 
 Based on this classification, the "Good response" group includes a total of 15 patients (11 TRG 1 and 3 without a Mandard score but with a follow-up of at least 1 year). The "Bad response" group consists of 40 patients: 10 TRG 2, 16 TRG 3, 8 TRG 4, 4 TRG 5, and 2 who did not undergo surgery (1 W&W patient who relapsed and 1 patient who could not be operated on due to a poor response).
 
-
-![Flowchart of patients included in RECTO study.](M:/Proyecto_recto/Codigo_analisisR/RECTO/Docs/FlowChart_paticipants.jpg){width=100%}
+![Flowchart of patients included in RECTO study.](M:/Proyecto_recto/Codigo_analisisR/RECTO/Docs/FlowChart_paticipants.jpg){width="100%"}
 
 # General table
 
@@ -281,7 +279,8 @@ To evaluate the use of baseline CEA as a marker of good response, the R package 
 
 Different approaches have been evaluated:
 
-1. Basal CEA without adjustment
+1.  Basal CEA without adjustment
+
 ```{r}
 #| label: ROC-Curve-CEA-Basal-No-adjust
 
@@ -308,10 +307,7 @@ boot_ci(CP, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
 plot(CP)
 ```
 
-
-2. Basal CEA adjusted by smoking status (smoker, non-smoker, ex-smoker). 
-From the model equation, a value is calculated to serve as cut-off point.
-Formulae: 1.0517448 + CEA_1 * -0.3534489 + [non-smoker * -0.2329529] | [ex-smoker * -1.1967113]
+2.  Basal CEA adjusted by smoking status (smoker, non-smoker, ex-smoker). From the model equation, a value is calculated to serve as cut-off point. Formulae: 1.0517448 + CEA_1 \* -0.3534489 + \[non-smoker \* -0.2329529\] \| \[ex-smoker \* -1.1967113\]
 
 ```{r}
 #| label: ROC-Curve-CEA-Basal-Smoking-adjusted
@@ -348,9 +344,7 @@ boot_ci(CP_variablecombinada, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
 plot(CP_variablecombinada)
 ```
 
-
-3. Stablishing a cut-off for each subgroup (smoker, non-smoker, ex-smoker).
-Problem: very small sample size. 
+3.  Stablishing a cut-off for each subgroup (smoker, non-smoker, ex-smoker). Problem: very small sample size.
 
 ```{r}
 #| label: ROC-Curve-CEA-Basal-Smoking-models-subgroups
@@ -435,7 +429,7 @@ epi.tests(tabla2_kappa)
 
 Among the patients included in the 'Poor response' group, three presented with mucinous tumors (BT701, BT1014, and BT1069) and lacked diffusion-weighted imaging (DWI) data. Furthermore, two patients had both baseline and post-treatment MRI scans that were degraded by artifacts (BT927 and BT979), and another two had a second MRI that was either artifacted or of poor quality (BT1243 and BT1225). Within the 'Good response' group, one patient (BT1141) had both baseline and post-treatment scans affected by artifacts.
 
-Results have also been compared adjusting by sex, but there are no differences. 
+Results have also been compared adjusting by sex, but there are no differences.
 
 ```{r}
 #| label: tbl-MRI
@@ -451,7 +445,6 @@ MRI_table <- recto_DB %>%
   add_p() 
 MRI_table
 ```
-
 
 ```{r}
 #| label: quantile-regression-MRI
@@ -496,11 +489,13 @@ resonancia_ajustes
 
 ```
 
-
 # Tumour Infiltrating Lymphocytes (TILs)
 
-For each biopsy, evaluable tumor fragments or regions of interest (ROIs) were manually selected, explicitly excluding areas of necrosis, acellular mucin, artifacts, hemorrhage, and non-tumor tissue.
-Positive cells were quantified using QuPath within the selected ROIs, generating a single measurement per marker expressed as cell density (positive cells/mm²). This value was calculated by dividing the total number of detected immunoreactive cells within the ROIs by the total analyzed surface area of those ROIs.
+For each biopsy, evaluable tumor fragments or regions of interest (ROIs) were manually selected, excluding areas of necrosis, acellular mucin, hemorrhage, processing artifacts, and non-tumoral tissue. Positive cells were quantified within the selected ROIs using QuPath software, generating a single measurement for each marker expressed as cell density (positive cells/mm²). Cell density was calculated by dividing the total number of immunoreactive cells detected within the ROIs by the total analyzed ROI area.
+
+The biopsy Immunoscore (ISB) was calculated according to the methodology described by Sissy et al. (2020, 2023). Briefly, CD3+ and CD8+ cell densities were converted into percentiles, and the mean percentile value was subsequently transformed into a final percentile score representing the ISB.
+
+In addition, an immune infiltration score was developed based on CD3+, CD4+, and CD8+ cell densities. For each marker, samples were dichotomized according to the median value of the study cohort and assigned a score of 0 (≤ median) or 1 (\> median). The individual scores were summed to generate a composite infiltration score ranging from 0 to 3, which was subsequently categorized as low, intermediate, or high immune infiltration.
 
 ```{r}
 #| label: tbl-TILS
@@ -508,13 +503,13 @@ Positive cells were quantified using QuPath within the selected ROIs, generating
 
 Table_TILs <- recto_DB %>% 
   drop_na(response) %>% 
-  select(Response = response, `CD3 density`= cd3_density, `CD4 density` = cd4_density, `CD8 density` = cd8_density, `CD15 density` = cd15_density) %>% 
+  select(Response = response, `CD3 density`= cd3_density, `CD4 density` = cd4_density, `CD8 density` = cd8_density, `CD15 density` = cd15_density, ISB_category, nivel_infil_total, nivel_infil_cd3,
+         nivel_infil_cd4, nivel_infil_cd8, ratio_CD4_CD8) %>% 
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Table_TILs
 ```
-
 
 # Cytometry
 
@@ -613,7 +608,6 @@ Adjusted_basal <- cytometry_long %>%
 
 ```
 
-
 #### Graphs: Basal
 
 To visualize the adjustment and the differences among the populations that showed the most substantial changes across any of the approaches, both the observed (true) values and the adjusted values—removing the effect of sex according to the quantile regression—were plotted.
@@ -659,15 +653,13 @@ ggarrange(A, B, C, D,
           ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
 ```
 
-
 ### Post-NAT
 
-In the post-NAT sample, an unadjusted Wilcoxon signed-rank test and a sex-adjusted quantile regression were performed. Additionally, we evaluated multi-variable models adjusting for both 'sex + baseline value' and 'sex + treatment scheme'. Ultimately, adjusting for the baseline value did not provide any additional descriptive value, and adjusting for treatment was mathematically unfeasible because nearly all patients in the 'Good response' group underwent the RAPIDO protocol.
-Consequently, comparisons were conducted using two different approaches: first, analyzing the entire cohort across all treatment groups, and second, restricting the analysis exclusively to patients who received the RAPIDO protocol. This secondary analysis was necessary because oncological treatment per se significantly affects immune populations; therefore, pooling multiple heterogeneous treatment schemes could introduce a relevant confounding factor.
+In the post-NAT sample, an unadjusted Wilcoxon signed-rank test and a sex-adjusted quantile regression were performed. Additionally, we evaluated multi-variable models adjusting for both 'sex + baseline value' and 'sex + treatment scheme'. Ultimately, adjusting for the baseline value did not provide any additional descriptive value, and adjusting for treatment was mathematically unfeasible because nearly all patients in the 'Good response' group underwent the RAPIDO protocol. Consequently, comparisons were conducted using two different approaches: first, analyzing the entire cohort across all treatment groups, and second, restricting the analysis exclusively to patients who received the RAPIDO protocol. This secondary analysis was necessary because oncological treatment per se significantly affects immune populations; therefore, pooling multiple heterogeneous treatment schemes could introduce a relevant confounding factor.
 
 **ALL TREATMENT SCHEMES**
 
-When considering the entire patient cohort, no statistically significant differences were observed in the post-NAT samples. The following table displays the immune populations that reached a p-value < 0.10 (non-significant) via either the Wilcoxon test or quantile regression. **Regarding the quantile regression analysis, no populations fell below this p-value threshold when adjusting for sex alone or when adjusting for both sex and the baseline percentage.** 
+When considering the entire patient cohort, no statistically significant differences were observed in the post-NAT samples. The following table displays the immune populations that reached a p-value \< 0.10 (non-significant) via either the Wilcoxon test or quantile regression. **Regarding the quantile regression analysis, no populations fell below this p-value threshold when adjusting for sex alone or when adjusting for both sex and the baseline percentage.**
 
 ```{r}
 #| label: Cytometry-populations-significantly-different-postNAT
@@ -791,7 +783,6 @@ cytometry_plot(
   add_stats = TRUE)
 
 ```
-
 
 **PATIENTS WITH RAPIDO SCHEME**
 
@@ -936,10 +927,9 @@ ggarrange(A, B,
 
 ```
 
-
 ### Basal vs Post_NAT
 
-The following are the populations that showed the most significant changes in any of the groups; comparisons were made using paired, non-parametric tests (Basal vs. Post-NAT). 
+The following are the populations that showed the most significant changes in any of the groups; comparisons were made using paired, non-parametric tests (Basal vs. Post-NAT).
 
 **Good Responders**
 
@@ -985,6 +975,7 @@ sig__BvsPT_BR
 ```
 
 ####Graphs: Basl vs Post-NAT
+
 ```{r}
 #| label: Cytometry-populations-significantly-different-paired
 #| fig-cap:  Cytometry markers with higher changes between Basal and postNAT samples in Good and Bad responders.
@@ -1194,7 +1185,7 @@ ggarrange(A, B, C, D, E, G,
 
 ```
 
-**Myeloid populations** 
+**Myeloid populations**
 
 ```{r}
 #| label: Cytometry-myeloid-populations-significantly-different-paired
@@ -1401,12 +1392,9 @@ ggarrange(A, B, C, D, E, G,
           ncol = 2, nrow = 3, common.legend = TRUE, legend = "top")
 ```
 
-
-
 ## Dynamics
 
-Dynamics are studied in patients with RAPIDO scheme. The comparison is made between the basal, post-RT and post-NAT samples. 
-A Friedman test was performed, and only the most significant results are presented. Separate analyses were conducted for good responders and bad responders.
+Dynamics are studied in patients with RAPIDO scheme. The comparison is made between the basal, post-RT and post-NAT samples. A Friedman test was performed, and only the most significant results are presented. Separate analyses were conducted for good responders and bad responders.
 
 **Good Responders**
 
@@ -1924,7 +1912,6 @@ plot_corr(corr_matrix_NAT_linfocitos, method = "spearman", title = "",
 par(mfrow = c(1, 1))
 ```
 
-
 ```{r}
 #| label: Correlation-TILS-biomarkers-cytometry-others
 #| fig-cap: Correlation TILs vs other cytometry biomarkers. First graph Pearson. Second graph spearman.
@@ -1969,16 +1956,12 @@ corrplot(matriz_diferencia_otros, method = "number", type = "upper",
 
 ```
 
-
 # ctDNA
 
-In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). 
-Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analytical post-NAT samples.As a quality control (QC) criterion, we applied a filter requiring a minimum average limit of detection (LOD) of \(\le \) 0.5. 
-Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD > 0.5). Out of the 45 post-NAT samples, 29 passed the filter and 15 were excluded.
-Consequently, of the 28 baseline samples that passed QC, 27 have available clinical response data (9 Good response, 18 Bad response, and 1 missing response). Of the 29 post-NAT samples that passed QC, 26 have available response data (8 Good response, 18 Bad response, and 3 missing response). 
-Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Good responders and 12 Bad responders.
+In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analytical post-NAT samples.As a quality control (QC) criterion, we applied a filter requiring a minimum average limit of detection (LOD) of (\le ) 0.5. Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD \> 0.5). Out of the 45 post-NAT samples, 29 passed the filter and 15 were excluded. Consequently, of the 28 baseline samples that passed QC, 27 have available clinical response data (9 Good response, 18 Bad response, and 1 missing response). Of the 29 post-NAT samples that passed QC, 26 have available response data (8 Good response, 18 Bad response, and 3 missing response). Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Good responders and 12 Bad responders.
 
 ## QC parameters
+
 A comparison between the samples that passed the filter and those that did not is presented.
 
 ```{r}
@@ -1988,7 +1971,6 @@ Table_QC <- MAF_clinical_variables_all %>%
   select(detection_class, response, Sample.Type, sexo, edad_diagnostico, LOD_sec, 
          ng_ul, ng_total, CFDNA_percentage) 
 ```
-
 
 ```{r}
 #| label: tbl-ctDNA-basal
@@ -2152,7 +2134,6 @@ ggarrange(A, B, C, D,
           ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
 ```
 
-
 ## Oncoplots
 
 ```{r}
@@ -2310,7 +2291,6 @@ Good_response <- df_mostfreq_par %>%
 Good_response
 ```
 
-
 ```{r}
 #| label: oncoplot-paired
 #| fig-cap: Oncoplot of patients with both samples (basal and post-NAT) samples sequenced.
@@ -2411,7 +2391,6 @@ ggarrange(A, B, C,
           ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
 
 ```
-
 
 ```{r}
 #| label: VAF-percentages-most-frequent
@@ -2557,7 +2536,6 @@ ggarrange(A, B, C, D,
           ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
 ```
 
-
 ## KRAS
 
 ```{r}
@@ -2601,7 +2579,6 @@ Tabla_kras_PT <- ctDNA_selected_3 %>%
 Tabla_kras_PT
 ```
 
-
 ## TP53
 
 ```{r}
@@ -2631,7 +2608,6 @@ Tabla_tp53_basal <- ctDNA_selected_4 %>%
 Tabla_tp53_basal
 ```
 
-
 ```{r}
 #| label: Oncoplot-TP53-tbl-postNAT
 #| tbl-cap: Presence of any TP53 mutation in the postNAT sample.
@@ -2645,16 +2621,15 @@ Tabla_tp53_PT <- ctDNA_selected_4 %>%
 Tabla_tp53_PT
 ```
 
-
 # Microbiota
 
-Microbiota analysis is performed for: basal samples, pre-surgery samples and basal vs pre-surgery samples. 
+Microbiota analysis is performed for: basal samples, pre-surgery samples and basal vs pre-surgery samples.
 
 ## 1.Phylogenetic tree (MAFFT + FastTree)
 
-The phylognetic tree describes how the ASVs are related, which is mandatory prerequisite for running beta and alpha diversity algorithms.  
-- **Multi-sequence alignment with MAFFT (Multiple Alignment Uisng Fast Fourier Transformation)**: algorithm that converts the primary nucleotide sequences into Fast Fourier Transforms to rapidly detect matching structural blocks and gap placements.   
-- **FastTree**: it infers maximum-likelihood (ML) phylogenetic trees. It combines neighbour-joining methods to build an initial template tree, followed by an specialized profile-profile alignment to rapidly optimize the final branch structures. FastTree outputs are unrooted phylogenetic trees. To be usable for downstream metrics, the tree must have a root. The pipeline performs a midpoint rooting calculation. It measures the signle longest tip-to-tip genetic distance any where across the entire tree, calculates the exact geometric halfway point of that span, and places the root anchor right there. 
+The phylognetic tree describes how the ASVs are related, which is mandatory prerequisite for running beta and alpha diversity algorithms.\
+- **Multi-sequence alignment with MAFFT (Multiple Alignment Uisng Fast Fourier Transformation)**: algorithm that converts the primary nucleotide sequences into Fast Fourier Transforms to rapidly detect matching structural blocks and gap placements.\
+- **FastTree**: it infers maximum-likelihood (ML) phylogenetic trees. It combines neighbour-joining methods to build an initial template tree, followed by an specialized profile-profile alignment to rapidly optimize the final branch structures. FastTree outputs are unrooted phylogenetic trees. To be usable for downstream metrics, the tree must have a root. The pipeline performs a midpoint rooting calculation. It measures the signle longest tip-to-tip genetic distance any where across the entire tree, calculates the exact geometric halfway point of that span, and places the root anchor right there.
 
 ## a) Trees
 
@@ -2699,7 +2674,6 @@ phylogenetic_tree_no_colors_specie_basal_pre_surgery | phylogenetic_tree_colors_
 tree_colors_response(ps_specie_paired)
 ```
 
-
 ### Genus
 
 ```{r}
@@ -2740,7 +2714,6 @@ phylogenetic_tree_no_colors_genus_pre_surgery |  phylogenetic_tree_colors_genus_
 #| label: Phylogenetic-tree-response-genus-paired
 tree_colors_response(ps_genus_paired)
 ```
-
 
 ### Family
 
@@ -2783,14 +2756,13 @@ phylogenetic_tree_no_colors_family_pre_surgery | phylogenetic_tree_colors_family
 tree_colors_response(ps_family_paired)
 ```
 
-
 ## b) Tree diversity metrics
 
-From the rooted tree obtained, two metrics can be calculate:   
-- **Faith's Filogenetic Diversity**: the tree-derived alpha diversity. It sums up the total length of all the connected evolutionary branches. Low values indicate poor species richness. Test: Kruskal-Wallis.  
-- **UniFrac (Unique Fraction)**: the tree-derived beta diversity. It measures the fraction of unique evolutionary branch lenght that is not shared between two samples. The software highlights the branches were bacteria of each group are found and then calculates the total lenght of the branches combined and the lenght of the branches of each group. The fraction is calculated = length of the branch of the group / total length of the branches. There are two flavors of UniqFrac: unweigthed (qualitative), which considers the presence/absence of microbial branches of the tree and weigthed (quantitative), which factors the relative abundance (sequence counts) of the reads. The UniFrac values range from 0 (the 2 samples share the exact same evolutionary branches) to 1 (the 2 samples share absolutely no evolutionary history). Test: PERMANOVA.   
+From the rooted tree obtained, two metrics can be calculate:\
+- **Faith's Filogenetic Diversity**: the tree-derived alpha diversity. It sums up the total length of all the connected evolutionary branches. Low values indicate poor species richness. Test: Kruskal-Wallis.\
+- **UniFrac (Unique Fraction)**: the tree-derived beta diversity. It measures the fraction of unique evolutionary branch lenght that is not shared between two samples. The software highlights the branches were bacteria of each group are found and then calculates the total lenght of the branches combined and the lenght of the branches of each group. The fraction is calculated = length of the branch of the group / total length of the branches. There are two flavors of UniqFrac: unweigthed (qualitative), which considers the presence/absence of microbial branches of the tree and weigthed (quantitative), which factors the relative abundance (sequence counts) of the reads. The UniFrac values range from 0 (the 2 samples share the exact same evolutionary branches) to 1 (the 2 samples share absolutely no evolutionary history). Test: PERMANOVA.
 
-Igor sent us QIIME2 results regarding weighted and unweighted UniFrac for the ASVs matrices. Therefore, we present these results for the ASVs level as well as the comparison with UniFrac Diversity calculated with R Studio. For specie, genus and family, only R Studio results are presented. 
+Igor sent us QIIME2 results regarding weighted and unweighted UniFrac for the ASVs matrices. Therefore, we present these results for the ASVs level as well as the comparison with UniFrac Diversity calculated with R Studio. For specie, genus and family, only R Studio results are presented.
 
 ### Specie
 
@@ -2814,7 +2786,6 @@ plot_unifrac_unweighted_diversity_matrix_R_specie <- plot_pcoa(
 filogenetic_diversity_faith_R_specie | plot_unifrac_weighted_diversity_matrix_R_specie | plot_unifrac_unweighted_diversity_matrix_R_specie
 ```
 
-
 #### Specie basal
 
 ```{r}
@@ -2837,7 +2808,6 @@ plot_unifrac_unweighted_diversity_matrix_R_specie_basal <- plot_pcoa(
 filogenetic_diversity_faith_R_specie_basal | plot_unifrac_weighted_diversity_matrix_R_specie_basal | plot_unifrac_unweighted_diversity_matrix_R_specie_basal
 ```
 
-
 #### Specie pre-surgery
 
 ```{r}
@@ -2859,7 +2829,6 @@ plot_unifrac_unweighted_diversity_matrix_R_specie_pre_surgery <- plot_pcoa(
 
 filogenetic_diversity_faith_R_specie_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_specie_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_specie_pre_surgery
 ```
-
 
 #### Specie paired
 
@@ -2885,7 +2854,6 @@ plot_unifrac_unweighted_diversity_matrix_R_specie_paired <- plot_pcoa(
 filogenetic_diversity_faith_R_specie_paired | plot_unifrac_weighted_diversity_matrix_R_specie_paired | plot_unifrac_unweighted_diversity_matrix_R_specie_paired
 ```
 
-
 ### Genus
 
 ```{r}
@@ -2907,7 +2875,6 @@ plot_unifrac_unweighted_diversity_matrix_R_genus <- plot_pcoa(
 
 filogenetic_diversity_faith_R_genus | plot_unifrac_weighted_diversity_matrix_R_genus | plot_unifrac_unweighted_diversity_matrix_R_genus
 ```
-
 
 #### Genus basal
 
@@ -2931,7 +2898,6 @@ plot_unifrac_unweighted_diversity_matrix_R_genus_basal <- plot_pcoa(
 filogenetic_diversity_faith_R_genus_basal | plot_unifrac_weighted_diversity_matrix_R_genus_basal | plot_unifrac_unweighted_diversity_matrix_R_genus_basal
 ```
 
-
 #### Genus pre-surgery
 
 ```{r}
@@ -2953,7 +2919,6 @@ plot_unifrac_unweighted_diversity_matrix_R_genus_pre_surgery <- plot_pcoa(
 
 filogenetic_diversity_faith_R_genus_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_genus_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_genus_pre_surgery
 ```
-
 
 #### Genus paired
 
@@ -2979,7 +2944,6 @@ plot_unifrac_unweighted_diversity_matrix_R_genus_paired <- plot_pcoa(
 filogenetic_diversity_faith_R_genus_paired | plot_unifrac_weighted_diversity_matrix_R_genus_paired | plot_unifrac_unweighted_diversity_matrix_R_genus_paired
 ```
 
-
 ### Family
 
 ```{r}
@@ -3001,7 +2965,6 @@ plot_unifrac_unweighted_diversity_matrix_R_family <- plot_pcoa(
 
 filogenetic_diversity_faith_R_family | plot_unifrac_weighted_diversity_matrix_R_family | plot_unifrac_unweighted_diversity_matrix_R_family
 ```
-
 
 #### Family basal
 
@@ -3025,7 +2988,6 @@ plot_unifrac_unweighted_diversity_matrix_R_family_basal <- plot_pcoa(
 filogenetic_diversity_faith_R_family_basal | plot_unifrac_weighted_diversity_matrix_R_family_basal | plot_unifrac_unweighted_diversity_matrix_R_family_basal
 ```
 
-
 #### Family pre-surgery
 
 ```{r}
@@ -3047,7 +3009,6 @@ plot_unifrac_unweighted_diversity_matrix_R_family_pre_surgery <- plot_pcoa(
 
 filogenetic_diversity_faith_R_family_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_family_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_family_pre_surgery
 ```
-
 
 #### Family paired
 
@@ -3073,11 +3034,9 @@ plot_unifrac_unweighted_diversity_matrix_R_family_paired <- plot_pcoa(
 filogenetic_diversity_faith_R_family_paired | plot_unifrac_weighted_diversity_matrix_R_family_paired | plot_unifrac_unweighted_diversity_matrix_R_family_paired
 ```
 
-
-
 ## 2.Alpha rarefaction curves
 
-Rarefaction curves determine if the sequencing run captured the true biological diversity of the samples. It is a statistical simulation technique. The software evaluates each sample by simulating what happens if you progressively downsample your dataset. The results are plotted. The core objective is to assess wether the curves reach an assymptote (a plateau), which indicates saturation. 
+Rarefaction curves determine if the sequencing run captured the true biological diversity of the samples. It is a statistical simulation technique. The software evaluates each sample by simulating what happens if you progressively downsample your dataset. The results are plotted. The core objective is to assess wether the curves reach an assymptote (a plateau), which indicates saturation.
 
 ```{r}
 #| label: Alpha-rarefaction-curves-R
@@ -3098,19 +3057,16 @@ rarecurve(
 knitr::include_graphics(here("Docs", "Microbiota", "Alpha-rarefaction-curves-QIIME2.png"))
 ```
 
-
 ## 3.Core diversity metrics
 
 ### a)Alpha-diversity
 
-Within sample diversity. Describes microbial diversity of a single sample. 
-*Concepts: species richness is the number of unique ASVs per sample, species eveness is the distribution of ASVs (abundance)  
-- **Observed features**: number of ASVs per sample: sample richness metrics  
-- **Chao1 richness estimator**: it uses a mathematical formula based on singletons and doubletons to predict how many "additional" species exist in the gut that the sequencer missed. It estimates true species richness, accounting for unobserved data.   
-- **Shannon index**: it measures the uncertainty of an cosystem using log-relative abundances. It mathematically compreses the gat between the highly dominant bacteria and rare ones. It accounts for both species richness and eveness, it is sensitive to rare taxa.  
-- **Simpson index**: it calculates the probability that any two randomly selected bacteria from a sample belong to the exact same species. It ranges from 0 (same diversity) to 1 (no diversity). It measures evenness, but is less sensitive to rare taxa.  
-Statistical comparison of alfa diversity metrics between the groups is performed using the Kruskal-Walls H test (non-parametric ANOVA), with post-hoc pairwise comparisons conducted as necessary. 
-
+Within sample diversity. Describes microbial diversity of a single sample. \*Concepts: species richness is the number of unique ASVs per sample, species eveness is the distribution of ASVs (abundance)\
+- **Observed features**: number of ASVs per sample: sample richness metrics\
+- **Chao1 richness estimator**: it uses a mathematical formula based on singletons and doubletons to predict how many "additional" species exist in the gut that the sequencer missed. It estimates true species richness, accounting for unobserved data.\
+- **Shannon index**: it measures the uncertainty of an cosystem using log-relative abundances. It mathematically compreses the gat between the highly dominant bacteria and rare ones. It accounts for both species richness and eveness, it is sensitive to rare taxa.\
+- **Simpson index**: it calculates the probability that any two randomly selected bacteria from a sample belong to the exact same species. It ranges from 0 (same diversity) to 1 (no diversity). It measures evenness, but is less sensitive to rare taxa.\
+Statistical comparison of alfa diversity metrics between the groups is performed using the Kruskal-Walls H test (non-parametric ANOVA), with post-hoc pairwise comparisons conducted as necessary.
 
 ### Specie
 
@@ -3164,7 +3120,6 @@ alpha_diversity_simpson_R_specie_paired <- alpha_diversity_simpson_R(ps_specie_p
 alpha_diversity_observed_features_R_specie_paired | alpha_diversity_chao1_R_specie_paired | alpha_diversity_shannon_R_specie_paired | alpha_diversity_simpson_R_specie_paired
 ```
 
-
 ### Genus
 
 ```{r}
@@ -3216,7 +3171,6 @@ alpha_diversity_simpson_R_genus_paired <- alpha_diversity_simpson_R(ps_genus_pai
 
 alpha_diversity_observed_features_R_genus_paired | alpha_diversity_chao1_R_genus_paired | alpha_diversity_shannon_R_genus_paired | alpha_diversity_simpson_R_genus_paired
 ```
-
 
 ### Family
 
@@ -3270,16 +3224,14 @@ alpha_diversity_simpson_R_family_paired <- alpha_diversity_simpson_R(ps_family_p
 alpha_diversity_observed_features_R_family_paired | alpha_diversity_chao1_R_family_paired | alpha_diversity_shannon_R_family_paired | alpha_diversity_simpson_R_family_paired
 ```
 
+### b)Beta-diversity
 
-### b)Beta-diversity  
+Between sample diversity. Describes the difference in microbial composition between 2 or more samples.\
+- Jaccard distance: qualitative. Strict presence/absence metric. It tracks which unique ASVs are shared between two samples.\
+- Bray-Curtis dissimilarity: quantitative. It is an abundance-weighted metric, that sums the absolute differences in read counts for each individual bacterial variant between the samples.\
+Both Jaccard and Bray-Curtis output a standardized distance ratio that ranges from 0 (perfect convergence, the two samples are entirely identical) to 1 (absolute divergence, the two samples are completely distant).
 
-Between sample diversity. Describes the difference in microbial composition between 2 or more samples.  
-- Jaccard distance: qualitative. Strict presence/absence metric. It tracks which unique ASVs are shared between two samples.  
-- Bray-Curtis dissimilarity: quantitative. It is an abundance-weighted metric, that sums the absolute differences in read counts for each individual bacterial variant between the samples.   
-Both Jaccard and Bray-Curtis output a standardized distance ratio that ranges from 0 (perfect convergence, the two samples are entirely identical) to 1 (absolute divergence, the two samples are completely distant).  
-
-The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. QIIME2 integrates Eperor, which allows to map 3 separate axes of variation simultaneously. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups. 
-
+The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. QIIME2 integrates Eperor, which allows to map 3 separate axes of variation simultaneously. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups.
 
 ### Specie
 
@@ -3365,7 +3317,6 @@ plot_beta_diversity_jaccard_matrix_R_specie_paired | plot_beta_diversity_bray_cu
 
 ```
 
-
 ### Genus
 
 ```{r}
@@ -3449,7 +3400,6 @@ plot_beta_diversity_bray_curtis_matrix_R_genus_paired <- plot_pcoa(
 plot_beta_diversity_jaccard_matrix_R_genus_paired | plot_beta_diversity_bray_curtis_matrix_R_genus_paired
 
 ```
-
 
 ### Family
 
@@ -3535,10 +3485,9 @@ plot_beta_diversity_jaccard_matrix_R_family_paired | plot_beta_diversity_bray_cu
 
 ```
 
-
 ## 4.Core microbiome analysis
 
-Core microbiome features are identified as taxa present in >=70% of samples and its relative abundance is >=0.1%.
+Core microbiome features are identified as taxa present in \>=70% of samples and its relative abundance is \>=0.1%.
 
 ### Specie
 
@@ -3601,7 +3550,6 @@ core_table_specie_paired %>%
 plot_core_microbiome(ps_specie_paired, title = "Bacterial Core Structure - Species Level Paired")
 ```
 
-
 ### Genus
 
 ```{r}
@@ -3662,7 +3610,6 @@ core_table_genus_paired %>%
 
 plot_core_microbiome(ps_genus_paired, title = "Bacterial Core Structure - Genus Level Paired")
 ```
-
 
 ### Family
 
@@ -3725,7 +3672,6 @@ core_table_family_paired %>%
 plot_core_microbiome(ps_family_paired, title = "Bacterial Core Structure - Family Level Paired")
 ```
 
-
 ## 5.Dysbiosis analysis
 
 ### Phylum level: Firmicutes/Bacteroidetes ratio
@@ -3755,9 +3701,7 @@ firmicutes_bacteroidetes_ratio_pre_surgery_df <- firmicutes_bacteroidetes_ratio(
 plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_df, moment = "pre_surgery")
 ```
 
-
 ### Genus level: Bacteroides/Prevotella ratio
-
 
 ```{r}
 #| label: bacteroides-prevotella-ratio
@@ -3784,46 +3728,42 @@ bacteroides_prevotella_ratio_pre_surgery_df <- bacteroides_prevotella_ratio(ps_g
 plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_pre_surgery_df, moment = "pre_surgery")
 ```
 
-
-
-
 ## 6.Differential Abundance Analysis - ANCOMBC2
 
-**ANCOMBC2 (Analysis of Composition of Microbiome with Bias Correction 2)**:  
-- Estimates and introduces a **sample specific bias-correction** offset directly into a log-linear model to reconstruct the true absolute abundances.  
-- Adds a **variance regularization factor** to prevent rare, low-abundance taxa with tiny std errors from atificially scoring as highly significant.  
-- Conducts a built-in **sensitivity analysis** for pseudo-count additions to prevent false positives caused by zero-count transformations.  
-- Controls the mixed directional **False Discovery Rate (FDR)** to differential abundance using a log-linear regression framewor.  
-The formulae that ANCOMBC2 uses is: **log(E[Yij]) = bi0 + XTjbi + log (dj)**  
+**ANCOMBC2 (Analysis of Composition of Microbiome with Bias Correction 2)**:\
+- Estimates and introduces a **sample specific bias-correction** offset directly into a log-linear model to reconstruct the true absolute abundances.\
+- Adds a **variance regularization factor** to prevent rare, low-abundance taxa with tiny std errors from atificially scoring as highly significant.\
+- Conducts a built-in **sensitivity analysis** for pseudo-count additions to prevent false positives caused by zero-count transformations.\
+- Controls the mixed directional **False Discovery Rate (FDR)** to differential abundance using a log-linear regression framewor.\
+The formulae that ANCOMBC2 uses is: **log(E\[Yij\]) = bi0 + XTjbi + log (dj)**
 
-For running ANCOMBC2, a **phyloseq object** is required. The phyloseq object requires a **otu_table** (raw DADA2 sequence counts, must contain raw, un-rarefied and un-normalized sequence counts), a **tax_table** (greengenes taxonomy table) and a **sample_data** (metadata). The core function is ancombc2() and contain different parameters:  
-- **fix_formula**: linear regression formula. Always place the primary group of interest at the end.  
-- **p_ajd_method**: "holm" (conservative method) /"hochberg" (not recommended for bacterial matrices)/"BH" (balaned discovery engine, gold standard for large cohorts)  
-- **prv_cut**: minimum zero prevalence threshold per taxon. Filtering fraction 0-1. Setting into 0.10 tells to keep only bacteria that are present in at least 10% of the total samples. This filter applies to the total sample population across the entire dataset, not within individual groups. This filter is applied after the structural zero filtering, so they will not be removed.  
-- **lib_cut**: minimum library read size per sample  
-- **group**: primary group column of interest. The reference group is determined by alpabetic order  
-- **struc_zero** = TRUE: enable structural zero classification  
-- **neg_lb** = TRUE: apply negative lower bound bias screening  
-- **conserve** = TRUE: conserved flag for tight mFDR control  
-- **alpha** = 0.05: statistical significance threshold  
-- pseudo_sens = TRUE: detects sampling zeros  
+For running ANCOMBC2, a **phyloseq object** is required. The phyloseq object requires a **otu_table** (raw DADA2 sequence counts, must contain raw, un-rarefied and un-normalized sequence counts), a **tax_table** (greengenes taxonomy table) and a **sample_data** (metadata). The core function is ancombc2() and contain different parameters:\
+- **fix_formula**: linear regression formula. Always place the primary group of interest at the end.\
+- **p_ajd_method**: "holm" (conservative method) /"hochberg" (not recommended for bacterial matrices)/"BH" (balaned discovery engine, gold standard for large cohorts)\
+- **prv_cut**: minimum zero prevalence threshold per taxon. Filtering fraction 0-1. Setting into 0.10 tells to keep only bacteria that are present in at least 10% of the total samples. This filter applies to the total sample population across the entire dataset, not within individual groups. This filter is applied after the structural zero filtering, so they will not be removed.\
+- **lib_cut**: minimum library read size per sample\
+- **group**: primary group column of interest. The reference group is determined by alpabetic order\
+- **struc_zero** = TRUE: enable structural zero classification\
+- **neg_lb** = TRUE: apply negative lower bound bias screening\
+- **conserve** = TRUE: conserved flag for tight mFDR control\
+- **alpha** = 0.05: statistical significance threshold\
+- pseudo_sens = TRUE: detects sampling zeros
 
-In microbiome data, a zero can be:  
-- **Sampling zero**: the microbe is there, but sequencing missed it  
-- **Structural zero**: the microbe is absent in that group  
+In microbiome data, a zero can be:\
+- **Sampling zero**: the microbe is there, but sequencing missed it\
+- **Structural zero**: the microbe is absent in that group
 
-**Structural zeros**: 
-The problem is that ANCOMBC employs a log-linear regression model, that cannot be calculated for zeros (log(0)). Therefore, the programme uses a two-step workflow:  
-1. **Pre-modeling detection**: it isolates the taxa that are completely or nearly absent in one group but present in another  
-2. **Bypass**: it completely removes these taxa from the complex log-linear regression loop. Instead, it automatically falls them as differentially abundant by defaut, records them in a dedicated matrix, and assigns them a p-value of 0.  
-Three parameters inside the ancombc2() function control these structural zeros:  
-- **struc_zero = TRUE**: activates the presence/absence filtering pipeline  
-- **neg_lb = TRUE**: classifictaion for structural zeros. If a taxon is absent in group B but present in group A, it concludes that group B has a lower abundance, sets the LFC to a negative value and the p-value to 0  
-- **group**: variable employed to the absence/presence filtering  
-The numerical values for LFC and p-values assigned to structural zeros are not calculated from the regression model. No p-value calculation should be done, neither LFC value. Instead, the prevalence should be reported: 0% from group A and X% from group B  
+**Structural zeros**: The problem is that ANCOMBC employs a log-linear regression model, that cannot be calculated for zeros (log(0)). Therefore, the programme uses a two-step workflow:\
+1. **Pre-modeling detection**: it isolates the taxa that are completely or nearly absent in one group but present in another\
+2. **Bypass**: it completely removes these taxa from the complex log-linear regression loop. Instead, it automatically falls them as differentially abundant by defaut, records them in a dedicated matrix, and assigns them a p-value of 0.\
+Three parameters inside the ancombc2() function control these structural zeros:\
+- **struc_zero = TRUE**: activates the presence/absence filtering pipeline\
+- **neg_lb = TRUE**: classifictaion for structural zeros. If a taxon is absent in group B but present in group A, it concludes that group B has a lower abundance, sets the LFC to a negative value and the p-value to 0\
+- **group**: variable employed to the absence/presence filtering\
+The numerical values for LFC and p-values assigned to structural zeros are not calculated from the regression model. No p-value calculation should be done, neither LFC value. Instead, the prevalence should be reported: 0% from group A and X% from group B
 
-**Sampling zeros**:  
-Because sampling zeros are mixed with real, the programme cannot use a **presence/absence filter**. Instead, a pseudocount is applied to the matrix, so the model can be calculated. To ensure that the arbitrary choice of that pseudosens value did not create a "fake" discovery, it returns the regression model 50 consecutive items, incrementing the pseudocount from 0.01 to 0.5. If a taxon remained statistically significant regardless on the pseudocount value, it is marked as TRUE. Controlled by **pseudo_sens**. 
+**Sampling zeros**:\
+Because sampling zeros are mixed with real, the programme cannot use a **presence/absence filter**. Instead, a pseudocount is applied to the matrix, so the model can be calculated. To ensure that the arbitrary choice of that pseudosens value did not create a "fake" discovery, it returns the regression model 50 consecutive items, incrementing the pseudocount from 0.01 to 0.5. If a taxon remained statistically significant regardless on the pseudocount value, it is marked as TRUE. Controlled by **pseudo_sens**.
 
 ### Specie
 
@@ -3846,7 +3786,6 @@ ancombc2_lfc_graph(ancombc2_df_specie)
 #| fig-height: 20
 ancombc2_box_plot(ancombc2_specie, ancombc2_df_specie, ps_specie, title = "Specie")
 ```
-
 
 #### Specie basal
 
@@ -3873,7 +3812,6 @@ ancombc2_lfc_graph(ancombc2_df_specie_basal)
 
 ancombc2_box_plot(ancombc2_specie_basal, ancombc2_df_specie_basal, ps_specie_basal, title = "Specie Basal")
 ```
-
 
 #### Specie pre-surgery
 
@@ -3902,7 +3840,6 @@ ancombc2_lfc_graph(ancombc2_df_specie_pre_surgery)
 ancombc2_box_plot(ancombc2_specie_pre_surgery, ancombc2_df_specie_pre_surgery, ps_specie_pre_surgery, title = "Specie Pre-Surgery")
 ```
 
-
 #### Specie paired
 
 ```{r}
@@ -3914,7 +3851,6 @@ ancombc2_lfc_graph(ancombc2_df_specie_paired)
 ancombc2_str_zero_table(ancombc2_df_specie_paired)
 ancombc2_box_plot(ancombc2_specie_paired, ancombc2_df_specie_paired, ps_specie_paired, title = "Specie Paired")
 ```
-
 
 ### Genus
 
@@ -3943,7 +3879,6 @@ ancombc2_lfc_graph(ancombc2_df_genus)
 ancombc2_box_plot(ancombc2_genus, ancombc2_df_genus, ps_genus, title = "Genus")
 ```
 
-
 #### Genus basal
 
 ```{r}
@@ -3970,7 +3905,6 @@ ancombc2_lfc_graph(ancombc2_df_genus_basal)
 ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, title = "Genus Basal")
 ```
 
-
 #### Genus pre-surgery
 
 ```{r}
@@ -3996,7 +3930,6 @@ ancombc2_lfc_graph(ancombc2_df_genus_pre_surgery)
 
 ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, title = "Genus Pre-Surgery")
 ```
-
 
 #### Genus paired
 
@@ -4034,7 +3967,6 @@ ancombc2_lfc_graph(ancombc2_df_family)
 
 ancombc2_box_plot(ancombc2_family, ancombc2_df_family, ps_family, title = "Family")
 ```
-
 
 #### Family basal
 
@@ -4074,24 +4006,23 @@ ancombc2_box_plot(ancombc2_family_pre_surgery, ancombc2_df_family_pre_surgery, p
 #ancombc2_box_plot(ancombc2_family_paired, ancombc2_df_family_paired, ps_family_paired, title = "Family Paired")
 ```
 
-
 ## 7.PICRUSt2 functional metagenome prediction
 
-PICRUST2 (Phylogenetic Investigation of Communities by Reconstruction of Unobserved States) predicts the functional metabolic potential of a microbial community using the 16S rRNA sequencing data:  
-1. Phylogenetic placement: the software takes the ASVs and aligns them into a reference tree. This determines how close the microbes are to reference studied microbes.  
-2. Hidden state prediction: for the microbes that have been never fully sequenced, PICRUST2 uses a predictive evolutionary model.  
-3. Pathway reconstruction: once the program estimates the gene counts (enzymes and EC numbers) for every microbe, it groups those individual genes into the metabolic pathway.  
+PICRUST2 (Phylogenetic Investigation of Communities by Reconstruction of Unobserved States) predicts the functional metabolic potential of a microbial community using the 16S rRNA sequencing data:\
+1. Phylogenetic placement: the software takes the ASVs and aligns them into a reference tree. This determines how close the microbes are to reference studied microbes.\
+2. Hidden state prediction: for the microbes that have been never fully sequenced, PICRUST2 uses a predictive evolutionary model.\
+3. Pathway reconstruction: once the program estimates the gene counts (enzymes and EC numbers) for every microbe, it groups those individual genes into the metabolic pathway.
 
-Three functional databases are employed:  
-- KEGG Orthologs (KO): global dataset of molecular-level gene families. KO term groups together genes across different bacterial species that perform the same functional role  
-- Enzyme Comission (EC numbers): numerical classification system for enzymes based on precise chemical reactions they catalize  
-- Pathway abundances: rely on MetaCyc database. This table measures complete metabolic workflows  
+Three functional databases are employed:\
+- KEGG Orthologs (KO): global dataset of molecular-level gene families. KO term groups together genes across different bacterial species that perform the same functional role\
+- Enzyme Comission (EC numbers): numerical classification system for enzymes based on precise chemical reactions they catalize\
+- Pathway abundances: rely on MetaCyc database. This table measures complete metabolic workflows\
 When typing the command, the threads control has to be specified: 20 CPU threads.
 
-The numbers obtained are the predicted genomic copy number of that specific gene/enzyme/pathway in each sample, adjusted for 16S rRNA gene copy-number variations:  
-- Genes/enzymes: total number of copies of that gene/enzyme across all the bacteria found in that patient's sample  
-- Pathway: total predicted capacity of the community to execute that pathway  
-Because thes values are scaled predictions of genomic content, they should be treated as arbitrary abundance units used to measure relative differences between the patients groups. 
+The numbers obtained are the predicted genomic copy number of that specific gene/enzyme/pathway in each sample, adjusted for 16S rRNA gene copy-number variations:\
+- Genes/enzymes: total number of copies of that gene/enzyme across all the bacteria found in that patient's sample\
+- Pathway: total predicted capacity of the community to execute that pathway\
+Because thes values are scaled predictions of genomic content, they should be treated as arbitrary abundance units used to measure relative differences between the patients groups.
 
 ### Nearest Sequence Taxon Index (NSTI)
 
@@ -4128,8 +4059,6 @@ knitr::kable(NSTI_table, digits = 4, booktabs = TRUE, format = "html",
   kableExtra::pack_rows("Dynamic Temporal Evolution", 4, 7)
 
 ```
-
-
 
 ### Metacyc - Metabolic pathways
 
@@ -4178,7 +4107,6 @@ plot_picrust_heatmap(ps_picrust)
 plot_picrust_sig_heatmap(ancombc_picrust, ancombc_df_picrust, ps_picrust)
 ```
 
-
 #### Basal
 
 ```{r}
@@ -4225,7 +4153,6 @@ plot_picrust_heatmap(ps_picrust_basal, title = "Basal")
 
 plot_picrust_sig_heatmap(ancombc_picrust_basal, ancombc_df_picrust_basal, ps_picrust_basal, title = "Basal")
 ```
-
 
 #### Pre-surgery
 
@@ -4275,14 +4202,12 @@ plot_picrust_heatmap(ps_picrust_pre_surgery, title = "Pre-Surgery")
 plot_picrust_sig_heatmap(ancombc_picrust_pre_surgery, ancombc_df_picrust_pre_surgery, ps_picrust_pre_surgery, title = "Pre-surgery")
 ```
 
-
 ### Kyoto Encyclopedia of Genes and Genomes (KEGG) Orthology (KO)
 
-The KEGG Orthology (KO) database maps molecular-level functional orthologs across bacterial genomes, providing a fine-grained genomic gene-centric overview of the microbiome's metabolic potential. Analyses are conducted at three functional resolution levels:  
-1. **KO Genes/Enzymes (Individual KOs):** Specific functional ortholog groups representing exact enzymatic functions or functional protein families.  
-2. **Level 2 Categories:** Broad functional categories (e.g., Metabolism, Genetic Information Processing).  
+The KEGG Orthology (KO) database maps molecular-level functional orthologs across bacterial genomes, providing a fine-grained genomic gene-centric overview of the microbiome's metabolic potential. Analyses are conducted at three functional resolution levels:\
+1. **KO Genes/Enzymes (Individual KOs):** Specific functional ortholog groups representing exact enzymatic functions or functional protein families.\
+2. **Level 2 Categories:** Broad functional categories (e.g., Metabolism, Genetic Information Processing).\
 3. **Level 3 Categories:** Specific metabolic pathways (e.g., Glycolysis / Gluconeogenesis, Fatty acid metabolism).
-
 
 #### Level 2
 
@@ -4311,7 +4236,6 @@ plot_picrust_boxplots(ancombc_kegg_level2, ancombc_df_kegg_level2, ps_kegg)
 
 plot_picrust_heatmap(ps_kegg)
 ```
-
 
 ##### Basal
 
@@ -4355,7 +4279,6 @@ plot_picrust_boxplots(ancombc_kegg_pre_surgery_level2, ancombc_df_kegg_pre_surge
 plot_picrust_heatmap(ps_kegg_pre_surgery, title = "Pre-surgery")
 ```
 
-
 #### Level 3
 
 ```{r}
@@ -4384,7 +4307,6 @@ plot_picrust_boxplots(ancombc_kegg_level3, ancombc_df_kegg_level3, ps_kegg)
 
 plot_picrust_heatmap(ps_kegg)
 ```
-
 
 ##### Basal
 
@@ -4415,7 +4337,6 @@ plot_picrust_boxplots(ancombc_kegg_basal_level3, ancombc_df_kegg_basal_level3, p
 plot_picrust_heatmap(ps_kegg_basal, title = "Basal")
 ```
 
-
 ##### Pre-Surgery
 
 ```{r}
@@ -4445,4 +4366,3 @@ plot_picrust_boxplots(ancombc_kegg_pre_surgery_level3, ancombc_df_kegg_pre_surge
 
 plot_picrust_heatmap(ps_kegg_pre_surgery, title = "Pre-surgery")
 ```
-

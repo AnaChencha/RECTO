@@ -75,10 +75,3 @@ setwd("M:/Proyecto_recto/Codigo_analisisR/RECTO/Datasets")
 writexl::write_xlsx(list("Volumen_RM" = df_final_1),
                     "Volumen_RM.xlsx")
 
-
-
-
-
-
-length(archivos)
-head(archivos)

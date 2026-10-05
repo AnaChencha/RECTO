@@ -178,15 +178,15 @@ recto_DB <- recto %>%
   
   #Clasificar por nivel de infiltración
   mutate(
-    nivel_infil_total = case_when(infiltracion_total <= 1 ~ "Bajo",
-                                   infiltracion_total == 2 ~ "Intermedio",
-                                   infiltracion_total == 3 ~ "Alto"),
+    nivel_infil_total = case_when(infiltracion_total <= 1 ~ "Low",
+                                   infiltracion_total == 2 ~ "Intermediate",
+                                   infiltracion_total == 3 ~ "High"),
     nivel_infil_cd3 = ifelse(
-      cd3_density > median(cd3_density, na.rm = TRUE), "Alto", "Bajo"),
+      cd3_density > median(cd3_density, na.rm = TRUE), "High", "Low"),
     nivel_infil_cd4 = ifelse(
-      cd4_density > median(cd4_density, na.rm = TRUE), "Alto", "Bajo"),
+      cd4_density > median(cd4_density, na.rm = TRUE), "High", "Low"),
     nivel_infil_cd8 = ifelse(
-      cd8_density > median(cd8_density, na.rm = TRUE), "Alto", "Bajo")
+      cd8_density > median(cd8_density, na.rm = TRUE), "High", "Low")
   )
 
 #Calcular el inmunoscore en la biopsia - ISB (Sissy et al., AACR, 2020 / Sissy et al, ASCO JCO, 2023)
