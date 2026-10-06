@@ -23,6 +23,7 @@ library(vegan)
 library(picante)
 library(ggpicrust2)
 
+
 # The results sent by Igor are in the folder Microbiota > Analysis_final > qiime_results
 # Inside this folder, there are four different sub-folders: 
 
@@ -91,7 +92,16 @@ ps_ASVs <- qza_to_phyloseq(
 metadata_ps_ASVs <- data.frame(sample_data(ps_ASVs))
 
 metadata_ps_ASVs_clean <- metadata_ps_ASVs %>%
-  rename(moment = Sample)
+  rownames_to_column("BB_code") %>% 
+  rename(moment = Sample) %>% 
+  mutate(
+    patient_id = sub(".*_((BT|BB)[0-9]+)_D1$", "\\1", BB_code),
+    patient_id = sub("_.*", "", patient_id),
+    moment = factor(moment, levels = c("basal", "pre_surgery")),
+    response = factor(response, levels = c("Bad response", "Good response"))
+  )
+
+rownames(metadata_ps_ASVs_clean) <- metadata_ps_ASVs_clean$BB_code
 
 sample_data(ps_ASVs) <- sample_data(metadata_ps_ASVs_clean)
 
@@ -104,13 +114,12 @@ ps_ASVs_pre_surgery <- subset_samples(ps_ASVs, moment == "pre_surgery")
 saveRDS(ps_ASVs_pre_surgery, file = here("Datasets","ps_ASVs_pre_surgery.rds"))
 
 ps_ASVs_paired_samples <- data.frame(sample_data(ps_ASVs)) %>%
-  rownames_to_column("BB_code") %>%
-  mutate(patient_id = sub("_.*", "", BB_code)) %>%
   group_by(patient_id) %>%
   filter(n_distinct(moment) == 2) %>%
   ungroup() %>%
   pull(BB_code)
 ps_ASVs_paired <- prune_samples(ps_ASVs_paired_samples, ps_ASVs) 
+
 saveRDS(ps_ASVs_paired, file = here("Datasets","ps_ASVs_paired.rds"))
 
 ##Specie ----
@@ -124,8 +133,6 @@ ps_specie_pre_surgery <- subset_samples(ps_specie, moment == "pre_surgery")
 saveRDS(ps_specie_pre_surgery, file = here("Datasets","ps_specie_pre_surgery.rds"))
 
 ps_specie_paired_samples <- data.frame(sample_data(ps_specie)) %>%
-  rownames_to_column("BB_code") %>%
-  mutate(patient_id = sub("_.*", "", BB_code)) %>%
   group_by(patient_id) %>%
   filter(n_distinct(moment) == 2) %>%
   ungroup() %>%
@@ -145,8 +152,6 @@ ps_genus_pre_surgery <- subset_samples(ps_genus, moment == "pre_surgery")
 saveRDS(ps_genus_pre_surgery, file = here("Datasets","ps_genus_pre_surgery.rds"))
 
 ps_genus_paired_samples <- data.frame(sample_data(ps_genus)) %>%
-  rownames_to_column("BB_code") %>%
-  mutate(patient_id = sub("_.*", "", BB_code)) %>%
   group_by(patient_id) %>%
   filter(n_distinct(moment) == 2) %>%
   ungroup() %>%
@@ -166,8 +171,6 @@ ps_family_pre_surgery <- subset_samples(ps_family, moment == "pre_surgery")
 saveRDS(ps_family_pre_surgery, file = here("Datasets","ps_family_pre_surgery.rds"))
 
 ps_family_paired_samples <- data.frame(sample_data(ps_family)) %>%
-  rownames_to_column("BB_code") %>%
-  mutate(patient_id = sub("_.*", "", BB_code)) %>%
   group_by(patient_id) %>%
   filter(n_distinct(moment) == 2) %>%
   ungroup() %>%
@@ -213,15 +216,13 @@ run_ancombc2 <- function(ps, formula_var, grupo_var, type = NULL){
       neg_lb = TRUE,
       alpha = 0.05,
       pseudo_sens = TRUE)
-    return(out)}
-  if(!is.null(type) && type == "paired"){
-    metadata <- data.frame(sample_data(ps))
-    metadata$patient_id <- sub("_.*", "", rownames(metadata))
-    sample_data(ps) <- sample_data(metadata)
-    out = ancombc2(
+    return(out)
+    }
+  if(type == "paired"){
+    out <- ancombc2(
       data = ps, 
       fix_formula = formula_var,
-      rand_formula = "(1| patient_id)",
+      rand_formula = "(1 | patient_id)",
       p_adj_method = "fdr",
       prv_cut = 0.10,
       group = grupo_var,
@@ -229,24 +230,34 @@ run_ancombc2 <- function(ps, formula_var, grupo_var, type = NULL){
       neg_lb = TRUE,
       alpha = 0.05,
       pseudo_sens = TRUE)
-    return(out)}}
+    return(out)
+  }
+  }
 
-ancombc2_specie <- run_ancombc2(ps_specie, "response", "response")
+metadata <- data.frame(sample_data(ps_specie_paired))
+
+table(metadata$moment)
+table(metadata$response)
+
+table(metadata$moment, metadata$response)
+str(metadata$response)
+
+str(metadata$moment)
+
+table(metadata$moment, metadata$response)
+
 ancombc2_specie_basal <- run_ancombc2(ps_specie_basal, "response", "response")
 ancombc2_specie_pre_surgery <- run_ancombc2(ps_specie_pre_surgery, "response", "response")
 ancombc2_specie_paired <- run_ancombc2(ps_specie_paired, "moment * response", "response", type = "paired")
 
-ancombc2_genus <- run_ancombc2(ps_genus, "response", "response")
 ancombc2_genus_basal <- run_ancombc2(ps_genus_basal, "response", "response")
 ancombc2_genus_pre_surgery <- run_ancombc2(ps_genus_pre_surgery, "response", "response")
 ancombc2_genus_paired <- run_ancombc2(ps_genus_paired, "moment * response", "response", type = "paired")
 
-ancombc2_family <- run_ancombc2(ps_family, "response", "response")
 ancombc2_family_basal <- run_ancombc2(ps_family_basal, "response", "response")
 ancombc2_family_pre_surgery <- run_ancombc2(ps_family_pre_surgery, "response", "response")
 ancombc2_family_paired <- run_ancombc2(ps_family_paired, "moment * response", "response", type = "paired")
 
-ancombc2_phylum <- run_ancombc2(ps_phylum, "response", "response")
 ancombc2_phylum_basal <- run_ancombc2(ps_phylum_basal, "response", "response")
 ancombc2_phylum_pre_surgery <- run_ancombc2(ps_phylum_pre_surgery, "response", "response")
 
