@@ -234,17 +234,7 @@ run_ancombc2 <- function(ps, formula_var, grupo_var, type = NULL){
   }
   }
 
-metadata <- data.frame(sample_data(ps_specie_paired))
-
-table(metadata$moment)
-table(metadata$response)
-
-table(metadata$moment, metadata$response)
-str(metadata$response)
-
-str(metadata$moment)
-
-table(metadata$moment, metadata$response)
+#ancombc2_specie_paired$zero_ind
 
 ancombc2_specie_basal <- run_ancombc2(ps_specie_basal, "response", "response")
 ancombc2_specie_pre_surgery <- run_ancombc2(ps_specie_pre_surgery, "response", "response")
