@@ -480,12 +480,10 @@ recto_DB <- read_xlsx(
   here("Datasets", "Recto_DB.xlsx"))
 
 metadata_selected <- recto_DB %>%
-  select(codigo_BB, response, sexo, esquema)
+  select(codigo_BB, response, sexo, esquema2)
 
 cytometry_dataset <- cytometry_full_long %>% 
-  inner_join(metadata_selected, by = "codigo_BB") %>% 
-  mutate(esquema2 = case_when(esquema == "1.RAPIDO" ~ "1.RAPIDO",
-                              TRUE ~ "2.Otros TNT"))
+  inner_join(metadata_selected, by = "codigo_BB") 
 
 cytometry_dataset_wide <- cytometry_dataset %>% 
   arrange(Cells, moment, codigo_BB) %>% 

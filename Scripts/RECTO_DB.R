@@ -31,9 +31,9 @@ Volumen_RM <- read_xlsx(
 tils <- read_xlsx(
   here("Docs", "Grupos_Comparativa_densidad.xlsx"))
 
+recto %>% count(esquema, esquema2)
 
-#El BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
-
+#Excluidos desde el incio: BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
 
 #BD general -----------
 recto <- Recto %>% 
@@ -51,15 +51,24 @@ recto <- Recto %>%
     CEA_1 == "<0,5" ~ "0.25",
     TRUE ~ CEA_1),
     CEA_1 = as.numeric(CEA_1), 
+    
+    #BT606, BT952 inicialmente W&W pero tuvieron cirugía por recaída y Bad response, tienen mandard
+    #BT1244 sospecha de recaída, tiene la cirugía y tiene mandard I
     response = case_when(
       mandard == "1.I" ~ "Good response",
       mandard == "2.II" ~ "Bad response",
       mandard == "3.III" ~ "Bad response",
       mandard == "4.IV" ~ "Bad response",
       mandard == "5.V" ~ "Bad response",
-      codigo_BB == "BT1150" | codigo_BB == "BT606" ~ "Bad response", #
-      codigo_BB == "BT582" |  codigo_BB == "BT893" | codigo_BB == "BT1047" | codigo_BB == "BT1086" ~ "Good response", #Pacientes que siguen en respuesta al menos con 1 año de seguimiento
-      codigo_BB == "BT1244" ~ "Good response", #lo operan después y es Mandard I
+      codigo_BB == "BT1150" ~ "Bad response", #No se operó por no respuesta
+      codigo_BB == "BT582" |  
+        codigo_BB == "BT893" | 
+        codigo_BB == "BT1047" | 
+        codigo_BB == "BT1086" |
+        codigo_BB == "BT1234" |
+        codigo_BB == "BT1253" | 
+        codigo_BB == "BT1325" ~ "Good response", #Pacientes que siguen en respuesta al menos con 1 año de seguimiento
+      codigo_BB == "BT1298" ~ "Bad response", #Pacientes con recaída
       TRUE ~ mandard
     ), #hemos vuelto a incluir aquellos que han tenido 1 o 2 ciclos "BT617", "BT1013", "BT1385"
     respuesta_RM = case_when(
@@ -74,8 +83,11 @@ recto <- Recto %>%
       respuesta_endoscopia == "3.completa" ~ "Complete"
     ),
     esquema2 = case_when(
-      esquema == "1.RAPIDO" ~ "1.RAPIDO",
-      TRUE ~ "2.Otros TNT"
+      esquema == "1.RAPIDO" ~ "RAPIDO",
+      esquema == "2.CONCOMITANTE" ~ "CONCOMITANT",
+      esquema == "3.QUIMIOTERAPIA" ~"CHEMOTHERAPY",
+      esquema == "4.OPRA" ~"OPRA",
+      TRUE ~ esquema
     ),
     response = factor(
       response, levels = c("Bad response", "Good response")
@@ -138,12 +150,12 @@ recto <- Recto %>%
       TNM_ypN, levels = c("N0", "N1", "N2")
     ),
     IMC_cat = case_when(
-      IMC_cat == "1.bajo peso" ~ "bajo peso",
+      IMC_cat == "1.bajo peso" ~ "underweight",
       IMC_cat == "2. normal" ~ "normal",
-      IMC_cat == "3.sobrepeso" ~ "sobrepeso",
-      IMC_cat == "4.obesidad I" ~ "obesidad",
-      IMC_cat == "5. obesidadII" ~ "obesidad",
-      IMC_cat == "6.obesidad III" ~ "obesidad"
+      IMC_cat == "3.sobrepeso" ~ "overweight",
+      IMC_cat == "4.obesidad I" ~ "obesity",
+      IMC_cat == "5. obesidadII" ~ "obesity",
+      IMC_cat == "6.obesidad III" ~ "obesity"
     ),
     sexo = case_when(
       sexo == "1.varon" ~ "Male",
