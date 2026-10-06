@@ -33,8 +33,9 @@ samples_select <- samples %>%
 ##Archivo unico tsv-----
 #Generar una lista de todos los archivos tsv que he cargado
 archivos <- list.files(path = here("Docs", "ctDNA", "tsv_files"), pattern = "\\.tsv$", full.names = TRUE, ignore.case = FALSE)
-length(archivos)
-head(archivos)
+
+# length(archivos)
+# head(archivos)
 
 #Leer cada archivo tsv a partir de la línea 15
 datos <- archivos %>% 
@@ -148,14 +149,12 @@ MAF_clinical_variables_filtered <- MAF_clinical_variables_all %>%
   rename(Sex = sexo,
          BMI_cat = IMC_cat,
          Age = edad_diagnostico,
-         Scheme = esquema,
+         Scheme = esquema2,
          Response = response) %>% 
-  mutate(Sex = factor(Sex, 
-                      labels = c("Male", "Female")),
+  mutate(Sex = factor(Sex),
          BMI_cat = factor(BMI_cat, 
-                          levels = c("bajo peso", "normal", "sobrepeso", "obesidad"),
-                          labels = c("underweight", "normalweight", "overweight","obesity")),
-         Scheme = factor(Scheme, labels = c("RAPIDO", "Concomitant")), 
+                          levels = c("underweight", "normalweight", "overweight", "obesity")),
+         Scheme = factor(Scheme), 
          Age = as.character(Age)) %>% 
   select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Sex, BMI_cat, Age, Scheme, Response, TNM_cT, TNM_cN) %>% 
   arrange(Response, codigo_BB, Sample.Type)
@@ -230,8 +229,6 @@ maf_df2 <- maf_oncoclass %>%
                                   TRUE ~ Variant_Type),
          Hugo_Symbol = case_when(Tumor_Sample_Barcode == "BT837.D2" ~ "NO_VARIANTS",
                                  TRUE ~ Hugo_Symbol))
-
-
 
 maf_basal2 <- maf_df2 %>% 
   filter(!Variant_Classification %in% c("Likely_Benign", "Low_oncogenic_support", "Uncertain", "Benign")) %>% 

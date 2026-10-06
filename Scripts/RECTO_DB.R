@@ -31,7 +31,6 @@ Volumen_RM <- read_xlsx(
 tils <- read_xlsx(
   here("Docs", "Grupos_Comparativa_densidad.xlsx"))
 
-recto %>% count(esquema, esquema2)
 
 #Excluidos desde el incio: BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
 
@@ -151,7 +150,7 @@ recto <- Recto %>%
     ),
     IMC_cat = case_when(
       IMC_cat == "1.bajo peso" ~ "underweight",
-      IMC_cat == "2. normal" ~ "normal",
+      IMC_cat == "2. normal" ~ "normalweight",
       IMC_cat == "3.sobrepeso" ~ "overweight",
       IMC_cat == "4.obesidad I" ~ "obesity",
       IMC_cat == "5. obesidadII" ~ "obesity",
@@ -229,6 +228,6 @@ recto_DB <- recto_DB %>%
     )
   )
 
-
+View(recto_DB[c("codigo_BB", "response")])
 #Dataset RECTO-----
 writexl::write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))
