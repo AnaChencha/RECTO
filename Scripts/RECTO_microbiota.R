@@ -91,6 +91,8 @@ ps_ASVs <- qza_to_phyloseq(
 
 metadata_ps_ASVs <- data.frame(sample_data(ps_ASVs))
 
+#Generar el BB_code para que coincida con el código del proyecto de RECTO
+
 metadata_ps_ASVs_clean <- metadata_ps_ASVs %>%
   rownames_to_column("BB_code") %>% 
   rename(moment = Sample) %>% 
@@ -137,6 +139,7 @@ ps_specie_paired_samples <- data.frame(sample_data(ps_specie)) %>%
   filter(n_distinct(moment) == 2) %>%
   ungroup() %>%
   pull(BB_code)
+
 ps_specie_paired <- prune_samples(ps_specie_paired_samples, ps_specie) 
 saveRDS(ps_specie_paired, file = here("Datasets","ps_specie_paired.rds"))
 
@@ -204,6 +207,11 @@ saveRDS(ps_phylum_pre_surgery, file = here("Datasets","ps_phylum_pre_surgery.rds
 #5. Dysbiosis analysis ----
 
 #6. ANCOMBC2 differential abundance analysis ----
+
+##Functions------
+
+###Differential analyses-----
+
 run_ancombc2 <- function(ps, formula_var, grupo_var, type = NULL){
   if(is.null(type)){
     out = ancombc2(
@@ -232,34 +240,232 @@ run_ancombc2 <- function(ps, formula_var, grupo_var, type = NULL){
       pseudo_sens = TRUE)
     return(out)
   }
+}
+
+###Generate data table------
+process_ancombc2 <- function(ancom_obj, ps, type = NULL, target_var = "response", solo_sig = TRUE) {
+  df_res   <- ancom_obj$res
+  df_zeros <- ancom_obj$zero_ind         
+  cols_lfc <- colnames(df_res)[grep("^lfc_", colnames(df_res))] 
+  
+  # 1. Identificar columna LFC de manera dinámica basada en target_var
+  if(is.null(type)){
+    col_lfc_target <- cols_lfc[grep(target_var, cols_lfc)]  
+    col_lfc_target <- col_lfc_target[!grepl("Intercept", col_lfc_target)][1]
+  }     
+  
+  if(!is.null(type) && type == "paired"){
+    # Para pareados con interacción o múltiples variables, busca el target_var o la interacción ":"
+    col_lfc_target <- cols_lfc[grep(target_var, cols_lfc)]
+    if(length(grep(":", col_lfc_target)) > 0) {
+      col_lfc_target <- col_lfc_target[grep(":", col_lfc_target)][1]
+    } else {
+      col_lfc_target <- col_lfc_target[1]
+    }
+  }      
+  
+  # Si no encuentra columna, lanzar un aviso claro
+  if(is.na(col_lfc_target) || length(col_lfc_target) == 0) {
+    stop(paste("No se encontró ninguna columna LFC que coincida con la variable:", target_var))
   }
+  
+  suffix  <- sub("^lfc_", "", col_lfc_target)      
+  col_lfc  <- paste0("lfc_", suffix)   
+  col_se   <- paste0("se_", suffix)   
+  col_w    <- paste0("W_", suffix)   
+  col_p    <- paste0("p_", suffix)   
+  col_q    <- paste0("q_", suffix)   
+  col_diff <- paste0("diff_", suffix)      
+  
+  if (!col_q %in% colnames(df_res)) {
+    suffix_clean <- gsub(":", "_", suffix)     
+    col_q    <- paste0("q_", suffix_clean)     
+    col_diff <- paste0("diff_", suffix_clean)     
+    col_se   <- paste0("se_", suffix_clean)     
+    col_w    <- paste0("W_", suffix_clean)     
+    col_p    <- paste0("p_", suffix_clean)
+  }     
+  
+  # 2. Prevalencias dinámicas usando target_var
+  ps_rel <- transform_sample_counts(ps, function(x) x / sum(x))       
+  df_melted <- psmelt(ps_rel)           
+  
+  df_percentages <- df_melted %>%         
+    group_by(OTU, !!sym(target_var)) %>%      
+    summarise(Prevalence = round((sum(Abundance > 0) / n()) * 100, 1), .groups = "drop") %>%  
+    pivot_wider(names_from = !!sym(target_var), values_from = Prevalence, names_prefix = "Prev_Pct_")   
+  
+  # 3. Identificar las categorías (niveles) reales de la variable en df_zeros
+  cols_zero_target <- colnames(df_zeros)[grep(target_var, colnames(df_zeros))]
+  
+  if(length(cols_zero_target) < 2) {
+    # Si ANCOM-BC2 solo generó una columna de cero estructural para el grupo de referencia
+    col_zero_1 <- cols_zero_target[1]
+    col_zero_2 <- col_zero_1 # Evitamos que rompa asignando la misma temporalmente
+  } else {
+    col_zero_1 <- cols_zero_target[1]
+    col_zero_2 <- cols_zero_target[2]
+  }
+  
+  # Nombres limpios para las categorías (ej: "Male", "Female" o "Good response")
+  cat_1 <- sub(paste0("^structural_zero_", target_var), "", col_zero_1)
+  cat_2 <- sub(paste0("^structural_zero_", target_var), "", col_zero_2)
+  
+  res <- df_res %>% 
+    dplyr::select(
+      taxon, 
+      LFC = !!sym(col_lfc), 
+      SE = !!sym(col_se), 
+      W = !!sym(col_w), 
+      P_val = !!sym(col_p), 
+      Q_val = !!sym(col_q), 
+      Diff = !!sym(col_diff)) %>%
+    left_join(df_zeros, by = "taxon") %>%
+    left_join(df_percentages, by = c("taxon" = "OTU"))
+  
+  tabla_taxonomia <- as.data.frame(tax_table(ps)) %>% rownames_to_column("taxon")
+  
+  # 4. Construcción dinámica de Biomarker_Status basándonos en las categorías reales
+  res_final <- res %>%
+    mutate(
+      Zero_Cat1 = !!sym(col_zero_1),
+      Zero_Cat2 = !!sym(col_zero_2)) %>%
+    mutate(
+      Biomarker_Status = case_when(
+        Zero_Cat1 == TRUE ~ paste("Structural Zero in", cat_1),
+        Zero_Cat2 == TRUE ~ paste("Structural Zero in", cat_2),
+        as.logical(Diff) == TRUE & LFC > 0 ~ paste("Enriched in", cat_1),
+        as.logical(Diff) == TRUE & LFC < 0 ~ paste("Enriched in", cat_2),
+        TRUE ~ "Not Significant")) %>%
+    mutate(
+      LFC   = ifelse(Zero_Cat1 == TRUE | Zero_Cat2 == TRUE, NA, LFC),
+      SE    = ifelse(Zero_Cat1 == TRUE | Zero_Cat2 == TRUE, NA, SE),
+      W     = ifelse(Zero_Cat1 == TRUE | Zero_Cat2 == TRUE, NA, W),
+      P_val = ifelse(Zero_Cat1 == TRUE | Zero_Cat2 == TRUE, NA, P_val),
+      Q_val = ifelse(Zero_Cat1 == TRUE | Zero_Cat2 == TRUE, NA, Q_val),
+      Diff  = ifelse(Zero_Cat1 == TRUE | Zero_Cat2 == TRUE, TRUE, Diff)) %>%
+    left_join(tabla_taxonomia, by = "taxon")
+  
+  # 5. Tratamiento de taxonomía (Mantiene tu lógica original intacta)
+  col_especie <- colnames(res_final)[grep("^species$", colnames(res_final), ignore.case = TRUE)]
+  col_genero  <- colnames(res_final)[grep("^genus$", colnames(res_final), ignore.case = TRUE)]
+  col_familia <- colnames(res_final)[grep("^family$", colnames(res_final), ignore.case = TRUE)]
+  
+  id_tecnico_backup <- res_final$taxon
+  
+  if(length(col_especie) > 0 && !all(is.na(res_final[[col_especie[1]]]))){
+    res_final$taxon <- res_final[[col_especie[1]]]} 
+  else if (length(col_genero) > 0 && !all(is.na(res_final[[col_genero[1]]]))){
+    res_final$taxon <- res_final[[col_genero[1]]]} 
+  else if (length(col_familia) > 0 && !all(is.na(res_final[[col_familia[1]]]))){
+    res_final$taxon <- res_final[[col_familia[1]]]}
+  
+  res_final <- res_final %>%
+    mutate(taxon = ifelse(is.na(taxon) | taxon == "" | grepl("__$", taxon), id_tecnico_backup, taxon))
+  
+  # 6. Selección final dinámica de columnas de prevalencia
+  col_prev_1 <- colnames(df_percentages)[2] # Primera categoría de prevalencia
+  col_prev_2 <- colnames(df_percentages)[3] # Segunda categoría de prevalencia
+  
+  res_final <- res_final %>%
+    select(
+      Taxon = taxon, 
+      Biomarker_Status,
+      LFC, 
+      Q_val, 
+      !!sym(col_prev_1), 
+      !!sym(col_prev_2), 
+      Diff)
+  
+  if (solo_sig) {
+    res_final <- res_final %>% 
+      dplyr::filter(Diff == TRUE)}
+  
+  return(res_final)}
 
-#ancombc2_specie_paired$zero_ind
+##According sex-----
 
-ancombc2_specie_basal <- run_ancombc2(ps_specie_basal, "response", "response")
-ancombc2_specie_pre_surgery <- run_ancombc2(ps_specie_pre_surgery, "response", "response")
+#Primero evaluar si hay diferencias entre sexos que justifiquen el ajuste
+
+###Specie------
+ancombc2_specie_basal_sex <- run_ancombc2(ps_specie_basal, "Sex", "Sex")
+ancombc2_specie_pre_surgery_sex <- run_ancombc2(ps_specie_pre_surgery, "Sex", "Sex")
+ancombc2_specie_paired_sex <- run_ancombc2(ps_specie_paired, "Sex + moment", "Sex", type = "paired")
+
+ancombc2_df_specie_basal_sex <- process_ancombc2(ancombc2_specie_basal_sex, ps_specie_basal, target_var = "Sex")
+saveRDS(ancombc2_df_specie_basal_sex, file = here("Datasets", "ancombc2_df_specie_basal_sex.rds"))
+saveRDS(ancombc2_specie_basal_sex, file = here("Datasets", "ancombc2_specie_basal_sex.rds"))
+
+ancombc2_df_specie_pre_surgery_sex <- process_ancombc2(ancombc2_specie_pre_surgery_sex, ps_specie_pre_surgery, target_var = "Sex")
+saveRDS(ancombc2_df_specie_pre_surgery_sex, file = here("Datasets", "ancombc2_df_specie_pre_surgery_sex.rds"))
+saveRDS(ancombc2_specie_pre_surgery_sex, file = here("Datasets", "ancombc2_specie_pre_surgery_sex.rds"))
+
+ancombc2_df_specie_paired_sex <- process_ancombc2(ancombc2_specie_paired_sex, ps_specie_paired, type = "paired", target_var = "Sex")
+saveRDS(ancombc2_df_specie_paired_sex, file = here("Datasets", "ancombc2_df_specie_paired_sex.rds"))
+saveRDS(ancombc2_specie_paired_sex, file = here("Datasets", "ancombc2_specie_paired_sex.rds"))
+
+###Genus-----
+
+ancombc2_genus_basal_sex <- run_ancombc2(ps_genus_basal, "Sex", "Sex")
+ancombc2_genus_pre_surgery_sex <- run_ancombc2(ps_genus_pre_surgery, "Sex", "Sex")
+ancombc2_genus_paired_sex <- run_ancombc2(ps_genus_paired, "Sex + moment", "Sex", type = "paired")
+
+ancombc2_df_genus_basal_sex <- process_ancombc2(ancombc2_genus_basal_sex, ps_genus_basal, target_var = "Sex")
+saveRDS(ancombc2_df_genus_basal_sex, file = here("Datasets", "ancombc2_df_genus_basal_sex.rds"))
+saveRDS(ancombc2_genus_basal_sex, file = here("Datasets", "ancombc2_genus_basal_sex.rds"))
+
+ancombc2_df_genus_pre_surgery_sex <- process_ancombc2(ancombc2_genus_pre_surgery_sex, ps_genus_pre_surgery, target_var = "Sex")
+saveRDS(ancombc2_df_genus_pre_surgery_sex, file = here("Datasets", "ancombc2_df_genus_pre_surgery_sex.rds"))
+saveRDS(ancombc2_genus_pre_surgery_sex, file = here("Datasets", "ancombc2_genus_pre_surgery_sex.rds"))
+
+ancombc2_df_genus_paired_sex <- process_ancombc2(ancombc2_genus_paired_sex, ps_genus_paired, type = "paired", target_var = "Sex")
+saveRDS(ancombc2_df_genus_paired_sex, file = here("Datasets", "ancombc2_df_genus_paired_sex.rds"))
+saveRDS(ancombc2_genus_paired_sex, file = here("Datasets", "ancombc2_genus_paired_sex.rds"))
+
+###Family----
+
+ancombc2_family_basal_sex <- run_ancombc2(ps_family_basal, "Sex", "Sex")
+ancombc2_family_pre_surgery_sex <- run_ancombc2(ps_family_pre_surgery, "Sex", "Sex")
+ancombc2_family_paired_sex <- run_ancombc2(ps_family_paired, "Sex + moment", "Sex", type = "paired")
+
+ancombc2_df_family_basal_sex <- process_ancombc2(ancombc2_family_basal_sex, ps_family_basal, target_var = "Sex")
+saveRDS(ancombc2_df_family_basal_sex, file = here("Datasets", "ancombc2_df_family_basal_sex.rds"))
+saveRDS(ancombc2_family_basal_sex, file = here("Datasets", "ancombc2_family_basal_sex.rds"))
+
+ancombc2_df_family_pre_surgery_sex <- process_ancombc2(ancombc2_family_pre_surgery_sex, ps_family_pre_surgery, target_var = "Sex")
+saveRDS(ancombc2_df_family_pre_surgery_sex, file = here("Datasets", "ancombc2_df_family_pre_surgery_sex.rds"))
+saveRDS(ancombc2_family_pre_surgery_sex, file = here("Datasets", "ancombc2_family_pre_surgery_sex.rds"))
+
+ancombc2_df_family_paired_sex <- process_ancombc2(ancombc2_family_paired_sex, ps_family_paired, type = "paired", target_var = "Sex")
+saveRDS(ancombc2_df_family_paired_sex, file = here("Datasets", "ancombc2_df_family_paired_sex.rds"))
+saveRDS(ancombc2_family_paired_sex, file = here("Datasets", "ancombc2_family_paired_sex.rds"))
+
+##According response------
+
+ancombc2_specie_basal <- run_ancombc2(ps_specie_basal, "response + Sex", "response")
+ancombc2_specie_pre_surgery <- run_ancombc2(ps_specie_pre_surgery, "response + Sex", "response")
 ancombc2_specie_paired <- run_ancombc2(ps_specie_paired, "moment * response", "response", type = "paired")
 
-ancombc2_genus_basal <- run_ancombc2(ps_genus_basal, "response", "response")
-ancombc2_genus_pre_surgery <- run_ancombc2(ps_genus_pre_surgery, "response", "response")
+ancombc2_genus_basal <- run_ancombc2(ps_genus_basal, "response + Sex", "response")
+ancombc2_genus_pre_surgery <- run_ancombc2(ps_genus_pre_surgery, "response + Sex", "response")
 ancombc2_genus_paired <- run_ancombc2(ps_genus_paired, "moment * response", "response", type = "paired")
 
-ancombc2_family_basal <- run_ancombc2(ps_family_basal, "response", "response")
-ancombc2_family_pre_surgery <- run_ancombc2(ps_family_pre_surgery, "response", "response")
+ancombc2_family_basal <- run_ancombc2(ps_family_basal, "response + Sex", "response")
+ancombc2_family_pre_surgery <- run_ancombc2(ps_family_pre_surgery, "response + Sex", "response")
 ancombc2_family_paired <- run_ancombc2(ps_family_paired, "moment * response", "response", type = "paired")
 
-ancombc2_phylum_basal <- run_ancombc2(ps_phylum_basal, "response", "response")
-ancombc2_phylum_pre_surgery <- run_ancombc2(ps_phylum_pre_surgery, "response", "response")
+ancombc2_phylum_basal <- run_ancombc2(ps_phylum_basal, "response + Sex", "response")
+ancombc2_phylum_pre_surgery <- run_ancombc2(ps_phylum_pre_surgery, "response + Sex", "response")
 
 
-process_ancombc2 <- function(ancom_obj, ps, type = NULL, solo_sig = TRUE) {
+process_ancombc2_irene <- function(ancom_obj, ps, type = NULL, solo_sig = TRUE) {
   df_res   <- ancom_obj$res
   df_zeros <- ancom_obj$zero_ind         
   cols_lfc <- colnames(df_res)[grep("^lfc_", colnames(df_res))] 
   
   if(is.null(type)){
     col_lfc_target <- cols_lfc[grep("response", cols_lfc)]  
-    col_lfc_target <- col_lfc_target[!grepl("sexo|Intercept", col_lfc_target)][1]}     
+    col_lfc_target <- col_lfc_target[!grepl("Sex|Intercept", col_lfc_target)][1]}     
   
   if(!is.null(type) && type == "paired"){
     col_lfc_target <- cols_lfc[grep(":", cols_lfc)][1]}      
@@ -358,9 +564,9 @@ process_ancombc2 <- function(ancom_obj, ps, type = NULL, solo_sig = TRUE) {
       dplyr::filter(Diff == TRUE)}
   return(res_final)}
 
-ancombc2_df_specie <- process_ancombc2(ancombc2_specie, ps_specie)
-saveRDS(ancombc2_df_specie, file = here("Datasets", "ancombc2_df_specie.rds"))
-saveRDS(ancombc2_specie, file = here("Datasets", "ancombc2_specie.rds"))
+
+
+
 
 ancombc2_df_specie_basal <- process_ancombc2(ancombc2_specie_basal, ps_specie_basal)
 saveRDS(ancombc2_df_specie_basal, file = here("Datasets", "ancombc2_df_specie_basal.rds"))
@@ -375,10 +581,6 @@ saveRDS(ancombc2_df_specie_paired, file = here("Datasets", "ancombc2_df_specie_p
 saveRDS(ancombc2_specie_paired, file = here("Datasets", "ancombc2_specie_paired.rds"))
 
 
-ancombc2_df_genus <- process_ancombc2(ancombc2_genus, ps_genus)
-saveRDS(ancombc2_df_genus, file = here("Datasets", "ancombc2_df_genus.rds"))
-saveRDS(ancombc2_genus, file = here("Datasets", "ancombc2_genus.rds"))
-
 ancombc2_df_genus_basal <- process_ancombc2(ancombc2_genus_basal, ps_genus_basal)
 saveRDS(ancombc2_df_genus_basal, file = here("Datasets", "ancombc2_df_genus_basal.rds"))
 saveRDS(ancombc2_genus_basal, file = here("Datasets", "ancombc2_genus_basal.rds"))
@@ -392,10 +594,6 @@ saveRDS(ancombc2_df_genus_paired, file = here("Datasets", "ancombc2_df_genus_pai
 saveRDS(ancombc2_genus_paired, file = here("Datasets", "ancombc2_genus_paired.rds"))
 
 
-ancombc2_df_family <- process_ancombc2(ancombc2_family, ps_family)
-saveRDS(ancombc2_df_family, file = here("Datasets", "ancombc2_df_family.rds"))
-saveRDS(ancombc2_family, file = here("Datasets", "ancombc2_family.rds"))
-
 ancombc2_df_family_basal <- process_ancombc2(ancombc2_family_basal, ps_family_basal)
 saveRDS(ancombc2_df_family_basal, file = here("Datasets", "ancombc2_df_family_basal.rds"))
 saveRDS(ancombc2_family_basal, file = here("Datasets", "ancombc2_family_basal.rds"))
@@ -408,9 +606,6 @@ saveRDS(ancombc2_family_pre_surgery, file = here("Datasets", "ancombc2_family_pr
 #saveRDS(ancombc2_df_family_paired, file = here("Datasets", "ancombc2_df_family_paired.rds"))
 #saveRDS(ancombc2_family_paired, file = here("Datasets", "ancombc2_family_paired.rds"))
 
-ancombc2_df_phylum <- process_ancombc2(ancombc2_phylum, ps_phylum)
-saveRDS(ancombc2_df_phylum, file = here("Datasets", "ancombc2_df_phylum.rds"))
-saveRDS(ancombc2_phylum, file = here("Datasets", "ancombc2_phylum.rds"))
 
 ancombc2_df_phylum_basal <- process_ancombc2(ancombc2_phylum_basal, ps_phylum_basal)
 saveRDS(ancombc2_df_phylum_basal, file = here("Datasets", "ancombc2_df_phylum_basal.rds"))
@@ -426,6 +621,7 @@ saveRDS(ancombc2_phylum_pre_surgery, file = here("Datasets", "ancombc2_phylum_pr
 ##Nearest Sequence Taxon Index (NSTI)----
 nsti_raw <- read_tsv(
   here("Docs", "Microbiota", "combined_marker_predicted_and_nsti.tsv.gz"))
+
 
 otu_metadata <- as.data.frame(otu_table(ps_specie))
 otu_metadata_rel <- apply(otu_metadata, 2, function(x) x/sum(x)) %>%
@@ -464,6 +660,7 @@ picrust_dictionaire <- pathway_annotation(
 data("metacyc_to_ec_reference", package = "ggpicrust2", envir = environment())
 data("ko_to_kegg_reference", package = "ggpicrust2", envir = environment())
 
+
 metacyc_kegg <- metacyc_to_ec_reference %>%
   mutate(
     ec_clean = sub(";.*", "", ec_numbers),
@@ -474,7 +671,6 @@ metacyc_kegg <- metacyc_to_ec_reference %>%
             by = c("ec_clean" = "ec_number")) %>%
   select(pathway, group = category_macro)
 
-
 tax_matrix_picrust <- picrust_dictionaire %>%
   select(pathway, description) %>%
   left_join(metacyc_kegg %>%
@@ -484,10 +680,13 @@ tax_matrix_picrust <- picrust_dictionaire %>%
   distinct(pathway, .keep_all = TRUE) %>%
   column_to_rownames("pathway") %>%
   mutate(
-    Kingdom = "Metagenome", Phylum = ifelse(is.na(group) | group == "NA", "Unclassified Function", group), Class = Phylum, 
+    Kingdom = "Metagenome", 
+    Phylum = ifelse(is.na(group) | group == "NA", "Unclassified Function", group), 
+    Class = Phylum, 
     Order = Phylum, Family = Phylum, Genus = Phylum, 
     Species = description) %>%
   as.matrix()
+
 
 otu_mat_picrust <- picrust_dictionaire %>%
   select(-description) %>%
@@ -519,8 +718,6 @@ run_ancombc_picrust <- function(ps){
     neg_lb = TRUE,
     alpha = 0.05)}
 
-ancombc_picrust <- run_ancombc_picrust(ps_picrust)
-saveRDS(ancombc_picrust, here("Datasets", "ancombc_picrust.rds"))
 
 ancombc_picrust_basal <- run_ancombc_picrust(ps_picrust_basal)
 saveRDS(ancombc_picrust_basal, here("Datasets", "ancombc_picrust_basal.rds"))
@@ -579,8 +776,6 @@ process_ancombc_picrust <- function(ancom_obj, ps_obj){
     
   return(sig_pathways_final)}
 
-ancombc_picrust_df <- process_ancombc_picrust(ancombc_picrust, ps_picrust)
-saveRDS(ancombc_picrust_df, here("Datasets", "ancombc_df_picrust.rds"))
 
 ancombc_picrust_df_basal <- process_ancombc_picrust(ancombc_picrust_basal, ps_picrust_basal)
 saveRDS(ancombc_picrust_df_basal, here("Datasets", "ancombc_df_picrust_basal.rds"))
@@ -603,6 +798,7 @@ otu_mat_kegg <- kegg_matrix_raw %>%
 data("ko_to_kegg_reference", package = "ggpicrust2", envir = environment())
 
 kegg_features <- data.frame(ko_id = rownames(otu_mat_kegg))
+
 
 tax_matrix_kegg <- kegg_features %>%
   left_join(ko_to_kegg_reference %>%
@@ -639,9 +835,6 @@ saveRDS(ps_kegg_basal, file = here("Datasets", "ps_kegg_basal.rds"))
 ps_kegg_pre_surgery <- subset_samples(ps_kegg, moment == "pre_surgery")
 saveRDS(ps_kegg_pre_surgery, file = here("Datasets", "ps_kegg_pre_surgery.rds"))
 
-
-ancombc_kegg <- run_ancombc_picrust(ps_kegg)
-saveRDS(ancombc_kegg, here("Datasets", "ancombc_kegg.rds"))
 
 ancombc_kegg_basal <- run_ancombc_picrust(ps_kegg_basal)
 saveRDS(ancombc_kegg_basal, here("Datasets", "ancombc_kegg_basal.rds"))
@@ -701,8 +894,6 @@ process_ancombc_kegg <- function(ancom_obj, ps_obj){
   
   return(sig_features_final)}
 
-ancombc_kegg_df <- process_ancombc_kegg(ancombc_kegg, ps_kegg)
-saveRDS(ancombc_kegg_df, here("Datasets", "ancombc_df_kegg.rds"))
 
 ancombc_kegg_df_basal <- process_ancombc_kegg(ancombc_kegg_basal, ps_kegg_basal)
 saveRDS(ancombc_kegg_df_basal, here("Datasets", "ancombc_df_kegg_basal.rds"))
@@ -723,8 +914,7 @@ run_ancombc_picrust_level2 <- function(ps){
     neg_lb = TRUE,
     alpha = 0.05)}
 
-ancombc_kegg_level2 <- run_ancombc_picrust_level2(ps_kegg)
-saveRDS(ancombc_kegg_level2, here("Datasets", "ancombc_kegg_level2.rds"))
+######
 
 ancombc_kegg_basal_level2 <- run_ancombc_picrust_level2(ps_kegg_basal)
 saveRDS(ancombc_kegg_basal_level2, here("Datasets", "ancombc_kegg_basal_level2.rds"))
@@ -732,6 +922,7 @@ saveRDS(ancombc_kegg_basal_level2, here("Datasets", "ancombc_kegg_basal_level2.r
 ancombc_kegg_pre_surgery_level2 <- run_ancombc_picrust_level2(ps_kegg_pre_surgery)
 saveRDS(ancombc_kegg_pre_surgery_level2, here("Datasets", "ancombc_kegg_pre_surgery_level2.rds"))
 
+View(ps_kegg)
 
 run_ancombc_picrust_level3 <- function(ps){
   ancombc2(
@@ -744,9 +935,6 @@ run_ancombc_picrust_level3 <- function(ps){
     struc_zero = TRUE,
     neg_lb = TRUE,
     alpha = 0.05)}
-
-ancombc_kegg_level3 <- run_ancombc_picrust_level3(ps_kegg)
-saveRDS(ancombc_kegg_level3, here("Datasets", "ancombc_kegg_level3.rds"))
 
 ancombc_kegg_basal_level3 <- run_ancombc_picrust_level3(ps_kegg_basal)
 saveRDS(ancombc_kegg_basal_level3, here("Datasets", "ancombc_kegg_basal_level3.rds"))
@@ -799,17 +987,11 @@ process_ancombc_picrust_levels <- function(ancom_obj){
   return(sig_levels)}
 
 
-ancombc_df_kegg_level2 <- process_ancombc_picrust_levels(ancombc_kegg_level2)
-saveRDS(ancombc_df_kegg_level2, here("Datasets", "ancombc_df_kegg_level2.rds"))
-
 ancombc_df_kegg_basal_level2 <- process_ancombc_picrust_levels(ancombc_kegg_basal_level2)
 saveRDS(ancombc_df_kegg_basal_level2, here("Datasets", "ancombc_df_kegg_basal_level2.rds"))
 
 ancombc_df_kegg_pre_surgery_level2 <- process_ancombc_picrust_levels(ancombc_kegg_pre_surgery_level2)
 saveRDS(ancombc_df_kegg_pre_surgery_level2, here("Datasets", "ancombc_df_kegg_pre_surgery_level2.rds"))
-
-ancombc_df_kegg_level3 <- process_ancombc_picrust_levels(ancombc_kegg_level3)
-saveRDS(ancombc_df_kegg_level3, here("Datasets", "ancombc_df_kegg_level3.rds"))
 
 ancombc_df_kegg_basal_level3 <- process_ancombc_picrust_levels(ancombc_kegg_basal_level3)
 saveRDS(ancombc_df_kegg_basal_level3, here("Datasets", "ancombc_df_kegg_basal_level3.rds"))

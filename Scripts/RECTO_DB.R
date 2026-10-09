@@ -231,3 +231,7 @@ recto_DB <- recto_DB %>%
 View(recto_DB[c("codigo_BB", "response")])
 #Dataset RECTO-----
 writexl::write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))
+
+
+recto_DB <- read_xlsx(
+  here("Datasets", "Recto_DB.xlsx"), col_names = TRUE)

@@ -495,7 +495,7 @@ For each biopsy, evaluable tumor fragments or regions of interest (ROIs) were ma
 
 The biopsy Immunoscore (ISB) was calculated according to the methodology described by Sissy et al. (2020, 2023). Briefly, CD3+ and CD8+ cell densities were converted into percentiles, and the mean percentile value was subsequently transformed into a final percentile score representing the ISB.
 
-In addition, an immune infiltration score was developed based on CD3+, CD4+, and CD8+ cell densities. For each marker, samples were dichotomized according to the median value of the study cohort and assigned a score of 0 (≤ median) or 1 (\> median). The individual scores were summed to generate a composite infiltration score ranging from 0 to 3, which was subsequently categorized as low, intermediate, or high immune infiltration.
+In addition, an immune infiltration score was developed based on CD3+, CD4+, and CD8+ cell densities. For each marker, samples were dichotomized according to the median value of the study cohort and assigned a score of 0 (≤ median) or 1 (> median). The individual scores were summed to generate a composite infiltration score ranging from 0 to 3, which was subsequently categorized as low, intermediate, or high immune infiltration.
 
 ```{r}
 #| label: tbl-TILS

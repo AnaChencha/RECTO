@@ -1,0 +1,190 @@
+---
+title: "RECTO: differences between biological sex"
+date: today
+format: 
+  html:
+    fontsize: medium
+    embed-resources: true
+    html-table-processing: none
+    self-contained-math: true
+    toc: true
+    toc-title: Contents
+    toc-depth: 4
+    toc-expand: 1
+    grid:
+      body-width: 1000px
+      margin-width: 250px 
+execute:
+  echo: false
+  warning: false
+editor_options:
+  chunk_output_type: console
+---
+
+Developed by: Ana Elsa Huerta Hernández and Irene Cáseda Moreno
+
+El objetivo de este reporte es evaluar las diferencias solo debidas al sexo y con ello justificar si es necesario ajustar las variables o no y qué variables. 
+
+```{r}
+#| label: load-dependencies-functions
+#| include: false
+
+source(here::here("RECTO_dependencies.R"))
+source(here::here("functions", "RECTO_functions.R"))
+```
+
+```{r}
+#| label: load-datasets
+#| include: false
+
+recto_DB <- read_xlsx(
+  here("Datasets", "Recto_DB.xlsx"), col_names = TRUE)
+
+citometry_wide <- read_xlsx(
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
+
+cytometry_long <- read_xlsx(
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
+
+ps_ASVs <- readRDS(
+  here("Datasets", "ps_ASVs.rds"))
+ps_ASVs_basal <- readRDS(
+  here("Datasets", "ps_ASVs_basal.rds"))
+ps_ASVs_pre_surgery <- readRDS(
+  here("Datasets", "ps_ASVs_pre_surgery.rds"))
+ps_ASVs_paired <- readRDS(
+  here("Datasets", "ps_ASVs_paired.rds"))
+
+
+ps_specie_basal <- readRDS(
+  here("Datasets", "ps_specie_basal.rds"))
+ancombc2_specie_basal_sex <- readRDS(
+  here("Datasets", "ancombc2_specie_basal_sex.rds"))
+ancombc2_df_specie_basal_sex <- readRDS(
+  here("Datasets", "ancombc2_df_specie_basal_sex.rds"))
+ps_specie_pre_surgery <- readRDS(
+  here("Datasets", "ps_specie_pre_surgery.rds"))
+ancombc2_specie_pre_surgery_sex <- readRDS(
+  here("Datasets", "ancombc2_specie_pre_surgery_sex.rds"))
+ancombc2_df_specie_pre_surgery_sex <- readRDS(
+  here("Datasets", "ancombc2_df_specie_pre_surgery_sex.rds"))
+ps_specie_paired <- readRDS(
+  here("Datasets", "ps_specie_paired.rds"))
+ancombc2_specie_paired_sex <- readRDS(
+  here("Datasets", "ancombc2_specie_paired_sex.rds"))
+ancombc2_df_specie_paired_sex <- readRDS(
+  here("Datasets", "ancombc2_df_specie_paired_sex.rds"))
+
+
+ps_genus_basal <- readRDS(
+  here("Datasets", "ps_genus_basal.rds"))
+ancombc2_genus_basal_sex <- readRDS(
+  here("Datasets", "ancombc2_genus_basal_sex.rds"))
+ancombc2_df_genus_basal_sex <- readRDS(
+  here("Datasets", "ancombc2_df_genus_basal_sex.rds"))
+ps_genus_pre_surgery <- readRDS(
+  here("Datasets", "ps_genus_pre_surgery.rds"))
+ancombc2_genus_pre_surgery_sex <- readRDS(
+  here("Datasets", "ancombc2_genus_pre_surgery_sex.rds"))
+ancombc2_df_genus_pre_surgery_sex <- readRDS(
+  here("Datasets", "ancombc2_df_genus_pre_surgery_sex.rds"))
+ps_genus_paired <- readRDS(
+  here("Datasets", "ps_genus_paired.rds"))
+ancombc2_genus_paired_sex <- readRDS(
+  here("Datasets", "ancombc2_genus_paired_sex.rds"))
+ancombc2_df_genus_paired_sex <- readRDS(
+  here("Datasets", "ancombc2_df_genus_paired_sex.rds"))
+
+
+ps_family_basal <- readRDS(
+  here("Datasets", "ps_family_basal.rds"))
+ancombc2_family_basal_sex <- readRDS(
+  here("Datasets", "ancombc2_family_basal_sex.rds"))
+ancombc2_df_family_basal_sex <- readRDS(
+  here("Datasets", "ancombc2_df_family_basal_sex.rds"))
+ps_family_pre_surgery <- readRDS(
+  here("Datasets", "ps_family_pre_surgery.rds"))
+ancombc2_family_pre_surgery_sex <- readRDS(
+  here("Datasets", "ancombc2_family_pre_surgery_sex.rds"))
+ancombc2_df_family_pre_surgery_sex <- readRDS(
+  here("Datasets", "ancombc2_df_family_pre_surgery_sex.rds"))
+ps_family_paired <- readRDS(
+  here("Datasets", "ps_family_paired.rds"))
+
+```
+
+# General table
+
+```{r}
+#| label: tbl-General-all-sex
+#| tbl-cap: General characteristics of all the included patients
+
+Table_general_sexo <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(Response = response, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema2, `Chemotherapy administered` = QTesquema, 
+    MMRp, `Tumour differentiation grade` = grado_diferenciacion, TNM_cT, TNM_cN, TNM_cM, `Tumour location` = localizacion, `Involved margin` = margen_afectacion,     EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Glucose_2 = glucosa_2, Cholesterol_1 = colesterol_1, Cholesterol_2 = colesterol_2, LDL_1,   LDL_2, HDL_1, HDL_2, `Cholesterol/HDL ratio 1` = relcolesterol_HDL_1, `Cholesterol/HDL ratio 2` = relcolesterol_HDL_2, Triglycerides_1 = trigliceridos_1, Triglycerides_2 = trigliceridos_2, Albumin_1 = albumina_1, Albumin_2 = albumina_2, Neutrophils_1 = neutrofilos_1, Neutrophils_2 = neutrofilos_2, Lymphocytes_1 = linfocitos_1, Lymphocytes_2 = linfocitos_2, Platelets_1 = plaquetas_1, Platelets_2 = plaquetas_2, NLR_1, NLR_2, CEA_1, CEA_2) %>% 
+  tbl_summary(by = Sex, type = list(where(is.numeric) ~ "continuous2",
+                                        all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Table_general_sexo
+```
+
+# Magnetic Resonance Imaging (MRI)
+
+```{r}
+#| label: tbl-MRI-sex
+#| tbl-cap: MRI Diffusion parameteres
+
+MRI_table <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(Response = response, `Diffusion mean 1` = difusion_mean1, `Diffusion mean 2` = difusion_mean2, `Diffusion mean Por` = dif_mean_por, `Diffusion median 1` = difusion_median1, `Diffusion median 2` = difusion_median2, `Diffusion median Por` = dif_median_por,
+         `Diffusion symmetry 1` = difusion_simetria1, `Diffusion symmetry 2` = difusion_simetria2, `Diffusion symmetry Por` = dif_simetria_por, `Diffusion kurtosis 1` = difusion_curtosis1, `Diffusion kurtosis 2` = difusion_curtosis2,
+         `Diffusion kurtosis Por` = dif_curtosis_por, `Volume cm3 1` = volumen_cm3_1, `Volume cm3 2`= volumen_cm3_2, `Volume difference` = diferencia_volumen, Sex = sexo) %>% 
+  tbl_summary(by = Sex, type = list(where(is.numeric) ~ "continuous2",
+                                                       all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+MRI_table
+```
+
+# Cytometry
+
+
+## According sex
+
+```{r}
+#| label: Table-cytometry-sex
+#| tbl-cap: Basal, post-radiotherapy (RT) post-neoadjuvant therapy (post-NAT) cytometry biomarkers
+
+Table_cytometry <- citometry_wide %>% 
+  drop_na(response) %>% 
+  select(-codigo_BB) %>% 
+  rename(Sex = sexo, Response = response, Scheme = esquema2) %>%
+  tbl_summary(by = Sex, type = list(where(is.numeric) ~ "continuous2",
+                                        all_dichotomous() ~ "categorical")) %>% 
+  add_p() %>% 
+  add_q()
+Table_cytometry
+```
+
+# Tumour Infiltrating Lymphocytes (TILs)
+
+For each biopsy, evaluable tumor fragments or regions of interest (ROIs) were manually selected, excluding areas of necrosis, acellular mucin, hemorrhage, processing artifacts, and non-tumoral tissue. Positive cells were quantified within the selected ROIs using QuPath software, generating a single measurement for each marker expressed as cell density (positive cells/mm²). Cell density was calculated by dividing the total number of immunoreactive cells detected within the ROIs by the total analyzed ROI area.
+
+The biopsy Immunoscore (ISB) was calculated according to the methodology described by Sissy et al. (2020, 2023). Briefly, CD3+ and CD8+ cell densities were converted into percentiles, and the mean percentile value was subsequently transformed into a final percentile score representing the ISB.
+
+In addition, an immune infiltration score was developed based on CD3+, CD4+, and CD8+ cell densities. For each marker, samples were dichotomized according to the median value of the study cohort and assigned a score of 0 (≤ median) or 1 (> median). The individual scores were summed to generate a composite infiltration score ranging from 0 to 3, which was subsequently categorized as low, intermediate, or high immune infiltration.
+
+```{r}
+#| label: tbl-TILS-sex
+#| tbl-cap: Tumour Infiltrating Lymphocytes (TILs)
+
+Table_TILs <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(Sex = sexo, `CD3 density`= cd3_density, `CD4 density` = cd4_density, `CD8 density` = cd8_density, `CD15 density` = cd15_density, ISB_category, nivel_infil_total, nivel_infil_cd3,
+         nivel_infil_cd4, nivel_infil_cd8, ratio_CD4_CD8) %>% 
+  tbl_summary(by = Sex, type = list(where(is.numeric) ~ "continuous2",
+                                        all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Table_TILs
+```
+
