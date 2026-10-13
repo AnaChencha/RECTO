@@ -22,6 +22,7 @@ library(microbiome)
 library(vegan)
 library(picante)
 library(ggpicrust2)
+library(ggpubr)
 
 
 # The results sent by Igor are in the folder Microbiota > Analysis_final > qiime_results

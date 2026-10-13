@@ -1,0 +1,195 @@
+# Libraries
+library(tidyverse)
+library(phyloseq)
+library(ape)
+library(vegan) 
+library(ggplot2) 
+library(ggpubr)
+
+# Definimos tus listas fijas de comparaciones fuera de la función
+my_comparisons <- list(c("Bad response", "Good response"))
+my_comparisons_2 <- list(c("Female", "Male"))
+
+
+plot_alpha_diversity <- function(physeq, 
+                                 x_var = "Sex", 
+                                 color_var = "response", 
+                                 comparisons = my_comparisons, # Por defecto usa Female vs Male
+                                 color_values = c("Bad response" = "#A51515", "Good response" = "#1b9e77"),
+                                 measures = c("Chao1", "Shannon", "Simpson", "InvSimpson")) {
+  
+  # 1. Calcular índices de diversidad alfa
+  alpha_df <- estimate_richness(physeq, measures = measures) %>%
+    rownames_to_column("sample")
+  
+  # 2. Extraer metadatos y unirlos
+  metadata <- data.frame(sample_data(physeq)) %>% 
+    rownames_to_column("sample")
+  
+  alpha_extended <- alpha_df %>%
+    left_join(metadata, by = "sample") %>%
+    drop_na(all_of(color_var), all_of(x_var)) %>% 
+    pivot_longer(
+      cols = all_of(measures),
+      names_to = "alpha_index", 
+      values_to = "value"
+    )
+  
+  # 3. Generar el gráfico
+  p <- ggplot(alpha_extended, aes(x = .data[[x_var]], y = value, color = .data[[color_var]])) + 
+    geom_boxplot(outlier.shape = NA, color = "grey30", size = 0.4) +
+    geom_jitter(width = 0.15, size = 2, alpha = 0.6) +
+    scale_color_manual(values = color_values) +
+    facet_wrap(~ alpha_index, scales = "free_y") +
+    stat_compare_means(
+      comparisons = comparisons, # Aplica la lista que tú le digas
+      method = "wilcox.test",
+      label = "p.format",
+      size = 3, 
+      paired = FALSE
+    ) +
+    theme_bw()
+  
+  return(p)
+}
+
+
+# Function: beta-divesity
+
+## Jaccard distance
+
+beta_diversity_jaccard_matrix_R <- function(ps) {
+  metadata_selected <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample") %>%
+    drop_na(response)
+  
+  ps_clean <- prune_samples(metadata_selected$sample, ps)
+  ps_clean <- prune_taxa(taxa_sums(ps_clean) > 0, ps_clean)
+  
+  jaccard_matrix_R <- distance(ps_clean, method = "jaccard", binary = TRUE)
+  pcoa_R <- pcoa(jaccard_matrix_R, correction = "lingoes")
+  
+  eigvals <- if ("Corr_eig" %in% colnames(pcoa_R$values)) {
+    pcoa_R$values$Corr_eig}
+  else {
+    pcoa_R$values$Eigenvalues}
+  
+  var_explained <- round((eigvals / sum(eigvals)) * 100, 2)
+  
+  jaccard_output <- list(
+    matrix = jaccard_matrix_R,
+    pcoa = list(
+      data = list(
+        Vectors = data.frame(pcoa_R$vectors) %>%
+          rownames_to_column("SampleID") %>%
+          rename(PC1 = Axis.1, PC2 = Axis.2),
+        Eigvals = eigvals,
+        VarExplained = var_explained)))
+  
+  return(jaccard_output)}
+
+## Bray-curtis
+
+beta_diversity_bray_curtis_matrix_R <- function(ps) {
+  metadata_selected <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample") %>%
+    drop_na(response)
+  
+  ps_clean <- prune_samples(metadata_selected$sample, ps)
+  ps_clean <- prune_taxa(taxa_sums(ps_clean) > 0, ps_clean)
+  
+  bray_matrix_R <- distance(ps_clean, method = "bray")
+  pcoa_R <- pcoa(bray_matrix_R, correction = "lingoes")
+  
+  eigvals <- if ("Corr_eig" %in% colnames(pcoa_R$values)) {
+    pcoa_R$values$Corr_eig} 
+  else {
+    pcoa_R$values$Eigenvalues}
+  
+  var_explained <- round((eigvals / sum(eigvals)) * 100, 2)
+  
+  bray_output <- list(
+    matrix = bray_matrix_R,
+    pcoa = list(
+      data = list(
+        Vectors = data.frame(pcoa_R$vectors) %>%
+          rownames_to_column("SampleID") %>%
+          rename(PC1 = Axis.1, PC2 = Axis.2),
+        Eigvals = eigvals,
+        VarExplained = var_explained)))
+  
+  return(bray_output)}
+
+
+## Plot PCoA--------
+
+plot_pcoa_sex <- function(beta_diversity_matrix, ps, title = "", columna_sexo = "Sex") {
+  
+  distance_matrix <- beta_diversity_matrix$matrix
+  pcoa_obj <- beta_diversity_matrix$pcoa
+  metadata <- data.frame(sample_data(ps))
+  
+  # 1. Alinear metadatos con la matriz y limpiar filas sin datos de sexo
+  df <- tibble(sample = rownames(as.matrix(distance_matrix))) %>%
+    left_join(
+      metadata %>% rownames_to_column("sample"),
+      by = "sample") %>%
+    drop_na(all_of(columna_sexo)) %>%
+    column_to_rownames("sample")
+  
+  samples <- rownames(df)
+  df_clean <- as.dist(as.matrix(distance_matrix)[samples, samples])
+  pcoa_coordinates <- pcoa_obj$data$Vectors
+  pcoa_values <- pcoa_obj$data$Eigvals
+  
+  # 2. Calcular varianza explicada corrigiendo autovalores negativos si existen
+  pos_eig <- pcoa_values[pcoa_values > 0]
+  var_pc1 <- round((pcoa_values[1] / sum(pos_eig)) * 100, 1)
+  var_pc2 <- round((pcoa_values[2] / sum(pos_eig)) * 100, 1)
+  
+  # 3. Unir coordenadas de la PCoA con metadatos limpios
+  pcoa_plot_data <- pcoa_coordinates %>%
+    select(sample = SampleID, PC1, PC2) %>%
+    left_join(df %>% rownames_to_column("sample"), by = "sample")
+  
+  # 4. Calcular PERMANOVA basada en la columna de sexo
+  formula_permanova <- as.formula(paste("df_clean ~", columna_sexo))
+  p_val <- adonis2(formula_permanova, data = df)
+  p_format <- round(p_val[1, "Pr(>F)"], 3)
+  
+  # 5. Calcular los centroides por sexo
+  centroids <- pcoa_plot_data %>%
+    group_by(.data[[columna_sexo]]) %>%
+    summarize(PC1 = mean(PC1), PC2 = mean(PC2), .groups = "drop")
+  
+  # 6. Generar el gráfico personalizado por sexo y sus colores
+  pcoa_plot <- ggplot(pcoa_plot_data, aes(x = PC1, y = PC2, color = .data[[columna_sexo]])) +
+    geom_vline(xintercept = 0, linetype = "dashed", color = "grey85", linewidth = 0.4) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "grey85", linewidth = 0.4) +
+    geom_point(size = 2.5, alpha = 0.8) +
+    stat_ellipse(show.legend = FALSE, linetype = "solid", linewidth = 0.5) +
+    # Centroides con bordes negros
+    geom_point(data = centroids, aes(fill = .data[[columna_sexo]]), 
+               size = 5.5, shape = 21, color = "black", show.legend = FALSE) +
+    # Paleta manual de colores solicitada
+    scale_color_manual(values = c("Male" = "darkorange", "Female" = "magenta4")) +
+    scale_fill_manual(values = c("Male" = "darkorange", "Female" = "magenta4")) +
+    labs(
+      x = paste0("PC1 (", var_pc1, "%)"), 
+      y = paste0("PC2 (", var_pc2, "%)"),
+      subtitle = paste0("PERMANOVA test, p = ", p_format),
+      color = "Sexo") +
+    ggtitle(title) +
+    theme_classic() +
+    theme(
+      plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+      plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+      axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+      axis.text     = element_text(family = "Avenir Next", size = 9),
+      legend.title  = element_text(family = "Avenir Next", face = "bold", size = 10),
+      legend.text   = element_text(family = "Avenir Next", size = 9),
+      legend.position = "right" # Activada a la derecha para identificar Male/Female
+    )
+  
+  return(pcoa_plot)
+}

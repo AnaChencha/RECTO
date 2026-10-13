@@ -30,7 +30,7 @@ El objetivo de este reporte es evaluar las diferencias solo debidas al sexo y co
 #| include: false
 
 source(here::here("RECTO_dependencies.R"))
-source(here::here("functions", "RECTO_functions.R"))
+source(here::here("functions", "RECTO_functions_2.R"))
 ```
 
 ```{r}
@@ -188,3 +188,57 @@ Table_TILs <- recto_DB %>%
 Table_TILs
 ```
 
+# Microbiome
+
+## Alpha diversity
+
+**Specie basal**
+
+```{r}
+#| label: Alpha-diversity-specie-basal-sex
+
+plot_alpha_diversity(
+  physeq = ps_specie_basal,
+  x_var = "Sex",
+  comparisons = my_comparisons_2
+)
+```
+
+
+**Specie pre-surgery**
+
+```{r}
+#| label: Alpha-diversity-specie-pre-surgery-sex
+
+plot_alpha_diversity(
+  physeq = ps_specie_pre_surgery,
+  x_var = "Sex",
+  comparisons = my_comparisons_2
+)
+```
+
+**Genus basal**
+
+```{r}
+#| label: Alpha-diversity-genus-basal-sex
+
+plot_alpha_diversity(
+  physeq = ps_genus_basal,
+  x_var = "Sex",
+  comparisons = my_comparisons_2
+)
+```
+
+**Genus pre-surgery**
+
+```{r}
+#| label: Alpha-diversity-genus-pre-surgery-sex
+
+plot_alpha_diversity(
+  physeq = ps_genus_pre_surgery,
+  x_var = "Sex",
+  comparisons = my_comparisons_2
+)
+```
+
+## Beta diversity
