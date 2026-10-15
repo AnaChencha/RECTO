@@ -670,7 +670,7 @@ momento_basal <- cytometry_long %>%
   filter(moment == "Basal") %>% 
   rename(Num_cells_Basal = Num_cells,
          per_basal = per) %>% 
-  select(-moment, -response, -sexo, -esquema, -esquema2)
+  select(-moment, -response, -sexo, -esquema2)
 
 momento_PT <- cytometry_long %>%
   filter(moment == "Post_NAT") %>% 
