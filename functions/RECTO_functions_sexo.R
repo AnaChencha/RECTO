@@ -193,3 +193,58 @@ plot_pcoa_sex <- function(beta_diversity_matrix, ps, title = "", columna_sexo = 
   
   return(pcoa_plot)
 }
+
+
+ancombc2_lfc_table <- function(df_sig) {
+  if (is.null(df_sig) || nrow(df_sig) == 0) {
+    return(knitr::asis_output("*No statistically significant results*"))}
+  
+  df <- df_sig %>%
+    filter(!is.na(LFC)) %>%
+    select(Taxon, Biomarker = Biomarker_Status, LFC, `Q-value` = Q_val) %>%
+    arrange(desc(abs(LFC)))
+  
+  if (nrow(df) == 0) {
+    return(knitr::asis_output("*No statistically significant LFC results*"))}
+  
+  df %>% 
+    knitr::kable(digits = 4, booktabs = TRUE, format = "html") %>%
+    kableExtra::kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+      full_width = FALSE,
+      position = "center",
+      font_size = 11)}
+
+
+ancombc2_lfc_graph <- function(df_sig) {
+  if (is.null(df_sig) || nrow(df_sig) == 0) {
+    return(ggplot() + theme_void() + labs(subtitle = "No statistically significant results"))}
+  
+  df_plot <- df_sig %>%
+    filter(!is.na(LFC)) %>%
+    mutate(
+      direct = ifelse(LFC > 0, "Positive LFC", "Negative LFC"),
+      Taxon = fct_reorder(Taxon, abs(LFC), .desc = FALSE))
+  
+  if (nrow(df_plot) == 0) {
+    return(ggplot() + theme_void() + labs(subtitle = "No statistically significant results"))}
+  
+  ggplot(df_plot, aes(x = Taxon, y = LFC, fill = direct)) +
+    geom_bar(stat = "identity", width = 0.65, color = "black", alpha = 0.85) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "grey40", linewidth = 0.4) +
+    coord_flip() + 
+    scale_fill_manual(values = c("Negative LFC" = "#A51515", "Positive LFC" = "#1b9e77")) +
+    theme_classic() +
+    labs(
+      x = "Taxon", 
+      y = "Log Fold Change (LFC)",
+      fill = "Direction of change") +
+    theme(
+      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40"),
+      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 10),
+      axis.text.x     = element_text(family = "Avenir Next", size = 9),
+      axis.text.y     = element_text(family = "Avenir Next", face = "italic", size = 9, color = "black"),
+      legend.title    = element_text(family = "Avenir Next", face = "bold", size = 9),
+      legend.text     = element_text(family = "Avenir Next", size = 8),
+      legend.position = "bottom")}

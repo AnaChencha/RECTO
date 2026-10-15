@@ -30,7 +30,7 @@ El objetivo de este reporte es evaluar las diferencias solo debidas al sexo y co
 #| include: false
 
 source(here::here("RECTO_dependencies.R"))
-source(here::here("functions", "RECTO_functions_2.R"))
+source(here::here("functions", "RECTO_functions_sexo.R"))
 ```
 
 ```{r}
@@ -242,3 +242,187 @@ plot_alpha_diversity(
 ```
 
 ## Beta diversity
+
+**Specie basal**
+
+```{r}
+beta_bray_basal_sexo <- beta_diversity_bray_curtis_matrix_R(ps_specie_basal)
+
+
+beta_jaccard_basal_sexo <- beta_diversity_jaccard_matrix_R(ps_specie_basal)  
+```
+
+```{r}
+#| label: Beta-diversity-specie-basal-sex
+#| fig-width: 10
+#| fig-height: 5
+
+plot_bray_basal_sex <- plot_pcoa_sex(beta_bray_basal_sexo, ps_specie_basal, title = "Bray-curtis distance")
+
+plot_jaccard_basal_sex <- plot_pcoa_sex(beta_jaccard_basal_sexo, ps_specie_basal, title = "Jaccard distance")
+
+plot_bray_basal_sex | plot_jaccard_basal_sex
+```
+
+
+**Specie pre-surgery**
+
+```{r}
+beta_bray_pre_surgery_sexo <- beta_diversity_bray_curtis_matrix_R(ps_specie_pre_surgery)
+
+
+beta_jaccard_pre_surgery_sexo <- beta_diversity_jaccard_matrix_R(ps_specie_pre_surgery)  
+```
+
+```{r}
+#| label: Beta-diversity-specie-pre-surgery-sex 
+#| fig-width: 10
+#| fig-height: 5
+
+plot_bray_pre_surgery_sex <- plot_pcoa_sex(beta_bray_pre_surgery_sexo, ps_specie_pre_surgery, title = "Bray-curtis distance")
+
+plot_jaccard_pre_surgery_sex <- plot_pcoa_sex(beta_jaccard_pre_surgery_sexo, ps_specie_pre_surgery, title = "Jaccard distance")
+
+plot_bray_pre_surgery_sex | plot_jaccard_pre_surgery_sex
+```
+
+**Genus basal**
+
+```{r}
+beta_bray_basal_genus_sexo <- beta_diversity_bray_curtis_matrix_R(ps_genus_basal)
+
+
+beta_jaccard_basal_genus_sexo <- beta_diversity_jaccard_matrix_R(ps_genus_basal)  
+```
+
+```{r}
+#| label: Beta-diversity-genus-basal-sex
+#| fig-width: 10
+#| fig-height: 5
+
+plot_bray_basal_genus_sex <- plot_pcoa_sex(beta_bray_basal_genus_sexo, ps_genus_basal, title = "Bray-curtis distance")
+
+plot_jaccard_basal_genus_sex <- plot_pcoa_sex(beta_jaccard_basal_genus_sexo, ps_genus_basal, title = "Jaccard distance")
+
+plot_bray_basal_genus_sex | plot_jaccard_basal_genus_sex
+```
+
+**Genus pre-surgery**
+
+```{r}
+beta_bray_pre_surgery_genus_sexo <- beta_diversity_bray_curtis_matrix_R(ps_genus_pre_surgery)
+
+
+beta_jaccard_pre_surgery_genus_sexo <- beta_diversity_jaccard_matrix_R(ps_genus_pre_surgery)  
+```
+
+```{r}
+#| label: Beta-diversity-genus-pre_surgery-sex
+#| fig-width: 10
+#| fig-height: 5
+
+plot_bray_pre_surgery_genus_sex <- plot_pcoa_sex(beta_bray_pre_surgery_genus_sexo, ps_genus_pre_surgery, title = "Bray-curtis distance")
+
+plot_jaccard_pre_surgery_genus_sex <- plot_pcoa_sex(beta_jaccard_pre_surgery_genus_sexo, ps_genus_pre_surgery, title = "Jaccard distance")
+
+plot_bray_pre_surgery_genus_sex | plot_jaccard_pre_surgery_genus_sex
+```
+
+## Abundance comparisons
+
+### Specie
+
+**Specie basal**
+
+```{r}
+#| label: ANCOMBC2-specie-sex-basal
+
+ancombc2_lfc_table_specie_basal_sex <- ancombc2_lfc_table(ancombc2_df_specie_basal_sex)
+ancombc2_lfc_table_specie_basal_sex
+```
+
+```{r}
+#| label: Abundance-graph-specie-basal-sex
+
+ancombc2_lfc_graph(ancombc2_df_specie_basal_sex)
+```
+
+**Specie pre-surgery**
+
+```{r}
+#| label: ANCOMBC2-specie-sex-pre-surgery
+
+ancombc2_lfc_table_specie_pre_surgery_sex <- ancombc2_lfc_table(ancombc2_df_specie_pre_surgery_sex)
+ancombc2_lfc_table_specie_pre_surgery_sex
+```
+
+```{r}
+#| label: Abundance-graph-specie-pre-surgery-sex
+
+ancombc2_lfc_graph(ancombc2_df_specie_pre_surgery_sex)
+```
+
+### Genus
+
+**Genus basal**
+
+```{r}
+#| label: ANCOMBC2-genus-sex-basal
+
+ancombc2_lfc_table_genus_basal_sex <- ancombc2_lfc_table(ancombc2_df_genus_basal_sex)
+ancombc2_lfc_table_genus_basal_sex
+```
+
+```{r}
+#| label: Abundance-graph-genus-basal-sex
+
+ancombc2_lfc_graph(ancombc2_df_genus_basal_sex)
+```
+
+**Genus pre-surgery**
+
+```{r}
+#| label: ANCOMBC2-genus-sex-pre-surgery
+
+ancombc2_lfc_table_genus_pre_surgery_sex <- ancombc2_lfc_table(ancombc2_df_genus_pre_surgery_sex)
+ancombc2_lfc_table_genus_pre_surgery_sex
+```
+
+```{r}
+#| label: Abundance-graph-genus-pre-surgery-sex
+
+ancombc2_lfc_graph(ancombc2_df_genus_pre_surgery_sex)
+```
+
+### Family
+
+**Family basal**
+
+```{r}
+#| label: ANCOMBC2-family-sex-basal
+
+ancombc2_lfc_table_family_basal_sex <- ancombc2_lfc_table(ancombc2_df_family_basal_sex)
+ancombc2_lfc_table_family_basal_sex
+```
+
+```{r}
+#| label: Abundance-graph-family-basal-sex
+
+ancombc2_lfc_graph(ancombc2_df_family_basal_sex)
+```
+
+**Family pre-surgery**
+
+```{r}
+#| label: ANCOMBC2-family-sex-pre-surgery
+
+ancombc2_lfc_table_family_pre_surgery_sex <- ancombc2_lfc_table(ancombc2_df_family_pre_surgery_sex)
+ancombc2_lfc_table_family_pre_surgery_sex
+```
+
+```{r}
+#| label: Abundance-graph-family-pre-surgery-sex
+
+ancombc2_lfc_graph(ancombc2_df_family_pre_surgery_sex)
+```
+

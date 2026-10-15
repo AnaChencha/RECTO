@@ -44,9 +44,9 @@ cytometry_long <- read_xlsx(
   here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
 my_comparisons <- list(c("Bad response", "Good response"))
 corr_matrix_basal <- read_xlsx(
-  here("Datasets", "corr_matrix.xlsx"), sheet = "corr_matrix_basal", col_names = TRUE)
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "corr_matrix_basal", col_names = TRUE)
 corr_matrix_NAT <- read_xlsx(
-  here("Datasets", "corr_matrix.xlsx"), sheet = "corr_matrix_NAT", col_names = TRUE)
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "corr_matrix_NAT", col_names = TRUE)
 
 ctDNA_QC <- read_xlsx(
   here("Datasets", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "ctDNA_QC", col_names = TRUE)
@@ -69,6 +69,12 @@ onco_maf_postNAT2 <- read.maf(here("Datasets", "maf_dataset_postNAT2.maf"),
 onco_maf_pareado <- read.maf(here("Datasets", "maf_dataset_pareada.maf"), 
                               vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
                               clinicalData = MAF_clinical_variables_paired)
+
+```
+
+```{r}
+#| label: load-datasets-microbiome
+#| include: false
 
 ps_ASVs <- readRDS(
   here("Datasets", "ps_ASVs.rds"))
@@ -243,9 +249,8 @@ ancombc_kegg_pre_surgery_level3 <- readRDS(
   here("Datasets", "ancombc_kegg_pre_surgery_level3.rds"))
 ancombc_df_kegg_pre_surgery_level3 <- readRDS(
   here("Datasets", "ancombc_df_kegg_pre_surgery_level3.rds"))
-
-
 ```
+
 
 # Flowchart participants
 
@@ -253,7 +258,7 @@ The "Good responders" group includes patients classified as TRG 1, as well as th
 
 The "Bad responders" group comprises the remaining Mandard categories (TRG 2–5), patients who did not undergo surgery due to an incomplete response (refusal of surgery) in post-neoadjuvant assessments, and those who experienced a relapse under the W&W protocol.
 
-Based on this classification, the "Good response" group includes a total of 15 patients (11 TRG 1 and 3 without a Mandard score but with a follow-up of at least 1 year). The "Bad response" group consists of 40 patients: 10 TRG 2, 16 TRG 3, 8 TRG 4, 4 TRG 5, and 2 who did not undergo surgery (1 W&W patient who relapsed and 1 patient who could not be operated on due to a poor response).
+Based on this classification, the "Good response" group includes a total of 18 patients (11 TRG 1 and 7 without a Mandard score but with a follow-up of at least 1 year). The "Bad response" group consists of 41 patients: 10 TRG2, 17 TRG3, 8 TRG4, 4 TRG5, and 2 who did not undergo surgery (1 W&W patient who relapsed and 1 patient who could not be operated on due to a poor response).
 
 ![Flowchart of patients included in RECTO study.](M:/Proyecto_recto/Codigo_analisisR/RECTO/Docs/FlowChart_paticipants.jpg){width="100%"}
 
@@ -265,7 +270,7 @@ Based on this classification, the "Good response" group includes a total of 15 p
 
 Table_general <- recto_DB %>% 
   drop_na(response) %>% 
-  select(Response = response, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema, `Chemotherapy administered` = QTesquema, 
+  select(Response = response, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema2, `Chemotherapy administered` = QTesquema, 
     MMRp, `Tumour differentiation grade` = grado_diferenciacion, TNM_cT, TNM_cN, TNM_cM, `Tumour location` = localizacion, `Involved margin` = margen_afectacion,     EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Glucose_2 = glucosa_2, Cholesterol_1 = colesterol_1, Cholesterol_2 = colesterol_2, LDL_1,   LDL_2, HDL_1, HDL_2, `Cholesterol/HDL ratio 1` = relcolesterol_HDL_1, `Cholesterol/HDL ratio 2` = relcolesterol_HDL_2, Triglycerides_1 = trigliceridos_1, Triglycerides_2 = trigliceridos_2, Albumin_1 = albumina_1, Albumin_2 = albumina_2, Neutrophils_1 = neutrofilos_1, Neutrophils_2 = neutrofilos_2, Lymphocytes_1 = linfocitos_1, Lymphocytes_2 = linfocitos_2, Platelets_1 = plaquetas_1, Platelets_2 = plaquetas_2, NLR_1, NLR_2, CEA_1, CEA_2) %>% 
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
@@ -275,11 +280,11 @@ Table_general
 
 ## ROC Curves CEA
 
-To evaluate the use of baseline CEA as a marker of good response, the R package cutpointr was utilized. This package enables the determination of an optimal cut-off point using various metrics, as well as the calculation of sensitivity (the ability to detect a good response), specificity (the ability to detect a poor response), and accuracy (acc — the agreement between the measured and true values). An AUC of 0.7 or higher was considered acceptable.
+To evaluate the use of baseline CEA as a marker of good response, the R package cutpointr was used. This package enables the determination of an optimal cut-off point using various metrics, as well as the calculation of sensitivity (the ability to detect a good response), specificity (the ability to detect a poor response), and accuracy (acc — the agreement between the measured and true values). An AUC of 0.7 or higher was considered acceptable. The stability and 95%CIs were evaluated using bootstraping resampling (1,000 iterations). 
 
 Different approaches have been evaluated:
 
-1.  Basal CEA without adjustment
+1.  Basal CEA without stratification by smoking habits
 
 ```{r}
 #| label: ROC-Curve-CEA-Basal-No-adjust
@@ -292,7 +297,7 @@ CP <- cutpointr(recto_DB, CEA_1, response,
 
 summary(CP)
 
-message("\n--- CI AUC ---")
+message("\n--- 95 % CI AUC ---")
 boot_ci(CP, AUC, in_bag = FALSE, alpha = 0.05)
 
 message("\n--- 95% CI Optimal Cutpoint ---")
@@ -307,7 +312,7 @@ boot_ci(CP, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
 plot(CP)
 ```
 
-2.  Basal CEA adjusted by smoking status (smoker, non-smoker, ex-smoker). From the model equation, a value is calculated to serve as cut-off point. Formulae: 1.0517448 + CEA_1 \* -0.3534489 + \[non-smoker \* -0.2329529\] \| \[ex-smoker \* -1.1967113\]
+2.  Basal CEA adjusted by smoking status (smoker, non-smoker, ex-smoker). From the model equation, a value is calculated to serve as cut-off point. Formulae: 1.46107778 + CEA_1 \* -0.44296988 + \[non-smoker \* -0.04757131\] \| \[ex-smoker \* -1.42353483\]
 
 ```{r}
 #| label: ROC-Curve-CEA-Basal-Smoking-adjusted
@@ -330,7 +335,7 @@ CP_variablecombinada <- cutpointr(recto_DB, variable_combinada, response,
 
 summary(CP_variablecombinada)
 
-message("\n--- CI AUC ---")
+message("\n--- 95% CI AUC ---")
 boot_ci(CP_variablecombinada, AUC, in_bag = FALSE, alpha = 0.05)
 
 message("\n--- 95% CI Optimal Cutpoint ---")
@@ -344,7 +349,7 @@ boot_ci(CP_variablecombinada, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
 plot(CP_variablecombinada)
 ```
 
-3.  Stablishing a cut-off for each subgroup (smoker, non-smoker, ex-smoker). Problem: very small sample size.
+3.  Stablishing a cut-off for each subgroup (stratification: smoker, non-smoker, ex-smoker). Problem: very small sample size.
 
 ```{r}
 #| label: ROC-Curve-CEA-Basal-Smoking-models-subgroups
@@ -356,7 +361,7 @@ CP_b <- cutpointr(recto_DB, CEA_1, response, tabaco,
 
 summary(CP_b)
 
-message("\n--- CI AUC ---")
+message("\n--- 95% CI AUC ---")
 boot_ci(CP_b, AUC, in_bag = FALSE, alpha = 0.05)
 
 message("\n--- 95% CI Optimal Cutpoint ---")
@@ -429,7 +434,7 @@ epi.tests(tabla2_kappa)
 
 Among the patients included in the 'Poor response' group, three presented with mucinous tumors (BT701, BT1014, and BT1069) and lacked diffusion-weighted imaging (DWI) data. Furthermore, two patients had both baseline and post-treatment MRI scans that were degraded by artifacts (BT927 and BT979), and another two had a second MRI that was either artifacted or of poor quality (BT1243 and BT1225). Within the 'Good response' group, one patient (BT1141) had both baseline and post-treatment scans affected by artifacts.
 
-Results have also been compared adjusting by sex, but there are no differences.
+Results have also been compared adjusting by sex, but there are no differences according with response. Diffusion mean at diagnosis was different according sex (Females had greater values - see RECTO_report_sexdifferences.html) and no differences in TNM classification were observed. 
 
 ```{r}
 #| label: tbl-MRI
@@ -511,9 +516,21 @@ Table_TILs <- recto_DB %>%
 Table_TILs
 ```
 
+Evaluating sex differences, a greater proportion of females presented were categorized with "High" CD4+ TILs (see RECTO_report_sexdifferences.html). In this sense, the infiltration level of CD4, dichotomized as High or Low was adjusted by sex. No differences were observed according with the response. 
+
+```{r}
+recto_DB$nivel_infil_cd4 <- as.factor(recto_DB$nivel_infil_cd4)
+
+cd4_infiltration_adjusted_sex <- glm(nivel_infil_cd4 ~ response + sexo, 
+                       data = recto_DB, 
+                       family = binomial)
+
+summary(cd4_infiltration_adjusted_sex)
+```
+
 # Cytometry
 
-The following table compares, at baseline, post-RT (only for RAPIDO scheme) and post-NAT each one of the markers between Good and Bad responders.
+The following table compares, at baseline, post-RT (only for RAPIDO scheme) and post-NAT each one of the markers between Good and Bad responders.To evaluate potential differences between groups, we took into account the p-value, not the adjusted (q-value).
 
 ## Cytometry - Table Good vs Bad
 
@@ -524,7 +541,7 @@ The following table compares, at baseline, post-RT (only for RAPIDO scheme) and 
 Table_cytometry <- citometry_wide %>% 
   drop_na(response) %>% 
   select(-codigo_BB) %>% 
-  rename(Sex = sexo, Response = response, Scheme = esquema, Scheme_2 = esquema2) %>%
+  rename(Sex = sexo, Response = response, Scheme = esquema2) %>%
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() %>% 
@@ -615,7 +632,7 @@ To visualize the adjustment and the differences among the populations that showe
 ```{r}
 #| label: Cytometry-significant-populations-basal
 #| fig-cap: Cytometry markers with higher changes between Good and Bad responders in the basal sample
-#| fig-width: 11
+#| fig-width: 7
 #| fig-height: 11
 
 A <- cytometry_plot(
@@ -633,23 +650,8 @@ B <- cytometry_plot(
   y_lab     = "pre-NAT %KLGR1-CD28+ \n(from single viable cells)",
   add_stats = TRUE)
 
-C <- cytometry_plot(
-  df    = Adjusted_basal, 
-  cells = "cd8pos_pd1pos", 
-  per   = "per_adj", 
-  title = "Adjusted data (p-value model = 0.041)", 
-  y_lab = "Basal %CD8+PD1+ \n(distribution of adjusted data by sex)")
-
-D <- cytometry_plot(
-  df        = Adjusted_basal, 
-  cells     = "cd8pos_pd1pos", 
-  per       = "per", 
-  title     = "Raw data", 
-  y_lab     = "Basal %CD8+PD1+ \n(from single viable cells)",
-  add_stats = TRUE)
-
-ggarrange(A, B, C, D,
-          labels = c("A", "B", "C", "D"),
+ggarrange(A, B,
+          labels = c("A", "B"),
           ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
 ```
 

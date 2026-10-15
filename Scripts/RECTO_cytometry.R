@@ -494,13 +494,15 @@ cytometry_dataset_wide <- cytometry_dataset %>%
 
 #Correlations, colinearity and normality----
 
+recto_DB <- read_xlsx(
+  here("Datasets", "Recto_DB.xlsx"), col_names = TRUE)
+
 recto_tils <- recto_DB %>% 
   select(codigo_BB, starts_with("cd"))
 
 corr_matrix <- recto_tils %>% 
   left_join(cytometry_dataset_wide, by = "codigo_BB") %>% 
   select(where(is.numeric)) 
-
 
 corr_matrix_basal <- corr_matrix %>% 
   select(!ends_with(c("RT", "NAT")))

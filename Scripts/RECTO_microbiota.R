@@ -308,9 +308,17 @@ process_ancombc2 <- function(ancom_obj, ps, type = NULL, target_var = "response"
     col_zero_2 <- cols_zero_target[2]
   }
   
-  # Nombres limpios para las categorías (ej: "Male", "Female" o "Good response")
-  cat_1 <- sub(paste0("^structural_zero_", target_var), "", col_zero_1)
-  cat_2 <- sub(paste0("^structural_zero_", target_var), "", col_zero_2)
+  # SUBFUNCIÓN DE LIMPIEZA: Corrige cadenas como "structural_zero_Sex=Female" -> "Female"
+  clean_cat_name <- function(col_name, var) {
+    name <- sub("^structural_zero", "", col_name) # Remueve prefijo estructural
+    name <- sub(paste0("^", var), "", name)        # Remueve el nombre de la variable (ej: Sex)
+    name <- gsub("[()=]", "", name)              # Limpia símbolos sobrantes como '=' o '_'
+    return(name)
+  }
+  
+  # Nombres limpios finales para las categorías (ej: "Male", "Female" o "Good response")
+  cat_1 <- clean_cat_name(col_zero_1, target_var)
+  cat_2 <- clean_cat_name(col_zero_2, target_var)
   
   res <- df_res %>% 
     dplyr::select(
@@ -326,7 +334,7 @@ process_ancombc2 <- function(ancom_obj, ps, type = NULL, target_var = "response"
   
   tabla_taxonomia <- as.data.frame(tax_table(ps)) %>% rownames_to_column("taxon")
   
-  # 4. Construcción dinámica de Biomarker_Status basándonos en las categorías reales
+  # 4. Construcción dinámica de Biomarker_Status basándonos en las categorías reales (CORREGIDO)
   res_final <- res %>%
     mutate(
       Zero_Cat1 = !!sym(col_zero_1),
@@ -382,7 +390,8 @@ process_ancombc2 <- function(ancom_obj, ps, type = NULL, target_var = "response"
     res_final <- res_final %>% 
       dplyr::filter(Diff == TRUE)}
   
-  return(res_final)}
+  return(res_final)
+}
 
 ##According sex-----
 
@@ -564,8 +573,6 @@ process_ancombc2_irene <- function(ancom_obj, ps, type = NULL, solo_sig = TRUE) 
     res_final <- res_final %>% 
       dplyr::filter(Diff == TRUE)}
   return(res_final)}
-
-
 
 
 
