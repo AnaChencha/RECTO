@@ -841,7 +841,7 @@ The same approach was applied, but restricting the analysis exclusively to patie
 #| label: Cytometry-populations-significantly-different-postNAT-RAPIDO
 
 citometria_RAPIDO_PT <- momento_PT %>%
-  filter(esquema == "1.RAPIDO") %>% 
+  filter(esquema2 == "RAPIDO") %>% 
   nest(data = -Cells) %>%
   mutate(test = purrr::map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
   unnest(test) %>% 
@@ -856,7 +856,7 @@ citometria_RAPIDO_PT <- momento_PT %>%
 set.seed(123)
 
 citometria_RAPIDO_PT_regquant <- momento_PT %>%
-  filter(esquema == "1.RAPIDO") %>% 
+  filter(esquema2 == "RAPIDO") %>% 
   mutate(response = factor(response, levels = c("Bad response", "Good response")),
          sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
   drop_na(response) %>% 
@@ -895,7 +895,7 @@ citometria_RAPIDO_PT_regquant_b <- citometria_RAPIDO_PT_regquant %>%
 set.seed(123)
 
 citometria_RAPIDO_PT_regquant2 <- momento_PT %>%
-  filter(esquema == "1.RAPIDO") %>% 
+  filter(esquema2 == "RAPIDO") %>% 
   mutate(response = factor(response, levels = c("Bad response", "Good response")),
          sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
   drop_na(response) %>% 
@@ -947,7 +947,7 @@ citometria_sig_PT
 #| fig-height: 7
 
 Adjusted_PT_RAPIDO <- momento_PT %>% 
-  filter(esquema == "1.RAPIDO") %>% 
+  filter(esquema2 == "RAPIDO") %>% 
   select(-moment) %>% 
   drop_na(response) %>% 
   inner_join(citometria_RAPIDO_PT_regquant, by = "Cells") %>% 
@@ -956,24 +956,36 @@ Adjusted_PT_RAPIDO <- momento_PT %>%
                             estimate_sexo,
                             0))
 
-A <- cytometry_plot(
-  df    = Adjusted_PT_RAPIDO,
-  cells = "cd3pos_tcrgdpos",
-  per   = "per_adj",
-  title = "Adjusted data (p-value modelo = 0.035)",
-  y_lab = "Post-NAT %CD3+TCRgd+ \n(distribution of adjusted data by sex)")
+PT_RAPIDO <- momento_PT %>% 
+  filter(esquema2 == "RAPIDO") 
 
-B <- cytometry_plot(
-  df        = Adjusted_PT_RAPIDO,
+A <- cytometry_plot(
+  df        = PT_RAPIDO,
   cells     = "cd3pos_tcrgdpos",
   per       = "per",
   title     = "Raw data",
   y_lab     = "Post-NAT %CD3+TCRgd+ \n(from single viable cells)",
   add_stats = TRUE)
 
-ggarrange(A, B,
-          labels = c("A", "B"),
-          ncol = 2, nrow = 1, common.legend = TRUE, legend = "top")
+B <- cytometry_plot(
+  df        = PT_RAPIDO,
+  cells     = "LDN_cd33dim_hladrneg",
+  per       = "per",
+  title     = "Raw data",
+  y_lab     = "Post-NAT %CD33dim HLADR-",
+  add_stats = TRUE)
+
+C <- cytometry_plot(
+  df    = Adjusted_PT_RAPIDO,
+  cells = "cd11bpos_cd14pos_cd33pos_hladrneg",
+  per   = "per",
+  title = "Distribution adjusted by sex (p = 0.07)",
+  y_lab = "Post-NAT %CD11+CD14+CD33+ \nHLDR-")
+
+
+ggarrange(A, B, C,
+          labels = c("A", "B", "C"),
+          ncol = 3, nrow = 1, common.legend = TRUE, legend = "top")
 
 ```
 
