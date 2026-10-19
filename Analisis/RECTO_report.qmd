@@ -442,7 +442,7 @@ Results have also been compared adjusting by sex, but there are no differences a
 
 MRI_table <- recto_DB %>% 
   drop_na(response) %>% 
-  select(Response = response, `Diffusion mean 1` = difusion_mean1, `Diffusion mean 2` = difusion_mean2, `Diffusion mean Por` = dif_mean_por, `Diffusion median 1` = difusion_median1, `Diffusion median 2` = difusion_median2, `Diffusion median Por` = dif_median_por,
+  select(Response = response, `Diffusion mean 1` = difusion_mean1, `Diffusion mean 2` = difusion_mean2, `Diffusion mean Per` = dif_mean_por, `Diffusion median 1` = difusion_median1, `Diffusion median 2` = difusion_median2, `Diffusion median Per` = dif_median_por,
          `Diffusion symmetry 1` = difusion_simetria1, `Diffusion symmetry 2` = difusion_simetria2, `Diffusion symmetry Por` = dif_simetria_por, `Diffusion kurtosis 1` = difusion_curtosis1, `Diffusion kurtosis 2` = difusion_curtosis2,
          `Diffusion kurtosis Por` = dif_curtosis_por, `Volume cm3 1` = volumen_cm3_1, `Volume cm3 2`= volumen_cm3_2, `Volume difference` = diferencia_volumen) %>% 
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
@@ -627,7 +627,7 @@ Adjusted_basal <- cytometry_long %>%
 
 #### Graphs: Basal
 
-To visualize the adjustment and the differences among the populations that showed the most substantial changes across any of the approaches, both the observed (true) values and the adjusted values—removing the effect of sex according to the quantile regression—were plotted.
+To visualize the adjustment and the differences among the populations that showed the most substantial changes across any of the approaches, both the observed raw values and the adjusted values—removing the effect of sex according to the quantile regression—were plotted.
 
 ```{r}
 #| label: Cytometry-significant-populations-basal
@@ -639,7 +639,7 @@ A <- cytometry_plot(
   df    = Adjusted_basal, 
   cells = "klrg1neg_cd28pos", 
   per   = "per_adj", 
-  title = "Adjusted data (p-value model = 0.058)", 
+  title = "Adjusted data (p-value model = 0.03)", 
   y_lab = "Basal %KLGR1-CD28+ \n(distribution of adjusted data by sex)")
 
 B <- cytometry_plot(
@@ -661,7 +661,7 @@ In the post-NAT sample, an unadjusted Wilcoxon signed-rank test and a sex-adjust
 
 **ALL TREATMENT SCHEMES**
 
-When considering the entire patient cohort, no statistically significant differences were observed in the post-NAT samples. The following table displays the immune populations that reached a p-value \< 0.10 (non-significant) via either the Wilcoxon test or quantile regression. **Regarding the quantile regression analysis, no populations fell below this p-value threshold when adjusting for sex alone or when adjusting for both sex and the baseline percentage.**
+When considering the entire patient cohort, no statistically significant differences were observed in the post-NAT samples. The following table displays the immune populations that reached a p-value \< 0.10 (non-significant) via either the Wilcoxon test or quantile regression. 
 
 ```{r}
 #| label: Cytometry-populations-significantly-different-postNAT
@@ -767,6 +767,28 @@ citometria_significativas_PT_ajuste_regquant_2_b <- citometria_significativas_PT
 citometria_significativas_PT2 <- rbind(citometria_significativas_PT, citometria_significativas_PT_ajuste_regquant_b)
 citometria_significativas_PT2 <- rbind(citometria_significativas_PT2, citometria_significativas_PT_ajuste_regquant_2_b)
 citometria_significativas_PT2 
+
+
+Adjusted_PT_sexo <- cytometry_long %>% 
+  filter(moment == "Post_NAT") %>% 
+  select(-moment) %>% 
+  drop_na(response) %>% 
+  inner_join(citometria_significativas_PT_ajuste_regquant , by = "Cells") %>% 
+  mutate(
+    per_adj_sexo = per - if_else(sexo == "Female",
+                                 estimate_sexo,0))
+
+
+Adjusted_PT_sexo_basal <- cytometry_long %>% 
+  filter(moment == "Post_NAT") %>% 
+  select(-moment) %>% 
+  drop_na(response) %>% 
+  inner_join(citometria_significativas_PT_ajuste_regquant_2 , by = "Cells") %>% 
+  mutate(
+    per_adj_sexo = per - (if_else(sexo == "Female",
+                                 estimate_sexo,0) + (estimate_per_basal * per)))
+
+
 ```
 
 #### Graphs: Post-NAT
@@ -888,6 +910,7 @@ citometria_sig_PT <- rbind(citometria_RAPIDO_PT, citometria_RAPIDO_PT_regquant_b
 citometria_sig_PT <- rbind(citometria_sig_PT, citometria_RAPIDO_PT_regquant2_b)
 
 citometria_sig_PT
+
 ```
 
 #### Graphs: Post-NAT RAPIDO
