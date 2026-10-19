@@ -652,7 +652,7 @@ B <- cytometry_plot(
 
 ggarrange(A, B,
           labels = c("A", "B"),
-          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+          ncol = 2, nrow = 1, common.legend = TRUE, legend = "top")
 ```
 
 ### Post-NAT
@@ -769,8 +769,7 @@ citometria_significativas_PT2 <- rbind(citometria_significativas_PT2, citometria
 citometria_significativas_PT2 
 
 
-Adjusted_PT_sexo <- cytometry_long %>% 
-  filter(moment == "Post_NAT") %>% 
+Adjusted_PT_sexo <- momento_PT %>% 
   select(-moment) %>% 
   drop_na(response) %>% 
   inner_join(citometria_significativas_PT_ajuste_regquant , by = "Cells") %>% 
@@ -778,16 +777,13 @@ Adjusted_PT_sexo <- cytometry_long %>%
     per_adj_sexo = per - if_else(sexo == "Female",
                                  estimate_sexo,0))
 
-
-Adjusted_PT_sexo_basal <- cytometry_long %>% 
-  filter(moment == "Post_NAT") %>% 
+Adjusted_PT_sexo_basal <- momento_PT %>% 
   select(-moment) %>% 
   drop_na(response) %>% 
   inner_join(citometria_significativas_PT_ajuste_regquant_2 , by = "Cells") %>% 
   mutate(
-    per_adj_sexo = per - (if_else(sexo == "Female",
-                                 estimate_sexo,0) + (estimate_per_basal * per)))
-
+    per_adj_sexo_basal = per - (if_else(sexo == "Female",
+                                 estimate_sexo,0) + (estimate_per_basal * per_basal)))
 
 ```
 
@@ -796,8 +792,10 @@ Adjusted_PT_sexo_basal <- cytometry_long %>%
 ```{r}
 #| label: Cytometry-populations-significantly-different-postNAT-plot
 #| fig-cap: Cytometry markers with higher changes between Good and Bad responders in the postNAT sample
+#| fig-width: 11
+#| fig-height: 11
 
-cytometry_plot(
+A <- cytometry_plot(
   df        = cytometry_long, 
   cells     = "P3_LDN_cd11bneg", 
   per       = "per", 
@@ -805,6 +803,33 @@ cytometry_plot(
   title     = "Raw data", 
   y_lab     = "%Post-NAT LDN CD11b- \n(from LDN)",
   add_stats = TRUE)
+
+B <- cytometry_plot(
+  df        = cytometry_long, 
+  cells     = "cd11pos_pdl1pos", 
+  per       = "per", 
+  moment    = "Post_NAT",
+  title     = "Raw data", 
+  y_lab     = "%Post-NAT CD11+PDL1+ \n(from LDN)",
+  add_stats = TRUE)
+
+C <- cytometry_plot(
+  df    = Adjusted_PT_sexo, 
+  cells = "cd11pos_pdl1pos", 
+  per   = "per_adj_sexo", 
+  title = "Adjusted data (p-value model = 0.023)", 
+  y_lab = "%Post-NAT CD11+PDL1+ \n(distribution of adjusted data by sex)")
+
+D <- cytometry_plot(
+  df    = Adjusted_PT_sexo_basal, 
+  cells = "cd11pos_pdl1pos", 
+  per   = "per_adj_sexo_basal", 
+  title = "Adjusted data (p-value model = 0.049)", 
+  y_lab = "%Post-NAT CD11+PDL1+ \n(distribution of adjusted data by sex and basal)")
+
+ggarrange(A, B, C, D,
+          labels = c("A", "B", "C", "D"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
 
 ```
 
