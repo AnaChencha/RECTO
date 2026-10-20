@@ -1,6 +1,8 @@
 
 library(corrplot)
 library(grid)
+library(tidyverse)
+library(Hmisc)
 
 #Cytometry----
 cytometry_plot <- function(df, cells = "", per = "", title = "", y_lab = "", moment = NULL, add_stats = FALSE){
@@ -40,6 +42,9 @@ cytometry_plot <- function(df, cells = "", per = "", title = "", y_lab = "", mom
 
 
 #Correlations----
+
+##Graph-----
+
 cor_mtest <- function(mat, method = "pearson", conf.level = 0.95) {
   mat <- as.matrix(mat)
   n <- ncol(mat)
@@ -75,6 +80,23 @@ plot_corr <- function(data,
   return(list(
     matriz = matriz_corr,
     p_values = testRes$p))}
+
+##Modify matrix-----
+
+aplanar_matriz_rcorr <- function(matriz_rcorr) {
+  r <- matriz_rcorr$r
+  p <- matriz_rcorr$P
+  
+  # Nos quedamos solo con la mitad inferior para evitar duplicar pares (A-B y B-A)
+  inferior <- lower.tri(p)
+  
+  tibble(
+    Variable_1  = rownames(p)[row(p)[inferior]],
+    Variable_2  = colnames(p)[col(p)[inferior]],
+    Coeficiente = r[inferior],
+    p_valor     = p[inferior]
+  )
+}
   
 #Microbiota----
 ## 1.Phylogenetic tree (MAFFT + FastTree)----

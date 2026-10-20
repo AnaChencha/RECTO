@@ -43,10 +43,10 @@ citometry_wide <- read_xlsx(
 cytometry_long <- read_xlsx(
   here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
 my_comparisons <- list(c("Bad response", "Good response"))
-corr_matrix_basal <- read_xlsx(
-  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "corr_matrix_basal", col_names = TRUE)
-corr_matrix_NAT <- read_xlsx(
-  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "corr_matrix_NAT", col_names = TRUE)
+corr_matrix_basal <- readRDS(
+  here("Datasets", "corr_matrix_basal.rds"))
+corr_matrix_NAT <- readRDS(
+  here("Datasets", "corr_matrix_NAT.rds"))
 
 ctDNA_QC <- read_xlsx(
   here("Datasets", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "ctDNA_QC", col_names = TRUE)
@@ -991,7 +991,7 @@ ggarrange(A, B, C,
 
 ### Basal vs Post_NAT
 
-The following are the populations that showed the most significant changes in any of the groups; comparisons were made using paired, non-parametric tests (Basal vs. Post-NAT).
+The following are the populations that showed the most significant changes in any of the groups; comparisons were made using paired, non-parametric tests (Basal vs. Post-NAT). Only significant comparisons in one of the groups according with the unadjusted p-value are presented. 
 
 **Good Responders**
 
@@ -1010,7 +1010,7 @@ sig__BvsPT_GR <- cytometry_wide_3 %>%
   mutate(test = purrr::map(.x=data, ~wilcox.test(Pair(Basal, Post_NAT)~1, data=.x) %>% tidy))%>%
   unnest(test) %>% 
   mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.1) %>%
+  dplyr::filter(p.value < 0.05) %>%
   select(Cells, p.value, p.adjust) %>% 
   arrange(p.value)
 sig__BvsPT_GR 
@@ -1030,13 +1030,15 @@ sig__BvsPT_BR <- cytometry_wide_3 %>%
   mutate(test = purrr::map(.x=data, ~wilcox.test(Pair(Basal, Post_NAT)~1, data=.x) %>% tidy))%>%
   unnest(test) %>% 
   mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.1) %>%
+  dplyr::filter(p.value < 0.05) %>%
   select(Cells, p.value, p.adjust) %>% 
   arrange(p.value)
 sig__BvsPT_BR 
 ```
 
-####Graphs: Basl vs Post-NAT
+####Graphs: Basal vs Post-NAT
+
+**Lymphocytes cells**
 
 ```{r}
 #| label: Cytometry-populations-significantly-different-paired
@@ -1209,51 +1211,21 @@ E <- citometry_wide %>%
         panel.border = element_rect(colour = "white",), 
         strip.text.x = element_blank())
 
-G <- citometry_wide %>% 
-  drop_na(cd11pos_pdl1pos_Basal) %>% 
-  drop_na(cd11pos_pdl1pos_Post_NAT) %>% 
-  select(codigo_BB, response, cd11pos_pdl1pos_Basal, cd11pos_pdl1pos_Post_NAT) %>% 
-  drop_na(response) %>% 
-  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
-  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
-         Cells = str_replace_all(Cells, "_p", "p")) %>% 
-  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
-  mutate(Cells = factor(Cells),
-         moment = factor(moment)) %>% 
-  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
-                     label = "p.format", size = 5.5, paired = TRUE)+
-  labs(title = "", x= "", y = "%CD11b+PDL1+ \n(from single viable cells)")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
 
-ggarrange(A, B, C, D, E, G, 
-          labels = c("A", "B", "C", "D", "E", "F"),
+
+ggarrange(A, B, C, D, E, 
+          labels = c("A", "B", "C", "D", "E"),
           ncol = 2, nrow = 3, common.legend = TRUE, legend = "top")
 
 ```
 
-**Myeloid populations**
+**Myeloid cells**
 
 ```{r}
 #| label: Cytometry-myeloid-populations-significantly-different-paired
 #| fig-cap:  Cytometry myeloid populations with significant changes between Basal and postNAT samples in Good and Bad responders.
 #| fig-width: 10
-#| fig-height: 20
+#| fig-height: 27
 
 A <- citometry_wide %>% 
   drop_na(LDN_cd101pos_Basal) %>% 
@@ -1449,9 +1421,41 @@ G <- citometry_wide %>%
         panel.border = element_rect(colour = "white",), 
         strip.text.x = element_blank())
 
-ggarrange(A, B, C, D, E, G, 
-          labels = c("A", "B", "C", "D", "E", "G"),
-          ncol = 2, nrow = 3, common.legend = TRUE, legend = "top")
+H <- citometry_wide %>% 
+  drop_na(cd11pos_pdl1pos_Basal) %>% 
+  drop_na(cd11pos_pdl1pos_Post_NAT) %>% 
+  select(codigo_BB, response, cd11pos_pdl1pos_Basal, cd11pos_pdl1pos_Post_NAT) %>% 
+  drop_na(response) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Cells", values_to = "per") %>%
+  mutate(Cells = str_replace_all(Cells, "t_NAT", "tNAT"), 
+         Cells = str_replace_all(Cells, "_p", "p")) %>% 
+  separate(Cells, into=c("Cells", "moment"), sep= "_") %>%
+  mutate(Cells = factor(Cells),
+         moment = factor(moment)) %>% 
+  mutate(moment = factor(moment, labels = c("Basal", "PostNAT"))) %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "%CD11b+PDL1+ \n(from single viable cells)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+ggarrange(A, B, C, D, E, G, H, 
+          labels = c("A", "B", "C", "D", "E", "F", "G"),
+          ncol = 2, nrow = 4, common.legend = TRUE, legend = "top")
 ```
 
 ## Dynamics
@@ -1469,97 +1473,32 @@ Friedman_GR <- cytometry_wide_3 %>%
   filter(response == "Good response") %>% 
   group_by(Cells) %>% 
   summarise(
-    test = list(
-      friedman.test(cbind(Basal, Fin_RT, Post_NAT)))
+    # Test completo de Friedman
+    test = list(friedman.test(cbind(Basal, Fin_RT, Post_NAT))),
+    
+    # Calculo del Wilcoxon pareado
+    p_w_Basal_FinRT   = wilcox.test(Basal, Fin_RT, paired = TRUE)$p.value,
+    p_w_Basal_PostNAT = wilcox.test(Basal, Post_NAT, paired = TRUE)$p.value,
+    p_w_FinRT_PostNAT = wilcox.test(Fin_RT, Post_NAT, paired = TRUE)$p.value
   ) %>% 
-  mutate(p_value = purrr::map_dbl(test, ~ .x$p.value)) %>% 
-  filter(p_value < 0.1) %>% 
-  arrange(p_value) %>% 
-  print(n = 11)
-```
+  # Extrae valor de p del test de Friedman
+  mutate(p_Friedman = purrr::map_dbl(test, ~ .x$p.value)) %>% 
+  # Filtramos por lo significativo
+  filter(p_Friedman < 0.05) %>% 
+  # Aplicamos ajuste de Bonferroni fila por fila multiplicando 3 comparaciones
+  rowwise() %>% 
+  mutate(
+    p_adj_Basal_FinRT   = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[1],
+    p_adj_Basal_PostNAT = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[2],
+    p_adj_FinRT_PostNAT = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[3]
+  ) %>% 
+  ungroup() %>% 
+  # Seleccionamos las columnas de la tabla final 
+  select(Cells, p_Friedman, p_adj_Basal_FinRT, p_adj_Basal_PostNAT, p_adj_FinRT_PostNAT) %>% 
+  arrange(p_Friedman)
 
-```{r}
-#| label: Cytometry-populations-dynamics-friedman-test-good-responders-df
-
-df_Friedman <- cytometry_wide_3 %>% 
-  drop_na(Post_NAT, Basal, Fin_RT) %>% 
-  pivot_longer(cols = c("Post_NAT", "Basal", "Fin_RT"), names_to = "moment", values_to = "per") %>% 
-  mutate(moment = factor(moment, levels = c("Basal", "Fin_RT", "Post_NAT")))
-```
-
-```{r}
-#| label: Cytometry-populations-RAPIDO-dynamics-friedman-test-good-responders
-#| fig-cap: Cytometry populations with/near to significant changes along the treatment in Good responders with RAPIDO scheme. 
-#| fig-width: 10
-#| fig-height: 15
-
-A <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "cd3pos_tcrgdpos") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%CD3+TCRgd+")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-B <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "cd11bpos_cd14pos_cd33pos_hladrneg") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%CD11b+CD14+cd33+HLADR-")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-
-C <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "cd11bpos") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%CD11b+")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-ggarrange(A, B, C, 
-          labels = c("A", "B", "C"),
-          ncol = 1, nrow = 3, common.legend = TRUE, legend = "top")
+# Imprimimos el resultado
+print(Friedman_GR, n = 11)
 ```
 
 **Bad responders**
@@ -1573,19 +1512,55 @@ Friedman_BR <- cytometry_wide_3 %>%
   filter(response == "Bad response") %>% 
   group_by(Cells) %>% 
   summarise(
-    test = list(
-      friedman.test(cbind(Basal, Fin_RT, Post_NAT)))) %>% 
-  mutate(p_value = purrr::map_dbl(test, ~ .x$p.value)) %>% 
-  filter(p_value < 0.1) %>% 
-  arrange(p_value) %>% 
-  print(n = 11)
+    # Test completo de Friedman
+    test = list(friedman.test(cbind(Basal, Fin_RT, Post_NAT))),
+    
+    # Calculo del Wilcoxon pareado
+    p_w_Basal_FinRT   = wilcox.test(Basal, Fin_RT, paired = TRUE)$p.value,
+    p_w_Basal_PostNAT = wilcox.test(Basal, Post_NAT, paired = TRUE)$p.value,
+    p_w_FinRT_PostNAT = wilcox.test(Fin_RT, Post_NAT, paired = TRUE)$p.value
+  ) %>% 
+  # Extrae valor de p del test de Friedman
+  mutate(p_Friedman = purrr::map_dbl(test, ~ .x$p.value)) %>% 
+  # Filtramos por lo significativo
+  filter(p_Friedman < 0.05) %>% 
+  # Aplicamos ajuste de Bonferroni fila por fila multiplicando 3 comparaciones
+  rowwise() %>% 
+  mutate(
+    p_adj_Basal_FinRT   = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[1],
+    p_adj_Basal_PostNAT = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[2],
+    p_adj_FinRT_PostNAT = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[3]
+  ) %>% 
+  ungroup() %>% 
+  # Seleccionamos las columnas de la tabla final 
+  select(Cells, p_Friedman, p_adj_Basal_FinRT, p_adj_Basal_PostNAT, p_adj_FinRT_PostNAT) %>% 
+  arrange(p_Friedman)
+
+# Imprimimos el resultado
+print(Friedman_BR, n = 11)
 ```
 
+### Graphs dynamics
+
+Only those immune populations that showed statistically significant changes in at least one of the groups are presented.
+
+
 ```{r}
-#| label: Cytometry-populations-RAPIDO-dynamics-friedman-test-bad-responders
-#| fig-cap: Cytometry populations significant changes along the treatment in Bad responders with RAPIDO scheme. A Post-hoc analysis was performed to determine where the differences were found and significant differences were only detected in the populations - LDN CXCR2+CXCR4- y CD11b+PDL1+ (graphs C y D).
+#| label: Cytometry-populations-dynamics-friedman-test-good-responders-df
+
+df_Friedman <- cytometry_wide_3 %>% 
+  drop_na(Post_NAT, Basal, Fin_RT) %>% 
+  pivot_longer(cols = c("Post_NAT", "Basal", "Fin_RT"), names_to = "moment", values_to = "per") %>% 
+  mutate(moment = factor(moment, levels = c("Basal", "Fin_RT", "Post_NAT")))
+```
+
+**Lymphocytes**
+
+```{r}
+#| label: Cytometry-populations-RAPIDO-dynamics-friedman-test-lymphocytes
+#| fig-cap: Immune cell populations analyzed via cytometry that showed significant changes during the course of treatment in one of the groups receiving the RAPIDO regimen. CD8+CD4- and CD8+TCRgd+ cells exhibited significant changes at various time points in the "Good response" group, whereas in the "Bad response" group, CD3+TCRgd+ cells did not show such changes. The remaining immune cell populations experienced significant changes over time only in the "Bad response" group.
 #| fig-width: 10
-#| fig-height: 24
+#| fig-height: 25
 
 A <- df_Friedman %>% 
   drop_na(response) %>% 
@@ -1610,6 +1585,104 @@ A <- df_Friedman %>%
 
 B <- df_Friedman %>% 
   drop_na(response) %>% 
+  filter(Cells == "cd3pos_tcrgdpos") %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  labs(title = "", x= "", y = "%CD3+TCRgd+")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+C <- df_Friedman %>% 
+  drop_na(response) %>% 
+  filter(Cells == "klrg1neg_cd28pos") %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  labs(title = "", x= "", y = "%KLRG1-CD28+")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+ggarrange(A, B, C, 
+          labels = c("A", "B", "C"),
+          ncol = 1, nrow = 3, common.legend = TRUE, legend = "top")
+```
+
+**Myeloid cells**
+
+```{r}
+#| label: Cytometry-populations-RAPIDO-dynamics-friedman-test-myeloid-cells
+#| fig-cap: Myeloid immune cell populations analyzed via cytometry that showed significant changes during the course of treatment in one of the groups receiving the RAPIDO regimen. CD11+CD14+CD33+HLADR- cells exhibited significant changes at various time points only in the "Good response" group. The remaining immune cell populations experienced significant changes over time only in the "Bad response" group.
+#| fig-width: 10
+#| fig-height: 30
+
+A <- df_Friedman %>% 
+  drop_na(response) %>% 
+  filter(Cells == "cd11bpos_cd14pos_cd33pos_hladrneg") %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  labs(title = "", x= "", y = "%CD11b+CD14+cd33+HLADR-")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+
+B <- df_Friedman %>% 
+  drop_na(response) %>% 
+  filter(Cells == "cd11pos_pdl1pos") %>% 
+  ggboxplot(x= "moment", y= "per", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  labs(title = "", x= "", y = "%CD11b+PDL1+")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+C <- df_Friedman %>% 
+  drop_na(response) %>% 
   filter(Cells == "LDN_cxcr2neg_cxcr4neg") %>% 
   ggboxplot(x= "moment", y= "per", facet.by= "response", 
             width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
@@ -1629,14 +1702,14 @@ B <- df_Friedman %>%
         panel.border = element_rect(colour = "white",), 
         strip.text.x = element_blank())
   
-C <- df_Friedman %>% 
+D <- df_Friedman %>% 
   drop_na(response) %>% 
   filter(Cells == "LDN_cxcr2pos_cxcr4neg") %>% 
   ggboxplot(x= "moment", y= "per", facet.by= "response", 
             width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
   scale_color_manual(values = c("red", "chartreuse4"))+
   geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%LDN CXCR2+CXCR4-", subtitle = "Post hoc, diferente Basal vas Post_NAT p = 0.012")+
+  labs(title = "", x= "", y = "%LDN CXCR2+CXCR4-")+
   theme(panel.background = element_blank(),
         axis.line=element_line(color="black"),
         axis.text.x = element_text(size = 14),  
@@ -1650,273 +1723,150 @@ C <- df_Friedman %>%
         panel.border = element_rect(colour = "white",), 
         strip.text.x = element_blank())
 
-D <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "cd11pos_pdl1pos") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%CD11b+ PDL1+", subtitle = "Post hoc, diferente Basal vas Post_NAT p = 0.014")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-E <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "klrg1neg_cd28pos") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%KLRG1- CD28+")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-ggarrange(A, B, C, D, E, 
-          labels = c("A", "B", "C", "D", "E"),
-          ncol = 1, nrow = 5, common.legend = TRUE, legend = "top")
-```
-
-```{r}
-#| label: Cytometry-populations-RAPIDO-dynamics-friedman-test-good-responders-near-to-significant
-#| fig-cap: Cytometry populations near to significant changes along the treatment in Good responders with RAPIDO scheme. 
-#| fig-width: 10
-#| fig-height: 20
-
-A <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "cd4pos_pd1pos") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%CD4+ PD1+")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-B <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "P2_cd8neg_cd4pos") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%CD8- CD4+")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-C <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "P3_LDN_cd11bneg") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%LDN CD11b-")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-D <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "FceRIa_pos") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%FceRIa+")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
 
 ggarrange(A, B, C, D, 
           labels = c("A", "B", "C", "D"),
           ncol = 1, nrow = 4, common.legend = TRUE, legend = "top")
 ```
 
-# Correlations, colinearity and normality
+# Correlations
+
+Correlation analyses were performed between tissue-infiltrating lymphocytes (TILs) and plasma immune populations using both Pearson and Spearman rank correlation methods. When variables exhibit outliers and deviate from a normal distribution, the Spearman correlation is preferred. While the Pearson method assesses linear relationships, Spearman evaluates monotonic associations; its calculation is not based on raw continuous values but on ranked data, determining whether changes in one variable are consistently associated with changes in another, regardless of linearity. A standard approach involves comparing results from both methods. If discrepancies arise, data are visualized graphically to assess whether the underlying relationship is linear or non-linear, thereby allowing the selection of the most appropriate statistical method. Only significant results are shown. 
+
+## Basal
 
 ```{r}
 #| label: Correlations-matrices
 #| results: hide
 
-corr_matrix_basal_LDN <- corr_matrix_basal %>% 
-  select(ends_with("density"), 
-         contains("LDN"))
+lista_correlacion <- c("infiltracion_cd3", "cd3_percentil", "infiltracion_cd4", "infiltracion_cd8",
+                       "cd8_percentil", "ISB_percentage", "infiltracion_total",
+                       "cd3_density", "cd4_density", "cd8_density", "ratio_CD4_CD8", "cd15_density")
 
-corr_matrix_basal_cd11b <- corr_matrix_basal %>% 
-  select(ends_with("density"),
-         starts_with("cd11"))
+lista_correlacion_2 <- c("infiltracion_cd3", "cd3_percentil", "infiltracion_cd4", "infiltracion_cd8",
+                         "cd8_percentil", "ISB_percentage", "infiltracion_total",
+                         "cd3_density", "cd4_density", "cd8_density", "ratio_CD4_CD8")
 
-corr_matrix_basal_linfocitos <- corr_matrix_basal %>% 
-  select(ends_with("density"), 
-         contains(c("cd3", "cd8", "cd4")))
+matriz_num_basal <- as.matrix(corr_matrix_basal)
 
-corr_matrix_basal_otros <- corr_matrix_basal %>% 
-  select(ends_with("density"), 
-         contains(c("Fce", "fox", "klrg")))
-  
+#Calcular Pearson
+res_pearson_basal <- rcorr(matriz_num_basal, type = "pearson") %>% 
+  aplanar_matriz_rcorr() %>% 
+  rename(r_Pearson = Coeficiente, p_Pearson = p_valor)
 
-corr_matrix_NAT_LDN <- corr_matrix_NAT %>% 
-  select(ends_with("density"), contains("LDN"))
+#Calcular Spearman
+res_spearman_basal <- rcorr(matriz_num_basal, type = "spearman") %>% 
+  aplanar_matriz_rcorr() %>% 
+  rename(rho_Spearman = Coeficiente, p_Spearman = p_valor)
 
-corr_matrix_NAT_cd11b <- corr_matrix_NAT %>% 
-  select(ends_with("density"), starts_with("cd11"))
+#Unir, ajustar valores P y filtrar lo significativo
+tabla_correlaciones_basal <- res_pearson_basal %>% 
+  left_join(res_spearman_basal, by = c("Variable_1", "Variable_2")) %>%
+  mutate(
+    # Ajuste de p-valores usando False Discovery Rate (FDR)
+    p_adj_Pearson  = p.adjust(p_Pearson, method = "fdr"),
+    p_adj_Spearman = p.adjust(p_Spearman, method = "fdr")
+  ) %>% 
+  # FILTRADO: Nos quedamos solo si el p-valor ajustado de Pearson O de Spearman es < 0.05
+  filter(p_Pearson < 0.05 | p_Spearman < 0.05) %>% 
+  # Ordenamos los resultados de mayor a menor significación según Spearman
+  arrange(p_Spearman) %>% 
+  filter(Variable_1 %in% lista_correlacion | Variable_2 %in% lista_correlacion) %>% 
+  filter(!Variable_1 %in% lista_correlacion_2)
 
-corr_matrix_NAT_linfocitos <- corr_matrix_NAT %>% 
-  select(ends_with("density"), contains(c("cd3", "cd8", "cd4")))
+print(tabla_correlaciones_basal, n = 20)
 
-corr_matrix_NAT_otros <- corr_matrix_NAT %>% 
-  select(ends_with("density"), contains(c("Fce", "fox", "klrg")))
+lista_final_basal <-  tabla_correlaciones_basal %>% 
+  reframe(categorias = unique(c(Variable_1, Variable_2))) %>% 
+  pull(categorias) 
+
+
+matriz_filtrada_basal <- corr_matrix_basal %>% 
+  select(all_of(lista_final_basal))
+
+names(matriz_filtrada_basal) <- gsub("_Basal", "", names(matriz_filtrada_basal))
+
+
 ```
 
-Correlation analyses were performed between tissue-infiltrating lymphocytes (TILs) and plasma immune populations using both Pearson and Spearman rank correlation methods. When variables exhibit outliers and deviate from a normal distribution, the Spearman correlation is preferred. While the Pearson method assesses linear relationships, Spearman evaluates monotonic associations; its calculation is not based on raw continuous values but on ranked data, determining whether changes in one variable are consistently associated with changes in another, regardless of linearity. A standard approach involves comparing results from both methods. If discrepancies arise, data are visualized graphically to assess whether the underlying relationship is linear or non-linear, thereby allowing the selection of the most appropriate statistical method.
-
-## Basal
 
 ```{r}
-#| label: Correlation-TILs-LDNs
-#| fig-cap: Correlation TILs vs cytometry LDNs. First graph Pearson. Second graph spearman.
+#| label: Correlation-TILs-cytometry
+#| fig-cap: Most significant correlations between TILs and circulating immune cells measure in basal sample. First graph Pearson. Second graph spearman.
 #| fig-width: 12
 #| fig-height: 7
 #| results: 'hide'
 
 par(mfrow = c(1, 2))
 
-plot_corr(corr_matrix_basal_LDN, method = "pearson", title = "", conf.level = 0.95,
+plot_corr(matriz_filtrada_basal, method = "pearson", title = "", conf.level = 0.95,
           order = "alphabet")
 
-plot_corr(corr_matrix_basal_LDN, method = "spearman", title = "",
+plot_corr(matriz_filtrada_basal, method = "spearman", title = "",
           conf.level = 0.95,
           order = "alphabet")
-```
-
-```{r}
-#| label: Correlation-TILs-CD11pos
-#| fig-cap: Correlation TILs vs cytometry CD11b+ population. First graph Pearson. Second graph spearman.
-#| fig-width: 12
-#| fig-height: 6
-#| results: 'hide'
-
-par(mfrow = c(1, 2))
-
-plot_corr(corr_matrix_basal_cd11b, method = "pearson", title = "", conf.level = 0.95,
-          order = "alphabet")
-
-plot_corr(corr_matrix_basal_cd11b, method = "spearman", title = "",
-          conf.level = 0.95,
-          order = "alphabet")
-```
-
-```{r}
-#| label: Correlation-TILS-basal-biomarkers-cytometry
-#| fig-cap: Correlation TILs vs basal cytometry biomarkers. First graph Pearson. Second graph spearman.
-#| fig-width: 10
-#| fig-height: 5
-#| results: 'hide'
-
-par(mfrow = c(1, 2))
-
-plot_corr(corr_matrix_basal_otros, method = "pearson", title = "", conf.level = 0.95,
-          order = "alphabet")
-
-plot_corr(corr_matrix_basal_otros, method = "spearman", title = "",
-          conf.level = 0.95,
-          order = "alphabet")
-
-```
-
-```{r}
-#| label: Correlation-TILs-basal-lymphocytes
-#| fig-cap: Correlation TILs vs basal cytometry lymphocytes markers. First graph Pearson. Second graph spearman.
-#| fig-width: 13
-#| fig-height: 8
-#| results: 'hide'
-
-par(mfrow = c(1, 2))
-
-plot_corr(corr_matrix_basal_linfocitos, method = "pearson", title = "", conf.level = 0.95,
-          order = "alphabet")
-
-plot_corr(corr_matrix_basal_linfocitos, method = "spearman", title = "",
-          conf.level = 0.95,
-          order = "alphabet")
-
 ```
 
 ## Post-NAT
 
 ```{r}
-#| label: Correlation-TILs-LDNs-postNAT
-#| fig-cap: Correlation TILs vs post-NAT cytometry LDNs. First graph Pearson. Second graph spearman.
+#| label: Correlations-matrices-Post-NAT
+#| results: hide
+#| 
+matriz_num_NAT <- as.matrix(corr_matrix_NAT)
+
+#Calcular Pearson
+res_pearson_NAT <- rcorr(matriz_num_NAT, type = "pearson") %>% 
+  aplanar_matriz_rcorr() %>% 
+  rename(r_Pearson = Coeficiente, p_Pearson = p_valor)
+
+#Calcular Spearman
+res_spearman_NAT <- rcorr(matriz_num_NAT, type = "spearman") %>% 
+  aplanar_matriz_rcorr() %>% 
+  rename(rho_Spearman = Coeficiente, p_Spearman = p_valor)
+
+#Unir, ajustar valores P y filtrar lo significativo
+tabla_correlaciones_NAT <- res_pearson_NAT %>% 
+  left_join(res_spearman_NAT, by = c("Variable_1", "Variable_2")) %>%
+  mutate(
+    # Ajuste de p-valores usando False Discovery Rate (FDR)
+    p_adj_Pearson  = p.adjust(p_Pearson, method = "fdr"),
+    p_adj_Spearman = p.adjust(p_Spearman, method = "fdr")
+  ) %>% 
+  # FILTRADO: Nos quedamos solo si el p-valor ajustado de Pearson O de Spearman es < 0.05
+  filter(p_Pearson < 0.05 | p_Spearman < 0.05) %>% 
+  # Ordenamos los resultados de mayor a menor significación según Spearman
+  arrange(p_Spearman) %>% 
+  filter(Variable_1 %in% lista_correlacion | Variable_2 %in% lista_correlacion) %>% 
+  filter(!Variable_1 %in% lista_correlacion_2) 
+
+print(tabla_correlaciones_NAT, n = 20)
+
+lista_final_NAT <-  tabla_correlaciones_NAT %>% 
+  reframe(categorias = unique(c(Variable_1, Variable_2))) %>% 
+  pull(categorias) 
+
+
+matriz_filtrada_NAT <- corr_matrix_NAT %>% 
+  select(all_of(lista_final_NAT))
+
+names(matriz_filtrada_NAT) <- gsub("_Post_NAT", "", names(matriz_filtrada_NAT))
+```
+
+
+```{r}
+#| label: Correlation-TILs-postNAT
+#| fig-cap: Most significant correlations between TILs and circulating immune cells measure in post-NAT sample. First graph Pearson. Second graph spearman.
 #| fig-width: 12
 #| fig-height: 7
 #| results: 'hide'
 
 par(mfrow = c(1, 2))
 
-plot_corr(corr_matrix_NAT_LDN, method = "pearson", title = "", conf.level = 0.95,
+plot_corr(matriz_filtrada_NAT, method = "pearson", title = "", conf.level = 0.95,
           order = "alphabet")
 
-plot_corr(corr_matrix_NAT_LDN, method = "spearman", title = "",
+plot_corr(matriz_filtrada_NAT, method = "spearman", title = "",
           conf.level = 0.95,
           order = "alphabet")
 ```

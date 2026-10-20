@@ -494,49 +494,41 @@ cytometry_dataset_wide <- cytometry_dataset %>%
 
 #Correlations, colinearity and normality----
 
-recto_DB <- read_xlsx(
-  here("Datasets", "Recto_DB.xlsx"), col_names = TRUE)
-
 recto_tils <- recto_DB %>% 
-  select(codigo_BB, starts_with("cd"))
+  select(codigo_BB, matches("cd|ISB|infil|ratio_CD4"))
 
 corr_matrix <- recto_tils %>% 
   left_join(cytometry_dataset_wide, by = "codigo_BB") %>% 
+  drop_na(codigo_BB) %>% 
+  column_to_rownames(var = "codigo_BB") %>% 
   select(where(is.numeric)) 
 
 corr_matrix_basal <- corr_matrix %>% 
   select(!ends_with(c("RT", "NAT")))
 
-corr_matrix_basal_LDN <- corr_matrix_basal %>% 
-  select(ends_with("density"), starts_with("LDN"))
-
-corr_matrix_basal_cd11b <- corr_matrix_basal %>% 
-  select(ends_with("density"), starts_with("cd11"))
-
-corr_matrix_basal_linfocitos <- corr_matrix_basal %>% 
-  select(ends_with("density"), contains(c("cd3", "cd8", "cd4")))
-
-corr_matrix_basal_otros <- corr_matrix_basal %>% 
-  select(ends_with("density"), contains(c("Fce", "fox", "klrg")))
-
 
 corr_matrix_NAT <- corr_matrix %>% 
   select(!ends_with(c("RT", "Basal")))
 
-corr_matrix_NAT_LDN <- corr_matrix_NAT %>% 
-  select(ends_with("density"), starts_with("LDN"))
 
-corr_matrix_NAT_cd11b <- corr_matrix_NAT %>% 
-  select(ends_with("density"), starts_with("cd11"))
-
-corr_matrix_NAT_linfocitos <- corr_matrix_NAT %>% 
-  select(ends_with("density"), contains(c("cd3", "cd8", "cd4")))
-
-corr_matrix_NAT_otros <- corr_matrix_NAT %>% 
-  select(ends_with("density"), contains(c("Fce", "fox", "klrg")))
-
-
-writexl::write_xlsx(list("cytometry_dataset" = cytometry_dataset, "cytometry_dataset_wide" = cytometry_dataset_wide, 
-                    "corr_matrix_basal" = corr_matrix_basal, "corr_matrix_NAT" = corr_matrix_NAT, "corr_matrix_basal_otros" = corr_matrix_basal_otros),
+writexl::write_xlsx(list("cytometry_dataset" = cytometry_dataset, "cytometry_dataset_wide" = cytometry_dataset_wide),
                     here("Datasets", "RECTO_cytometry.xlsx"))
+
+saveRDS(corr_matrix_basal, here("Datasets", "corr_matrix_basal.rds"))
+
+saveRDS(corr_matrix_NAT, here("Datasets", "corr_matrix_NAT.rds"))
+
+
+
+
+
+
+
+
+library(tidyverse)
+library(rstatix)
+
+# Suponiendo que tu variable categórica se llama 'nivel_grupo' 
+# y está dentro de tu data frame junto a las numéricas.
+
 
