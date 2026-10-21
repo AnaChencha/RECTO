@@ -492,11 +492,20 @@ cytometry_dataset_wide <- cytometry_dataset %>%
 
 
 
-#Correlations, colinearity and normality----
+#Correlations:TILs vs CIC----
+
+##TILs: tumor infiltrating lymphocytes; CIC: circulating immune cells
+
+recto_DB <- read_xlsx(
+  here("Datasets", "Recto_DB.xlsx"), col_names = TRUE)
 
 recto_tils <- recto_DB %>% 
   select(codigo_BB, matches("cd|ISB|infil|ratio_CD4"))
 
+citometry_wide <- read_xlsx(
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
+
+##Correlation matrix------
 corr_matrix <- recto_tils %>% 
   left_join(cytometry_dataset_wide, by = "codigo_BB") %>% 
   drop_na(codigo_BB) %>% 
@@ -506,9 +515,37 @@ corr_matrix <- recto_tils %>%
 corr_matrix_basal <- corr_matrix %>% 
   select(!ends_with(c("RT", "NAT")))
 
-
 corr_matrix_NAT <- corr_matrix %>% 
   select(!ends_with(c("RT", "Basal")))
+
+##Lists correlations------
+
+lista_final_basal <-  tabla_correlaciones_basal %>% 
+  reframe(categorias = unique(c(Variable_1, Variable_2))) %>% 
+  pull(categorias) 
+
+
+tils_lista <- recto_tils %>% 
+  drop_na(codigo_BB) %>% 
+  column_to_rownames(var = "codigo_BB") %>% 
+  select(where(is.numeric)) %>% 
+  colnames() 
+
+CIC_basal <- citometry_wide %>% 
+  drop_na(codigo_BB) %>% 
+  select(!ends_with(c("RT", "NAT"))) %>% 
+  column_to_rownames(var = "codigo_BB") %>% 
+  select(where(is.numeric)) %>%
+  colnames() 
+
+CIC_NAT <- citometry_wide %>% 
+  drop_na(codigo_BB) %>% 
+  select(!ends_with(c("RT", "Basal"))) %>% 
+  column_to_rownames(var = "codigo_BB") %>% 
+  select(where(is.numeric)) %>%
+  colnames() 
+
+
 
 
 writexl::write_xlsx(list("cytometry_dataset" = cytometry_dataset, "cytometry_dataset_wide" = cytometry_dataset_wide),
@@ -518,17 +555,13 @@ saveRDS(corr_matrix_basal, here("Datasets", "corr_matrix_basal.rds"))
 
 saveRDS(corr_matrix_NAT, here("Datasets", "corr_matrix_NAT.rds"))
 
+saveRDS(CIC_basal, here("Datasets", "CIC_basal.rds"))
+
+saveRDS(CIC_NAT, here("Datasets", "CIC_NAT.rds"))
+
+saveRDS(tils_lista, here("Datasets", "tils_lista.rds"))
 
 
 
-
-
-
-
-library(tidyverse)
-library(rstatix)
-
-# Suponiendo que tu variable categórica se llama 'nivel_grupo' 
-# y está dentro de tu data frame junto a las numéricas.
 
 
