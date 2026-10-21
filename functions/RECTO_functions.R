@@ -1,8 +1,4 @@
 
-library(corrplot)
-library(grid)
-library(tidyverse)
-library(Hmisc)
 
 #Cytometry----
 cytometry_plot <- function(df, cells = "", per = "", title = "", y_lab = "", moment = NULL, add_stats = FALSE){
@@ -43,43 +39,31 @@ cytometry_plot <- function(df, cells = "", per = "", title = "", y_lab = "", mom
 
 #Correlations----
 
-##Graph-----
-
-cor_mtest <- function(mat, method = "pearson", conf.level = 0.95) {
-  mat <- as.matrix(mat)
-  n <- ncol(mat)
-  p.mat <- matrix(NA, n, n)
-  diag(p.mat) <- 0
-  for (i in 1:(n - 1)) {
-    for (j in (i + 1):n) {
-      tmp <- cor.test(mat[, i], mat[, j],
-                      method = method,
-                      conf.level = conf.level,
-                      exact = FALSE)  # importante para Spearman
-      p.mat[i, j] <- p.mat[j, i] <- tmp$p.value}}
-  colnames(p.mat) <- rownames(p.mat) <- colnames(mat)
-  return(list(p = p.mat))}
-
-plot_corr <- function(data,
-                      method = "pearson", 
-                      title = "Correlación",
-                      conf.level = 0.95,
-                      order = "alphabet") {
-  matriz_corr <- cor(data, method = method, use = "pairwise.complete.obs")
-  testRes <- cor_mtest(data, method = method, conf.level = conf.level)
-  corrplot(matriz_corr,
-           p.mat = testRes$p,
-           method = "circle",
-           type = "lower",
-           insig = "label_sig",
-           pch.cex = 2,
-           title = title,
-           mar = c(0, 0, 0, 0),
-           diag = FALSE,
-           order = order)
-  return(list(
-    matriz = matriz_corr,
-    p_values = testRes$p))}
+calcular_cor <- function(df, variables_x, variables_y, metodo) {
+  
+  # Generar todas las combinaciones posibles de pares de variables
+  combinaciones <- expand.grid(CIC = variables_x, TILS = variables_y, stringsAsFactors = FALSE)
+  
+  # Calcular coeficiente y p-valor crudo para cada par
+  resultados <- combinaciones %>%
+    rowwise() %>%
+    mutate(
+      # Ejecuta el test estadístico nativo de R para cada par
+      test = list(cor.test(df[[CIC]], df[[TILS]], method = metodo, exact = FALSE)),
+      # Extrae el coeficiente (r o rho)
+      Coeficiente = test$estimate,
+      # Extrae el p-valor SIN AJUSTAR
+      p_original = test$p.value
+    ) %>%
+    ungroup() %>%
+    select(-test)
+  
+  # 3. APLICAR AJUSTE FDR DE FORMA GLOBAL SOBRE TODOS LOS TEST REALIZADOS
+  resultados <- resultados %>%
+    mutate(p_ajustado_FDR = p.adjust(p_original, method = "fdr"))
+  
+  return(resultados)
+}
 
 ##Modify matrix-----
 

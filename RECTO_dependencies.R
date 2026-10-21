@@ -50,6 +50,10 @@ suppressMessages({
   library(pheatmap)
   library(ggpicrust2)
   library(ggvenn)
+  library(grid)
+  library(Hmisc)
+  library(psych)
+  library(tibble)
   
  })
 
