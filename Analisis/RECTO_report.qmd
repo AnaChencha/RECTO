@@ -211,6 +211,8 @@ ancombc_kegg_df_pre_surgery_adjSex <- readRDS(
   here("Datasets", "ancombc_kegg_df_pre_surgery_adjSex.rds"))
 
 
+ps_kegg_basal_level2 <- readRDS(
+  here("Datasets", "ps_kegg_basal_level2.rds"))
 ancombc_kegg_basal_level2 <- readRDS(
   here("Datasets", "ancombc_kegg_basal_level2.rds"))
 ancombc_kegg_basal_level2_adjSex <- readRDS(
@@ -221,6 +223,8 @@ ancombc_df_kegg_basal_level2_adjSex <- readRDS(
   here("Datasets", "ancombc_df_kegg_basal_level2_adjSex.rds"))
 
 
+ps_kegg_pre_surgery_level2 <- readRDS(
+  here("Datasets", "ps_kegg_pre_surgery_level2.rds"))
 ancombc_kegg_pre_surgery_level2 <- readRDS(
   here("Datasets", "ancombc_kegg_pre_surgery_level2.rds"))
 ancombc_df_kegg_pre_surgery_level2 <- readRDS(
@@ -231,6 +235,8 @@ ancombc_df_kegg_pre_surgery_level2_adjSex <- readRDS(
   here("Datasets", "ancombc_df_kegg_pre_surgery_level2_adjSex.rds"))
 
 
+ps_kegg_basal_level3 <- readRDS(
+  here("Datasets", "ps_kegg_basal_level3.rds"))
 ancombc_kegg_basal_level3 <- readRDS(
   here("Datasets", "ancombc_kegg_basal_level3.rds"))
 ancombc_df_kegg_basal_level3 <- readRDS(
@@ -241,6 +247,8 @@ ancombc_df_kegg_basal_level3_adjSex <- readRDS(
   here("Datasets", "ancombc_df_kegg_basal_level3_adjSex.rds"))
 
 
+ps_kegg_pre_surgery_level3 <- readRDS(
+  here("Datasets", "ps_kegg_pre_surgery_level3.rds"))
 ancombc_kegg_pre_surgery_level3 <- readRDS(
   here("Datasets", "ancombc_kegg_pre_surgery_level3.rds"))
 ancombc_df_kegg_pre_surgery_level3 <- readRDS(
