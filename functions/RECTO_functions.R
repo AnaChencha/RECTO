@@ -70,7 +70,7 @@ calcular_cor <- function(df, variables_x, variables_y, metodo) {
 aplanar_matriz_rcorr <- function(matriz_rcorr) {
   r <- matriz_rcorr$r
   p <- matriz_rcorr$P
-  
+
   # Nos quedamos solo con la mitad inferior para evitar duplicar pares (A-B y B-A)
   inferior <- lower.tri(p)
   

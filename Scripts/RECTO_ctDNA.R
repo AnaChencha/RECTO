@@ -153,7 +153,7 @@ MAF_clinical_variables_filtered <- MAF_clinical_variables_all %>%
          Response = response) %>% 
   mutate(Sex = factor(Sex),
          BMI_cat = factor(BMI_cat, 
-                          levels = c("underweight", "normalweight", "overweight", "obesity")),
+                          levels = c("underweight", "normal", "overweight", "obesity")),
          Scheme = factor(Scheme), 
          Age = as.character(Age)) %>% 
   select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Sex, BMI_cat, Age, Scheme, Response, TNM_cT, TNM_cN) %>% 

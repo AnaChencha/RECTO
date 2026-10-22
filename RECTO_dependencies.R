@@ -61,9 +61,13 @@ suppressMessages({
  conflicted::conflicts_prefer(
    dplyr::filter,
    dplyr::lag,
+   dplyr::coalesce,
+   dplyr::summarize,
    stats::cor,
    stats::cov,
    ComplexHeatmap::pheatmap,
    stats::var,
    stats::median,
-   stats::sd)
+   stats::sd,
+   phyloseq::distance,
+ )

@@ -745,10 +745,16 @@ saveRDS(ancombc_picrust_pre_surgery, here("Datasets", "ancombc_picrust_pre_surge
 saveRDS(ancombc_picrust_pre_surgery_adjSex, here("Datasets", "ancombc_picrust_pre_surgery_adjSex.rds"))
 
 
+ancombc_picrust_pre_surgery_adjSex <- readRDS(
+  here("Datasets", "ancombc_picrust_pre_surgery_adjSex.rds"))
+
+ps_picrust_pre_surgery <- readRDS(
+  here("Datasets", "ps_picrust_pre_surgery.rds"))
+
 ancombc_picrust_df_pre_surgery <- process_ancombc_picrust(ancombc_picrust_pre_surgery, ps_picrust_pre_surgery)
 ancombc_picrust_df_pre_surgery_adjSex <- process_ancombc_picrust(ancombc_picrust_pre_surgery_adjSex, ps_picrust_pre_surgery)
 saveRDS(ancombc_picrust_df_pre_surgery, here("Datasets", "ancombc_df_picrust_pre_surgery.rds"))
-saveRDS(ancombc_picrust_pre_surgery_adjSex, here("Datasets", "ancombc_picrust_pre_surgery_adjSex.rds"))
+saveRDS(ancombc_picrust_df_pre_surgery_adjSex, here("Datasets", "ancombc_picrust_df_pre_surgery_adjSex.rds"))
 
 ##KEGG KO----
 
@@ -893,15 +899,31 @@ saveRDS(ancombc_kegg_df_pre_surgery_adjSex, here("Datasets", "ancombc_kegg_df_pr
 ###Level2: CHO metabolism----
 #codificado en Phylum
 
+ps_kegg_basal <- readRDS(
+  here("Datasets", "ps_kegg_basal.rds"))
+
+ps_kegg_pre_surgery <- readRDS(
+  here("Datasets", "ps_kegg_pre_surgery.rds"))
+
+
 ps_kegg_basal_level2 <- tax_glom(ps_kegg_basal, taxrank = "Phylum")
+saveRDS(ps_kegg_basal_level2, here("Datasets", "ps_kegg_basal_level2.rds"))
 
 ps_kegg_pre_surgery_level2 <- tax_glom(ps_kegg_pre_surgery, taxrank = "Phylum")
+saveRDS(ps_kegg_pre_surgery_level2, here("Datasets", "ps_kegg_pre_surgery_level2.rds"))
 
 ####Basal--------
 ancombc_kegg_basal_level2 <- run_ancombc_picrust(ps_kegg_basal_level2)
 ancombc_kegg_basal_level2_adjSex <- run_ancombc_picrust(ps_kegg_basal_level2, "response + Sex")
 saveRDS(ancombc_kegg_basal_level2, here("Datasets", "ancombc_kegg_basal_level2.rds"))
 saveRDS(ancombc_kegg_basal_level2_adjSex, here("Datasets", "ancombc_kegg_basal_level2_adjSex.rds"))
+
+
+ancombc_kegg_basal_level2_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_basal_level2_adjSex.rds"))
+
+ancombc_kegg_basal_level2 <- readRDS(
+  here("Datasets", "ancombc_kegg_basal_level2.rds"))
 
 ancombc_df_kegg_basal_level2 <- process_ancombc_kegg(ancombc_kegg_basal_level2, ps_kegg_basal_level2)
 ancombc_df_kegg_basal_level2_adjSex <- process_ancombc_kegg(ancombc_kegg_basal_level2_adjSex, ps_kegg_basal_level2)
@@ -926,6 +948,12 @@ saveRDS(ancombc_df_kegg_pre_surgery_level2_adjSex, here("Datasets", "ancombc_df_
 ps_kegg_basal_level3 <- tax_glom(ps_kegg_basal, taxrank = "Class")
 
 ps_kegg_pre_surgery_level3 <- tax_glom(ps_kegg_pre_surgery, taxrank = "Class")
+
+ps_kegg_basal_level3 <- tax_glom(ps_kegg_basal, taxrank = "Phylum")
+saveRDS(ps_kegg_basal_level3, here("Datasets", "ps_kegg_basal_level3.rds"))
+
+ps_kegg_pre_surgery_level3 <- tax_glom(ps_kegg_pre_surgery, taxrank = "Phylum")
+saveRDS(ps_kegg_pre_surgery_level3, here("Datasets", "ps_kegg_pre_surgery_level3.rds"))
 
 ####Basal------
 

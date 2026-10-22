@@ -98,10 +98,6 @@ ps_ASVs_paired <- readRDS(
 
 ps_specie <- readRDS(
   here("Datasets", "ps_specie.rds"))
-ancombc2_specie <- readRDS(
-  here("Datasets", "ancombc2_specie.rds"))
-ancombc2_df_specie <- readRDS(
-  here("Datasets", "ancombc2_df_specie.rds"))
 ps_specie_basal <- readRDS(
   here("Datasets", "ps_specie_basal.rds"))
 ancombc2_specie_basal <- readRDS(
@@ -123,10 +119,6 @@ ancombc2_df_specie_paired <- readRDS(
 
 ps_genus <- readRDS(
   here("Datasets", "ps_genus.rds"))
-ancombc2_genus <- readRDS(
-  here("Datasets", "ancombc2_genus.rds"))
-ancombc2_df_genus <- readRDS(
-  here("Datasets", "ancombc2_df_genus.rds"))
 ps_genus_basal <- readRDS(
   here("Datasets", "ps_genus_basal.rds"))
 ancombc2_genus_basal <- readRDS(
@@ -148,10 +140,6 @@ ancombc2_df_genus_paired <- readRDS(
 
 ps_family <- readRDS(
   here("Datasets", "ps_family.rds"))
-ancombc2_family <- readRDS(
-  here("Datasets", "ancombc2_family.rds"))
-ancombc2_df_family <- readRDS(
-  here("Datasets", "ancombc2_df_family.rds"))
 ps_family_basal <- readRDS(
   here("Datasets", "ps_family_basal.rds"))
 ancombc2_family_basal <- readRDS(
@@ -177,84 +165,90 @@ ps_phylum_pre_surgery <- readRDS(
 nsti_data <- read_excel(here("Datasets", "nsti_final.xlsx"))
 
 
-ps_picrust <- readRDS(
-  here("Datasets", "ps_picrust.rds"))
-ancombc_picrust <- readRDS(
-  here("Datasets", "ancombc_picrust.rds"))
-ancombc_df_picrust <- readRDS(
-  here("Datasets", "ancombc_df_picrust.rds"))
-
 ps_picrust_basal <- readRDS(
   here("Datasets", "ps_picrust_basal.rds"))
 ancombc_picrust_basal <- readRDS(
   here("Datasets", "ancombc_picrust_basal.rds"))
+ancombc_picrust_basal_adjSex <- readRDS(
+  here("Datasets", "ancombc_picrust_basal_adjSex.rds"))
 ancombc_df_picrust_basal <- readRDS(
   here("Datasets", "ancombc_df_picrust_basal.rds"))
+ancombc_picrust_df_basal_adjSex <- ancombc_df_picrust_basal <- readRDS(
+  here("Datasets", "ancombc_picrust_df_basal_adjSex.rds"))
 
 ps_picrust_pre_surgery <- readRDS(
   here("Datasets", "ps_picrust_pre_surgery.rds"))
 ancombc_picrust_pre_surgery <- readRDS(
   here("Datasets", "ancombc_picrust_pre_surgery.rds"))
+ancombc_picrust_pre_surgery_adjSex <- readRDS(
+  here("Datasets", "ancombc_picrust_pre_surgery_adjSex.rds"))
 ancombc_df_picrust_pre_surgery <- readRDS(
   here("Datasets", "ancombc_df_picrust_pre_surgery.rds"))
+ancombc_picrust_df_pre_surgery_adjSex <- ancombc_df_picrust_basal <- readRDS(
+  here("Datasets", "ancombc_picrust_df_pre_surgery_adjSex.rds"))
 
-
-ps_kegg  <- readRDS(
-  here("Datasets", "ps_kegg.rds"))
-ancombc_kegg <- readRDS(
-  here("Datasets", "ancombc_kegg.rds"))
-ancombc_df_kegg <- readRDS(
-  here("Datasets", "ancombc_df_kegg.rds"))
 
 ps_kegg_basal <- readRDS(
   here("Datasets", "ps_kegg_basal.rds"))
 ancombc_kegg_basal <- readRDS(
   here("Datasets", "ancombc_kegg_basal.rds"))
+ancombc_kegg_basal_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_basal_adjSex.rds"))
 ancombc_df_kegg_basal <- readRDS(
   here("Datasets", "ancombc_df_kegg_basal.rds"))
+ancombc_kegg_df_basal_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_df_basal_adjSex.rds"))
 
 ps_kegg_pre_surgery <- readRDS(
   here("Datasets", "ps_kegg_pre_surgery.rds"))
 ancombc_kegg_pre_surgery <- readRDS(
   here("Datasets", "ancombc_kegg_pre_surgery.rds"))
+ancombc_kegg_pre_surgery_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_pre_surgery_adjSex.rds"))
 ancombc_df_kegg_pre_surgery <- readRDS(
   here("Datasets", "ancombc_df_kegg_pre_surgery.rds"))
-
-
-ancombc_kegg_level2 <- readRDS(
-  here("Datasets", "ancombc_kegg_level2.rds"))
-ancombc_df_kegg_level2 <- readRDS(
-  here("Datasets", "ancombc_df_kegg_level2.rds"))
+ancombc_kegg_df_pre_surgery_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_df_pre_surgery_adjSex.rds"))
 
 
 ancombc_kegg_basal_level2 <- readRDS(
   here("Datasets", "ancombc_kegg_basal_level2.rds"))
+ancombc_kegg_basal_level2_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_basal_level2_adjSex.rds"))
 ancombc_df_kegg_basal_level2 <- readRDS(
   here("Datasets", "ancombc_df_kegg_basal_level2.rds"))
+ancombc_df_kegg_basal_level2_adjSex <- readRDS(
+  here("Datasets", "ancombc_df_kegg_basal_level2_adjSex.rds"))
 
 
 ancombc_kegg_pre_surgery_level2 <- readRDS(
   here("Datasets", "ancombc_kegg_pre_surgery_level2.rds"))
 ancombc_df_kegg_pre_surgery_level2 <- readRDS(
   here("Datasets", "ancombc_df_kegg_pre_surgery_level2.rds"))
-
-
-ancombc_kegg_level3 <- readRDS(
-  here("Datasets", "ancombc_kegg_level3.rds"))
-ancombc_df_kegg_level3 <- readRDS(
-  here("Datasets", "ancombc_df_kegg_level3.rds"))
+ancombc_kegg_pre_surgery_level2_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_pre_surgery_level2_adjSex.rds"))
+ancombc_df_kegg_pre_surgery_level2_adjSex <- readRDS(
+  here("Datasets", "ancombc_df_kegg_pre_surgery_level2_adjSex.rds"))
 
 
 ancombc_kegg_basal_level3 <- readRDS(
   here("Datasets", "ancombc_kegg_basal_level3.rds"))
 ancombc_df_kegg_basal_level3 <- readRDS(
   here("Datasets", "ancombc_df_kegg_basal_level3.rds"))
+ancombc_kegg_basal_level3_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_basal_level3_adjSex.rds"))
+ancombc_df_kegg_basal_level3_adjSex <- readRDS(
+  here("Datasets", "ancombc_df_kegg_basal_level3_adjSex.rds"))
 
 
 ancombc_kegg_pre_surgery_level3 <- readRDS(
   here("Datasets", "ancombc_kegg_pre_surgery_level3.rds"))
 ancombc_df_kegg_pre_surgery_level3 <- readRDS(
   here("Datasets", "ancombc_df_kegg_pre_surgery_level3.rds"))
+ancombc_kegg_pre_surgery_level3_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_pre_surgery_level3_adjSex.rds"))
+ancombc_df_kegg_pre_surgery_level3_adjSex <- readRDS(
+  here("Datasets", "ancombc_df_kegg_pre_surgery_level3_adjSex.rds"))
 ```
 
 
@@ -303,10 +297,10 @@ CP <- cutpointr(recto_DB, CEA_1, response,
 
 summary(CP)
 
-message("\n--- 95 % CI AUC ---")
+cat("\n--- 95 % CI AUC ---")
 boot_ci(CP, AUC, in_bag = FALSE, alpha = 0.05)
 
-message("\n--- 95% CI Optimal Cutpoint ---")
+cat("\n--- 95% CI Optimal Cutpoint ---")
 boot_ci(CP, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
 
 ```
@@ -341,10 +335,10 @@ CP_variablecombinada <- cutpointr(recto_DB, variable_combinada, response,
 
 summary(CP_variablecombinada)
 
-message("\n--- 95% CI AUC ---")
+cat("\n--- 95% CI AUC ---")
 boot_ci(CP_variablecombinada, AUC, in_bag = FALSE, alpha = 0.05)
 
-message("\n--- 95% CI Optimal Cutpoint ---")
+cat("\n--- 95% CI Optimal Cutpoint ---")
 boot_ci(CP_variablecombinada, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
 ```
 
@@ -367,10 +361,10 @@ CP_b <- cutpointr(recto_DB, CEA_1, response, tabaco,
 
 summary(CP_b)
 
-message("\n--- 95% CI AUC ---")
+cat("\n--- 95% CI AUC ---")
 boot_ci(CP_b, AUC, in_bag = FALSE, alpha = 0.05)
 
-message("\n--- 95% CI Optimal Cutpoint ---")
+cat("\n--- 95% CI Optimal Cutpoint ---")
 boot_ci(CP_b, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
 ```
 
@@ -638,8 +632,8 @@ To visualize the adjustment and the differences among the populations that showe
 ```{r}
 #| label: Cytometry-significant-populations-basal
 #| fig-cap: Cytometry markers with higher changes between Good and Bad responders in the basal sample
-#| fig-width: 7
-#| fig-height: 11
+#| fig-width: 11
+#| fig-height: 7
 
 A <- cytometry_plot(
   df    = Adjusted_basal, 
@@ -949,8 +943,8 @@ citometria_sig_PT
 ```{r}
 #| label: Cytometry-populations-significantly-different-postNAT-RAPIDO-plot
 #| fig-cap:  Cytometry markers with higher changes between Good and Bad responders in the postNAT sample in patients with RAPIDO scheme
-#| fig-width: 15
-#| fig-height: 7
+#| fig-width: 10
+#| fig-height: 11
 
 Adjusted_PT_RAPIDO <- momento_PT %>% 
   filter(esquema2 == "RAPIDO") %>% 
@@ -991,7 +985,7 @@ C <- cytometry_plot(
 
 ggarrange(A, B, C,
           labels = c("A", "B", "C"),
-          ncol = 3, nrow = 1, common.legend = TRUE, legend = "top")
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
 
 ```
 
@@ -1042,9 +1036,9 @@ sig__BvsPT_BR <- cytometry_wide_3 %>%
 sig__BvsPT_BR 
 ```
 
-####Graphs: Basal vs Post-NAT
+#### Graphs: Basal vs Post-NAT
 
-**Lymphocytes cells**
+**Lymphocytes**
 
 ```{r}
 #| label: Cytometry-populations-significantly-different-paired
@@ -1565,8 +1559,8 @@ df_Friedman <- cytometry_wide_3 %>%
 ```{r}
 #| label: Cytometry-populations-RAPIDO-dynamics-friedman-test-lymphocytes
 #| fig-cap: Immune cell populations analyzed via cytometry that showed significant changes during the course of treatment in one of the groups receiving the RAPIDO regimen. CD8+CD4- and CD8+TCRgd+ cells exhibited significant changes at various time points in the "Good response" group, whereas in the "Bad response" group, CD3+TCRgd+ cells did not show such changes. The remaining immune cell populations experienced significant changes over time only in the "Bad response" group.
-#| fig-width: 10
-#| fig-height: 25
+#| fig-width: 7
+#| fig-height: 17
 
 A <- df_Friedman %>% 
   drop_na(response) %>% 
@@ -1641,8 +1635,8 @@ ggarrange(A, B, C,
 ```{r}
 #| label: Cytometry-populations-RAPIDO-dynamics-friedman-test-myeloid-cells
 #| fig-cap: Myeloid immune cell populations analyzed via cytometry that showed significant changes during the course of treatment in one of the groups receiving the RAPIDO regimen. CD11+CD14+CD33+HLADR- cells exhibited significant changes at various time points only in the "Good response" group. The remaining immune cell populations experienced significant changes over time only in the "Bad response" group.
-#| fig-width: 10
-#| fig-height: 30
+#| fig-width: 7
+#| fig-height: 25
 
 A <- df_Friedman %>% 
   drop_na(response) %>% 
@@ -1799,7 +1793,7 @@ print(tabla_combinada, n=20)
 
 A <- tabla_pearson_basal %>% 
   filter(p_original < 0.05) %>% 
-  arrange(TILS) %>% 
+  arrange(TILS, CIC) %>% 
   mutate(
     CIC = gsub("_Basal", "", CIC, fixed= FALSE)
   ) %>% 
@@ -1825,7 +1819,7 @@ A <- tabla_pearson_basal %>%
 
 B <- tabla_spearman_basal %>% 
   filter(p_original < 0.05) %>% 
-  arrange(TILS) %>% 
+  arrange(TILS, CIC) %>% 
   mutate(
     CIC = gsub("_Basal", "", CIC, fixed= FALSE)
   ) %>% 
@@ -1910,7 +1904,7 @@ print(tabla_combinada_NAT, n=20)
 
 A <- tabla_pearson_NAT %>% 
   filter(p_original < 0.05) %>% 
-  arrange(TILS) %>% 
+  arrange(TILS, CIC) %>% 
   mutate(
     CIC = gsub("_Post_NAT", "", CIC, fixed= FALSE)
   ) %>% 
@@ -1936,7 +1930,7 @@ A <- tabla_pearson_NAT %>%
 
 B <- tabla_spearman_NAT %>% 
   filter(p_original < 0.05) %>% 
-  arrange(TILS) %>% 
+  arrange(TILS, CIC) %>% 
   mutate(
     CIC = gsub("_Post_NAT", "", CIC, fixed= FALSE)
   ) %>% 
@@ -1968,7 +1962,7 @@ ggarrange(A, B,
 
 ## ISB Category
 
-Because ISB (immune score from biopsy) percentage is categorized in three groups. The associations of this score with the circulating immune cells measured by cytometry was evaluated with Kruskal test. In the following table, only significant or near-to-significant associations are shown. 
+Because ISB (immune score from biopsy) percentage is categorized in three groups. The associations of this score with the circulating immune cells measured by cytometry was evaluated with Kruskal test. In the following table, only significant or near-to-significant associations are shown. When the Kruskal test was statistically significant, a Dunnett Post-Hoc test was performed. 
 
 ```{r}
 recto_ISB <- recto_DB %>% 
@@ -2006,6 +2000,13 @@ datos_grafico <- recto_ISB %>%
     values_to = "value"
   ) %>% 
   dplyr::filter(Cells %in% celulas_significativas)
+
+
+post_hoc <- datos_grafico %>%
+  group_by(Cells) %>%
+  rstatix::dunn_test(value ~ ISB_category, p.adjust.method = "fdr") %>%
+  dplyr::filter(p.adj < 0.05) 
+post_hoc
 ```
 
 ### Graph: CIC vs ISB
@@ -2013,8 +2014,8 @@ datos_grafico <- recto_ISB %>%
 ```{r}
 #| label: Correlation-ICI-ISBCat
 #| fig-cap: Most significant correlations between ImmunoScore from biopsy and circulating immune cells measure by cytometry. 
-#| fig-width: 10
-#| fig-height: 10
+#| fig-width: 8
+#| fig-height: 8
 
 ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
   geom_boxplot(outlier.shape = NA, alpha = 0.7) + 
@@ -2033,7 +2034,7 @@ ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
 
 # ctDNA
 
-In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analytical post-NAT samples.As a quality control (QC) criterion, we applied a filter requiring a minimum average limit of detection (LOD) of (\le ) 0.5. Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD \> 0.5). Out of the 45 post-NAT samples, 29 passed the filter and 15 were excluded. Consequently, of the 28 baseline samples that passed QC, 27 have available clinical response data (9 Good response, 18 Bad response, and 1 missing response). Of the 29 post-NAT samples that passed QC, 26 have available response data (8 Good response, 18 Bad response, and 3 missing response). Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Good responders and 12 Bad responders.
+In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analytical post-NAT samples.As a quality control (QC) criterion, we applied a filter requiring a minimum average limit of detection (LOD) of (\le ) 0.5. Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD \> 0.5). Out of the 45 post-NAT samples, 29 passed the filter and 15 were excluded. Consequently, of the 28 baseline samples that passed QC, all have available clinical response data (10 Good response and 18 Bad response). Of the 29 post-NAT samples that passed QC, all have available response data (10 Good response, 19 Bad response, and 3 missing response). Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Good responders and 12 Bad responders.
 
 ## QC parameters
 
@@ -2232,8 +2233,8 @@ annotation_col <- list(
   TNM_cT = c("T2" = "steelblue","T3" = "steelblue2", "T4" = "royalblue4"),
   TNM_cN = c("N0" = "turquoise1", "N1" = "turquoise3", "N2" = "turquoise4", "Nx" = "turquoise"),
   Sex = c("Male" = "goldenrod1", "Female" = "orange"),
-  BMI_cat = c("underweight" = "magenta4", "normalweight" = "magenta3", "overweight" = "magenta2", "obesity" = "hotpink2"),
-  Scheme = c("RAPIDO" = "lightsalmon1", "Concomitant" = "coral3"))
+  BMI_cat = c("underweight" = "magenta4", "normal" = "magenta3", "overweight" = "magenta2", "obesity" = "hotpink2"),
+  Scheme = c("RAPIDO" = "lightsalmon1", "CONCOMITANT" = "coral3"))
 
 col2 = c("orange", "orchid3", "indianred2", "gray92", "brown4")
 
@@ -2550,7 +2551,7 @@ ggarrange(A, B, C,
 #| label: Genes-VAF-most-frequent
 #| fig-cap: Genes of the most frequent variant (oncogenic, likely oncogenic, moderate oncogenic support) selected 
 #| fig-width: 12
-#| fig-height: 11
+#| fig-height: 12
 
 col3 = c("indianred2", "orange", "orchid3", "gray92")
 
@@ -2700,7 +2701,31 @@ Tabla_tp53_PT
 
 Microbiota analysis is performed for: basal samples, pre-surgery samples and basal vs pre-surgery samples.
 
-## 1.Phylogenetic tree (MAFFT + FastTree)
+## 1.Alpha rarefaction curves
+
+Rarefaction curves determine if the sequencing run captured the true biological diversity of the samples. It is a statistical simulation technique. The software evaluates each sample by simulating what happens if you progressively downsample your dataset. The results are plotted. The core objective is to assess whether the curves reach an assymptote (a plateau), which indicates saturation.
+
+```{r}
+#| label: Alpha-rarefaction-curves-R
+
+rarecurve(
+  x = t(as(otu_table(ps_ASVs), "matrix")),
+  step = 250,
+  label = FALSE, 
+  xlab = "Sequencing Depth (Number of Reads)",
+  ylab = "Species Richness (Observed OTUs)")
+
+```
+
+```{r}
+#| fig-width: 10
+#| label: Alpha-rarefaction-curves-QIIME2
+
+knitr::include_graphics(here("Docs", "Microbiota", "Alpha-rarefaction-curves-QIIME2.png"))
+```
+
+
+## 2.Phylogenetic tree (MAFFT + FastTree)
 
 The phylognetic tree describes how the ASVs are related, which is mandatory prerequisite for running beta and alpha diversity algorithms.\
 - **Multi-sequence alignment with MAFFT (Multiple Alignment Uisng Fast Fourier Transformation)**: algorithm that converts the primary nucleotide sequences into Fast Fourier Transforms to rapidly detect matching structural blocks and gap placements.\
@@ -2841,26 +2866,6 @@ Igor sent us QIIME2 results regarding weighted and unweighted UniFrac for the AS
 
 ### Specie
 
-```{r}
-#| fig-width: 10
-#| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-specie
-filogenetic_diversity_faith_R_specie <- filogenetic_diversity_faith_R(ps_specie, title = "Faith's Filogenetic diversity")
-
-unifrac_weighted_diversity_matrix_R_specie <- filogenetic_diversity_unifrac_matrix_R(ps_specie, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_specie <- plot_pcoa(
-  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_specie,
-  ps = ps_specie, 
-  title = "Unifrac weighted diversity")
-
-unifrac_unweighted_diversity_matrix_R_specie <- filogenetic_diversity_unifrac_matrix_R(ps_specie, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_specie <- plot_pcoa(
-  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_specie,
-  ps = ps_specie, 
-  title = "Unifrac unweighted diversity")
-
-filogenetic_diversity_faith_R_specie | plot_unifrac_weighted_diversity_matrix_R_specie | plot_unifrac_unweighted_diversity_matrix_R_specie
-```
-
 #### Specie basal
 
 ```{r}
@@ -2930,26 +2935,6 @@ filogenetic_diversity_faith_R_specie_paired | plot_unifrac_weighted_diversity_ma
 ```
 
 ### Genus
-
-```{r}
-#| fig-width: 10
-#| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-genus
-filogenetic_diversity_faith_R_genus <- filogenetic_diversity_faith_R(ps_genus, title = "Faith's Filogenetic diversity")
-
-unifrac_weighted_diversity_matrix_R_genus <- filogenetic_diversity_unifrac_matrix_R(ps_genus, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_genus <- plot_pcoa(
-  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_genus,
-  ps = ps_genus, 
-  title = "Unifrac weighted diversity")
-
-unifrac_unweighted_diversity_matrix_R_genus <- filogenetic_diversity_unifrac_matrix_R(ps_genus, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_genus <- plot_pcoa(
-  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_genus,
-  ps = ps_genus, 
-  title = "Unifrac unweighted diversity")
-
-filogenetic_diversity_faith_R_genus | plot_unifrac_weighted_diversity_matrix_R_genus | plot_unifrac_unweighted_diversity_matrix_R_genus
-```
 
 #### Genus basal
 
@@ -3021,26 +3006,6 @@ filogenetic_diversity_faith_R_genus_paired | plot_unifrac_weighted_diversity_mat
 
 ### Family
 
-```{r}
-#| fig-width: 10
-#| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-family
-filogenetic_diversity_faith_R_family <- filogenetic_diversity_faith_R(ps_family, title = "Faith's Filogenetic diversity")
-
-unifrac_weighted_diversity_matrix_R_family <- filogenetic_diversity_unifrac_matrix_R(ps_family, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_family <- plot_pcoa(
-  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_family,
-  ps = ps_family, 
-  title = "Unifrac weighted diversity")
-
-unifrac_unweighted_diversity_matrix_R_family <- filogenetic_diversity_unifrac_matrix_R(ps_family, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_family <- plot_pcoa(
-  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_family,
-  ps = ps_family, 
-  title = "Unifrac unweighted diversity")
-
-filogenetic_diversity_faith_R_family | plot_unifrac_weighted_diversity_matrix_R_family | plot_unifrac_unweighted_diversity_matrix_R_family
-```
-
 #### Family basal
 
 ```{r}
@@ -3109,29 +3074,6 @@ plot_unifrac_unweighted_diversity_matrix_R_family_paired <- plot_pcoa(
 filogenetic_diversity_faith_R_family_paired | plot_unifrac_weighted_diversity_matrix_R_family_paired | plot_unifrac_unweighted_diversity_matrix_R_family_paired
 ```
 
-## 2.Alpha rarefaction curves
-
-Rarefaction curves determine if the sequencing run captured the true biological diversity of the samples. It is a statistical simulation technique. The software evaluates each sample by simulating what happens if you progressively downsample your dataset. The results are plotted. The core objective is to assess wether the curves reach an assymptote (a plateau), which indicates saturation.
-
-```{r}
-#| label: Alpha-rarefaction-curves-R
-
-rarecurve(
-  x = t(as(otu_table(ps_ASVs), "matrix")),
-  step = 250,
-  label = FALSE, 
-  xlab = "Sequencing Depth (Number of Reads)",
-  ylab = "Species Richness (Observed OTUs)")
-
-```
-
-```{r}
-#| fig-width: 10
-#| label: Alpha-rarefaction-curves-QIIME2
-
-knitr::include_graphics(here("Docs", "Microbiota", "Alpha-rarefaction-curves-QIIME2.png"))
-```
-
 ## 3.Core diversity metrics
 
 ### a)Alpha-diversity
@@ -3144,17 +3086,6 @@ Within sample diversity. Describes microbial diversity of a single sample. \*Con
 Statistical comparison of alfa diversity metrics between the groups is performed using the Kruskal-Walls H test (non-parametric ANOVA), with post-hoc pairwise comparisons conducted as necessary.
 
 ### Specie
-
-```{r}
-#| fig-width: 10
-#| label: Alpha-diversity-R-specie
-alpha_diversity_observed_features_R_specie <- alpha_diversity_observed_features_R(ps_specie, title = "Observed features")
-alpha_diversity_chao1_R_specie <- alpha_diversity_chao1_R(ps_specie, title = "Chao1 Estimator")
-alpha_diversity_shannon_R_specie <- alpha_diversity_shannon_R(ps_specie, title = "Shannon Index")
-alpha_diversity_simpson_R_specie <-  alpha_diversity_simpson_R(ps_specie, title = "Simpson Index")
-
-alpha_diversity_observed_features_R_specie | alpha_diversity_chao1_R_specie | alpha_diversity_shannon_R_specie | alpha_diversity_simpson_R_specie
-```
 
 #### Specie basal
 
@@ -3197,17 +3128,6 @@ alpha_diversity_observed_features_R_specie_paired | alpha_diversity_chao1_R_spec
 
 ### Genus
 
-```{r}
-#| fig-width: 10
-#| label: Alpha-diversity-R-genus
-alpha_diversity_observed_features_R_genus <- alpha_diversity_observed_features_R(ps_genus, title = "Observed features")
-alpha_diversity_chao1_R_genus <- alpha_diversity_chao1_R(ps_genus, title = "Chao1 Estimator")
-alpha_diversity_shannon_R_genus <- alpha_diversity_shannon_R(ps_genus, title = "Shannon Index")
-alpha_diversity_simpson_R_genus <-  alpha_diversity_simpson_R(ps_genus, title = "Simpson Index")
-
-alpha_diversity_observed_features_R_genus | alpha_diversity_chao1_R_genus | alpha_diversity_shannon_R_genus | alpha_diversity_simpson_R_genus
-```
-
 #### Genus basal
 
 ```{r}
@@ -3248,17 +3168,6 @@ alpha_diversity_observed_features_R_genus_paired | alpha_diversity_chao1_R_genus
 ```
 
 ### Family
-
-```{r}
-#| fig-width: 10
-#| label: Alpha-diversity-R-family
-alpha_diversity_observed_features_R_family <- alpha_diversity_observed_features_R(ps_family, title = "Observed features")
-alpha_diversity_chao1_R_family <- alpha_diversity_chao1_R(ps_family, title = "Chao1 Estimator")
-alpha_diversity_shannon_R_family <- alpha_diversity_shannon_R(ps_family, title = "Shannon Index")
-alpha_diversity_simpson_R_family <-  alpha_diversity_simpson_R(ps_family, title = "Simpson Index")
-
-alpha_diversity_observed_features_R_family | alpha_diversity_chao1_R_family | alpha_diversity_shannon_R_family | alpha_diversity_simpson_R_family
-```
 
 #### Family basal
 
@@ -3309,25 +3218,6 @@ Both Jaccard and Bray-Curtis output a standardized distance ratio that ranges fr
 The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. QIIME2 integrates Eperor, which allows to map 3 separate axes of variation simultaneously. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups.
 
 ### Specie
-
-```{r}
-#| label: Beta-diversity-R-specie
-
-beta_diversity_jaccard_matrix_R_specie <- beta_diversity_jaccard_matrix_R(ps_specie)
-plot_beta_diversity_jaccard_matrix_R_specie <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_specie,
-  ps = ps_specie, 
-  title = "Jaccard distance")
-
-beta_diversity_bray_curtis_matrix_R_specie <- beta_diversity_bray_curtis_matrix_R(ps_specie)
-plot_beta_diversity_bray_curtis_matrix_R_specie <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_specie,
-  ps = ps_specie, 
-  title = "Bray Curtis distance")
-
-plot_beta_diversity_jaccard_matrix_R_specie | plot_beta_diversity_bray_curtis_matrix_R_specie
-
-```
 
 #### Specie basal
 
@@ -3394,25 +3284,6 @@ plot_beta_diversity_jaccard_matrix_R_specie_paired | plot_beta_diversity_bray_cu
 
 ### Genus
 
-```{r}
-#| label: Beta-diversity-R-genus
-
-beta_diversity_jaccard_matrix_R_genus <- beta_diversity_jaccard_matrix_R(ps_genus)
-plot_beta_diversity_jaccard_matrix_R_genus <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_genus,
-  ps = ps_genus, 
-  title = "Jaccard distance")
-
-beta_diversity_bray_curtis_matrix_R_genus <- beta_diversity_bray_curtis_matrix_R(ps_genus)
-plot_beta_diversity_bray_curtis_matrix_R_genus <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_genus,
-  ps = ps_genus, 
-  title = "Bray Curtis distance")
-
-plot_beta_diversity_jaccard_matrix_R_genus | plot_beta_diversity_bray_curtis_matrix_R_genus
-
-```
-
 #### Genus basal
 
 ```{r}
@@ -3477,25 +3348,6 @@ plot_beta_diversity_jaccard_matrix_R_genus_paired | plot_beta_diversity_bray_cur
 ```
 
 ### Family
-
-```{r}
-#| label: Beta-diversity-R-family
-
-beta_diversity_jaccard_matrix_R_family <- beta_diversity_jaccard_matrix_R(ps_family)
-plot_beta_diversity_jaccard_matrix_R_family <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_family,
-  ps = ps_family, 
-  title = "Jaccard distance")
-
-beta_diversity_bray_curtis_matrix_R_family <- beta_diversity_bray_curtis_matrix_R(ps_family)
-plot_beta_diversity_bray_curtis_matrix_R_family <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_family,
-  ps = ps_family, 
-  title = "Bray Curtis distance")
-
-plot_beta_diversity_jaccard_matrix_R_family | plot_beta_diversity_bray_curtis_matrix_R_family
-
-```
 
 #### Family basal
 
@@ -3566,20 +3418,6 @@ Core microbiome features are identified as taxa present in \>=70% of samples and
 
 ### Specie
 
-```{r}
-#| label: core-microbiome-analysis-specie
-
-core_table_specie <- core_microbiome(ps_specie, prevalence_filter = 0.70, abundance_filter = 0.001)
-
-core_table_specie %>%
-  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at species level.") %>%
-  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
-
-plot_core_microbiome(ps_specie, title = "Bacterial Core Structure - Species Level")
-
-```
-
 #### Specie basal
 
 ```{r}
@@ -3627,20 +3465,6 @@ plot_core_microbiome(ps_specie_paired, title = "Bacterial Core Structure - Speci
 
 ### Genus
 
-```{r}
-#| label: core-microbiome-analysis-genus
-
-core_table_genus <- core_microbiome(ps_genus, prevalence_filter = 0.70, abundance_filter = 0.001)
-
-core_table_genus %>%
-  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at genus level.") %>%
-  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
-
-plot_core_microbiome(ps_genus, title = "Bacterial Core Structure - Genus Level")
-
-```
-
 #### Genus basal
 
 ```{r}
@@ -3687,20 +3511,6 @@ plot_core_microbiome(ps_genus_paired, title = "Bacterial Core Structure - Genus 
 ```
 
 ### Family
-
-```{r}
-#| label: core-microbiome-analysis-family
-
-core_table_family <- core_microbiome(ps_family, prevalence_filter = 0.70, abundance_filter = 0.001)
-
-core_table_family %>%
-  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at family level.") %>%
-  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
-
-plot_core_microbiome(ps_family, title = "Bacterial Core Structure - Family Level")
-
-```
 
 #### Family basal
 
@@ -3751,13 +3561,6 @@ plot_core_microbiome(ps_family_paired, title = "Bacterial Core Structure - Famil
 
 ### Phylum level: Firmicutes/Bacteroidetes ratio
 
-```{r}
-#| label: firmicutes-bacteroidetes-ratio
-
-firmicutes_bacteroidetes_ratio_df <- firmicutes_bacteroidetes_ratio(ps_phylum)
-plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_df)
-```
-
 #### Basal
 
 ```{r}
@@ -3777,13 +3580,6 @@ plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_d
 ```
 
 ### Genus level: Bacteroides/Prevotella ratio
-
-```{r}
-#| label: bacteroides-prevotella-ratio
-
-bacteroides_prevotella_ratio_df <- bacteroides_prevotella_ratio(ps_genus)
-plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_df)
-```
 
 #### Basal
 
@@ -3840,27 +3636,9 @@ The numerical values for LFC and p-values assigned to structural zeros are not c
 **Sampling zeros**:\
 Because sampling zeros are mixed with real, the programme cannot use a **presence/absence filter**. Instead, a pseudocount is applied to the matrix, so the model can be calculated. To ensure that the arbitrary choice of that pseudosens value did not create a "fake" discovery, it returns the regression model 50 consecutive items, incrementing the pseudocount from 0.01 to 0.5. If a taxon remained statistically significant regardless on the pseudocount value, it is marked as TRUE. Controlled by **pseudo_sens**.
 
+We observed difference in the abundance of some bacteria between sexes. Accordingly, all differential abundance analyses were adjusted by sex. 
+
 ### Specie
-
-```{r}
-#| label: ANCOMBC2-specie
-
-ancombc2_lfc_table_specie <- ancombc2_lfc_table(ancombc2_df_specie)
-ancombc2_lfc_table_specie
-ancombc2_str_zero_table(ancombc2_df_specie)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 10
-ancombc2_lfc_graph(ancombc2_df_specie)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 20
-ancombc2_box_plot(ancombc2_specie, ancombc2_df_specie, ps_specie, title = "Specie")
-```
 
 #### Specie basal
 
@@ -3929,31 +3707,6 @@ ancombc2_box_plot(ancombc2_specie_paired, ancombc2_df_specie_paired, ps_specie_p
 
 ### Genus
 
-```{r}
-#| fig-width: 10
-#| fig-height: 10
-#| label: ANCOMBC2-genus
-
-ancombc2_lfc_table_genus <- ancombc2_lfc_table(ancombc2_df_genus)
-ancombc2_lfc_table_genus
-ancombc2_str_zero_table(ancombc2_df_genus)
-
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-
-ancombc2_lfc_graph(ancombc2_df_genus)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 15
-
-ancombc2_box_plot(ancombc2_genus, ancombc2_df_genus, ps_genus, title = "Genus")
-```
-
 #### Genus basal
 
 ```{r}
@@ -4020,29 +3773,6 @@ ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_pair
 
 ### Family
 
-```{r}
-#| fig-width: 10
-#| label: ANCOMBC2-family
-
-ancombc2_lfc_table_family <- ancombc2_lfc_table(ancombc2_df_family)
-ancombc2_lfc_table_family
-ancombc2_str_zero_table(ancombc2_df_family)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 4
-
-ancombc2_lfc_graph(ancombc2_df_family)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 6
-
-ancombc2_box_plot(ancombc2_family, ancombc2_df_family, ps_family, title = "Family")
-```
-
 #### Family basal
 
 ```{r}
@@ -4067,18 +3797,6 @@ ancombc2_lfc_table_family_pre_surgery
 ancombc2_lfc_graph(ancombc2_df_family_pre_surgery)
 ancombc2_str_zero_table(ancombc2_df_family_pre_surgery)
 ancombc2_box_plot(ancombc2_family_pre_surgery, ancombc2_df_family_pre_surgery, ps_family_pre_surgery, title = "Family Pre-Surgery")
-```
-
-#### Family paired
-
-```{r}
-#| fig-width: 10
-#| label: ANCOMBC2-family-paired
-
-#ancombc2_lfc_table_family_paired <- ancombc2_lfc_table(ancombc2_df_family_paired)
-#ancombc2_lfc_graph(ancombc2_df_family_paired)
-#ancombc2_str_zero_table(ancombc2_df_family_paired)
-#ancombc2_box_plot(ancombc2_family_paired, ancombc2_df_family_paired, ps_family_paired, title = "Family Paired")
 ```
 
 ## 7.PICRUSt2 functional metagenome prediction
@@ -4136,51 +3854,6 @@ knitr::kable(NSTI_table, digits = 4, booktabs = TRUE, format = "html",
 ```
 
 ### Metacyc - Metabolic pathways
-
-```{r}
-#| label: picrust
-
-picrust_table(ancombc_df_picrust)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 15
-
-plot_picrust_lfc(ancombc_df_picrust)
-```
-
-```{r}
-picrust_table_supercategory(ancombc_df_picrust)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-
-plot_picrust_lfc_supercategory(ancombc_df_picrust)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 25
-
-plot_picrust_boxplots(ancombc_picrust, ancombc_df_picrust, ps_picrust)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 10
-
-plot_picrust_heatmap(ps_picrust)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 12
-
-plot_picrust_sig_heatmap(ancombc_picrust, ancombc_df_picrust, ps_picrust)
-```
 
 #### Basal
 
@@ -4286,32 +3959,6 @@ The KEGG Orthology (KO) database maps molecular-level functional orthologs acros
 
 #### Level 2
 
-```{r}
-#| label: kegg-plots-level2
-picrust_table(ancombc_df_kegg_level2)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 3
-
-plot_picrust_lfc(ancombc_df_kegg_level2)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 3
-
-plot_picrust_boxplots(ancombc_kegg_level2, ancombc_df_kegg_level2, ps_kegg)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-
-plot_picrust_heatmap(ps_kegg)
-```
-
 ##### Basal
 
 ```{r}
@@ -4355,33 +4002,6 @@ plot_picrust_heatmap(ps_kegg_pre_surgery, title = "Pre-surgery")
 ```
 
 #### Level 3
-
-```{r}
-#| label: kegg-plots-level3
-
-picrust_table(ancombc_df_kegg_level3)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 15
-
-plot_picrust_lfc(ancombc_df_kegg_level3)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 22
-
-plot_picrust_boxplots(ancombc_kegg_level3, ancombc_df_kegg_level3, ps_kegg)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 15
-
-plot_picrust_heatmap(ps_kegg)
-```
 
 ##### Basal
 
