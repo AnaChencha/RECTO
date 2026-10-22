@@ -1966,6 +1966,71 @@ ggarrange(A, B,
           ncol = 2, nrow = 1, common.legend = TRUE, legend = "right")
 ```
 
+## ISB Category
+
+Because ISB (immune score from biopsy) percentage is categorized in three groups. The associations of this score with the circulating immune cells measured by cytometry was evaluated with Kruskal test. In the following table, only significant or near-to-significant associations are shown. 
+
+```{r}
+recto_ISB <- recto_DB %>% 
+  select(codigo_BB, ISB_category) %>% 
+  drop_na(ISB_category) %>% 
+  mutate(
+    ISB_category = factor(ISB_category, levels = c("ISB low", "ISB intermediate", "ISB high"))
+  )
+  
+corr_matrix <- recto_ISB %>% 
+  inner_join(citometry_wide, by = "codigo_BB") %>% 
+  drop_na(codigo_BB) %>% 
+  select(-response, -sexo, -esquema2) %>% 
+  pivot_longer(
+    cols = !c("codigo_BB","ISB_category"),
+    names_to = "Cells",
+    values_to = "value"
+  ) %>%
+  group_by(Cells) %>% 
+  rstatix::kruskal_test(value ~ ISB_category) %>% 
+  adjust_pvalue(method = "fdr") %>%
+  dplyr::filter(p < 0.09) %>%
+  arrange(p) 
+corr_matrix
+
+celulas_significativas <- corr_matrix$Cells
+
+datos_grafico <- recto_ISB %>% 
+  inner_join(citometry_wide, by = "codigo_BB") %>% 
+  drop_na(codigo_BB) %>% 
+  select(-response, -sexo, -esquema2) %>% 
+  pivot_longer(
+    cols = !c("codigo_BB", "ISB_category"),
+    names_to = "Cells",
+    values_to = "value"
+  ) %>% 
+  dplyr::filter(Cells %in% celulas_significativas)
+```
+
+### Graph: CIC vs ISB
+
+```{r}
+#| label: Correlation-ICI-ISBCat
+#| fig-cap: Most significant correlations between ImmunoScore from biopsy and circulating immune cells measure by cytometry. 
+#| fig-width: 10
+#| fig-height: 10
+
+ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
+  geom_boxplot(outlier.shape = NA, alpha = 0.7) + 
+  geom_jitter(width = 0.2, alpha = 0.5, color = "black") + 
+  facet_wrap(~ Cells, scales = "free_y") + 
+  theme_minimal() +
+  labs(
+    title = "Most significant circulating immune cells by ISB Category",
+    x = "ISB Category",
+    y = "% of Circulating Immune Cells"
+  ) +
+  theme(
+    legend.position = "none", axis.title = element_text(size = 14),
+    axis.text.x = element_text(size = 12, angle = 45, hjust= 1))
+```
+
 # ctDNA
 
 In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analytical post-NAT samples.As a quality control (QC) criterion, we applied a filter requiring a minimum average limit of detection (LOD) of (\le ) 0.5. Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD \> 0.5). Out of the 45 post-NAT samples, 29 passed the filter and 15 were excluded. Consequently, of the 28 baseline samples that passed QC, 27 have available clinical response data (9 Good response, 18 Bad response, and 1 missing response). Of the 29 post-NAT samples that passed QC, 26 have available response data (8 Good response, 18 Bad response, and 3 missing response). Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Good responders and 12 Bad responders.
