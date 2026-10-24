@@ -298,11 +298,12 @@ process_ancombc2 <- function(ancom_obj, ps, type = NULL, target_var = "response"
     col_zero_2 <- cols_zero_target[2]
   }
   
-  # SUBFUNCIÓN DE LIMPIEZA: Corrige cadenas como "structural_zero_Sex=Female" -> "Female"
+  # SUBFUNCIÓN DE LIMPIEZA: Corrige cadenas como "structural_zero (Sex = Female)" -> "Female"
   clean_cat_name <- function(col_name, var) {
     name <- sub("^structural_zero", "", col_name) # Remueve prefijo estructural
-    name <- sub(paste0("^", var), "", name)        # Remueve el nombre de la variable (ej: Sex)
-    name <- gsub("[()=]", "", name)              # Limpia símbolos sobrantes como '=' o '_'
+    name <- gsub("[()]", "", name)                # Limpia paréntesis
+    name <- sub(paste0("^\\s*", var, "\\s*=\\s*"), "", name) # Remueve el nombre de la variable y el '='
+    name <- trimws(name)
     return(name)
   }
   
@@ -333,8 +334,8 @@ process_ancombc2 <- function(ancom_obj, ps, type = NULL, target_var = "response"
       Biomarker_Status = case_when(
         Zero_Cat1 == TRUE ~ paste("Structural Zero in", cat_1),
         Zero_Cat2 == TRUE ~ paste("Structural Zero in", cat_2),
-        as.logical(Diff) == TRUE & LFC > 0 ~ paste("Enriched in", cat_1),
-        as.logical(Diff) == TRUE & LFC < 0 ~ paste("Enriched in", cat_2),
+        as.logical(Diff) == TRUE & LFC > 0 ~ paste("Enriched in", cat_2),
+        as.logical(Diff) == TRUE & LFC < 0 ~ paste("Enriched in", cat_1),
         TRUE ~ "Not Significant")) %>%
     mutate(
       LFC   = ifelse(Zero_Cat1 == TRUE | Zero_Cat2 == TRUE, NA, LFC),
