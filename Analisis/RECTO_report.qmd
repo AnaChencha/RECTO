@@ -3974,7 +3974,7 @@ The KEGG Orthology (KO) database maps molecular-level functional orthologs acros
 #| fig-width: 10
 #| fig-height: 8
 
-picrust_table(ancombc_df_kegg_basal_level2)
+kegg_table(ancombc_df_kegg_basal_level2, level = "level2")
 plot_picrust_lfc(ancombc_df_kegg_basal_level2)
 plot_picrust_heatmap(ps_kegg_basal, title = "Basal")
 plot_picrust_boxplots(ancombc_kegg_basal_level2, ancombc_df_kegg_basal_level2, ps_kegg_basal, title = "Basal")
@@ -3985,7 +3985,7 @@ plot_picrust_boxplots(ancombc_kegg_basal_level2, ancombc_df_kegg_basal_level2, p
 ```{r}
 #| label: kegg-plots-level2-pre_surgery
 
-picrust_table(ancombc_df_kegg_pre_surgery_level2)
+kegg_table(ancombc_df_kegg_pre_surgery_level2, level = "level2")
 ```
 
 ```{r}
@@ -4016,7 +4016,7 @@ plot_picrust_heatmap(ps_kegg_pre_surgery, title = "Pre-surgery")
 ```{r}
 #| label: kegg-plots-level3-basal
 
-picrust_table(ancombc_df_kegg_basal_level3)
+kegg_table(ancombc_df_kegg_basal_level3, level = "level3")
 ```
 
 ```{r}
@@ -4046,7 +4046,7 @@ plot_picrust_heatmap(ps_kegg_basal, title = "Basal")
 #| label: kegg-plots-level3-pre_surgery
 
 
-picrust_table(ancombc_df_kegg_pre_surgery_level3)
+kegg_table(ancombc_df_kegg_pre_surgery_level3, level = "level3")
 ```
 
 ```{r}

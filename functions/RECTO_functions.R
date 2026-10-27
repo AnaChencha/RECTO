@@ -1353,6 +1353,54 @@ picrust_table <- function(df_picrust_sig) {
     kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke")}
 
 
+kegg_table <- function(df_kegg_sig, level = "KO") {
+  if (is.null(df_kegg_sig) || nrow(df_kegg_sig) == 0) {
+    return(knitr::asis_output("*No statistically significant KEGG functions found*"))}
+  
+  if (level == "KO") {
+    df_clean <- df_kegg_sig %>%
+      filter(!is.na(LFC)) %>%
+      select(
+        `KO Code` = KO_Id,
+        `KO Description` = Description,
+        `KEGG Level 1` = Kingdom,
+        `Functional Status` = Biomarker_Status,
+        LFC,
+        `Q-value` = Q_val)}
+  
+  if (level == "level2") {
+    df_clean <- df_kegg_sig %>%
+      filter(!is.na(LFC)) %>%
+      select(
+        `KEGG Level 2` = Phylum,
+        `Functional Status` = Biomarker_Status,
+        LFC,
+        `Q-value` = Q_val)}
+  
+  if (level == "level3") {
+    df_clean <- df_kegg_sig %>%
+      filter(!is.na(LFC)) %>%
+      select(
+        `KEGG Level 2` = Phylum,
+        `KEGG Level 3` = Class,
+        `Functional Status` = Biomarker_Status,
+        LFC,
+        `Q-value` = Q_val)}
+  
+  df_clean <- df_clean %>%
+    arrange(desc(abs(LFC)))
+  
+  if (nrow(df_clean) == 0) {
+    return(knitr::asis_output("*No statistically significant KEGG functions found*"))}
+  
+  df_clean %>% 
+    kable(digits = 4, booktabs = TRUE, format = "html") %>%
+    kableExtra::kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+      full_width = FALSE, position = "center", font_size = 11) %>%
+    kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke")}
+
+
 picrust_table_supercategory <- function(df_picrust_sig) {
   if (is.null(df_picrust_sig) || nrow(df_picrust_sig) == 0) {
     return(knitr::asis_output("*No statistically significant metabolic pathways found*"))}
@@ -1469,7 +1517,7 @@ plot_picrust_boxplots <- function(ancom_picrust_obj, df_picrust_sig, ps_picrust_
     rownames_to_column("sample.id")
   
   map_df <- df_picrust_sig %>%
-    mutate(Feature_ID = if("Pathway" %in% colnames(.)) Pathway else Description) %>%
+    mutate(Feature_ID = if("Pathway" %in% colnames(.)) Pathway else KO_Id) %>%
     select(Feature_ID, Description, LFC) %>%
     distinct()
   
@@ -1551,7 +1599,7 @@ plot_picrust_sig_heatmap <- function(ancom_picrust_obj, df_picrust_sig, ps_picru
     rownames_to_column("Feature_ID")
   
   map_df <- df_picrust_sig %>%
-    mutate(Feature_ID = if("Pathway" %in% colnames(.)) Pathway else Description) %>%
+    mutate(Feature_ID = if("Pathway" %in% colnames(.)) Pathway else KO_Id) %>%
     select(Feature_ID, Description) %>%
     distinct()
   
