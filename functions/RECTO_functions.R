@@ -1543,21 +1543,37 @@ ancombc2_lfc_table <- function(df_sig) {
   if (is.null(df_sig) || nrow(df_sig) == 0) {
     return(knitr::asis_output("*No statistically significant results*"))}
   
+  prev_cols <- grep("^Prev_Pct_", colnames(df_sig), value = TRUE)
+  
   df <- df_sig %>%
     filter(!is.na(LFC)) %>%
-    select(Taxon, Biomarker = Biomarker_Status, LFC, `Q-value` = Q_val) %>%
+    mutate(
+      enriched_group = str_remove(Biomarker_Status, "^Enriched in "),
+      prev_enriched = ifelse(enriched_group == str_remove(prev_cols[1], "^Prev_Pct_"), .data[[prev_cols[1]]], .data[[prev_cols[2]]]),
+      prev_other    = ifelse(enriched_group == str_remove(prev_cols[1], "^Prev_Pct_"), .data[[prev_cols[2]]], .data[[prev_cols[1]]]),
+      `LFC vs prevalence` = ifelse(prev_enriched >= prev_other, "Concordant", "Discordant")) %>%
+    select(Taxon, Biomarker = Biomarker_Status, LFC, `Q-value` = Q_val, all_of(prev_cols), `LFC vs prevalence`) %>%
+    rename_with(~ paste0("Prevalence ", str_remove(.x, "^Prev_Pct_"), " (%)"), all_of(prev_cols)) %>%
     arrange(desc(abs(LFC)))
   
   if (nrow(df) == 0) {
     return(knitr::asis_output("*No statistically significant LFC results*"))}
   
-  df %>% 
+  discordant_rows <- which(df$`LFC vs prevalence` == "Discordant")
+  
+  lfc_table <- df %>% 
     knitr::kable(digits = 4, booktabs = TRUE, format = "html") %>%
     kableExtra::kable_styling(
       bootstrap_options = c("striped", "hover", "condensed", "responsive"),
       full_width = FALSE,
       position = "center",
-      font_size = 11)}
+      font_size = 11)
+  
+  if (length(discordant_rows) > 0) {
+    lfc_table <- lfc_table %>% 
+      kableExtra::row_spec(discordant_rows, background = "#FCEFD2")}
+  
+  return(lfc_table)}
 
 
 ancombc2_lfc_graph <- function(df_sig) {
@@ -1625,8 +1641,8 @@ ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, title = "") {
   df_sig_clean <- df_sig %>% filter(!is.na(Taxon))
   if (nrow(df_sig_clean) == 0) return(invisible())
   
-  otu_mat_raw <- as.data.frame(ancom_obj$bias_correct_log_table) %>% 
-    rownames_to_column("OTU")
+  if (!"LFC" %in% colnames(df_sig_clean)) {
+    df_sig_clean$LFC <- 0}
   
   tax_df <- data.frame(tax_table(ps_obj)) %>% 
     rownames_to_column("OTU")
@@ -1635,40 +1651,52 @@ ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, title = "") {
   col_genero  <- colnames(tax_df)[grep("^genus$", colnames(tax_df), ignore.case = TRUE)]
   col_familia <- colnames(tax_df)[grep("^family$", colnames(tax_df), ignore.case = TRUE)]
   
-  tax_df <- tax_df %>%
+  # 1. Unir primero los significativos (nombre completo con sufijo, como en df_sig) con su OTU y LFC
+  sig_taxa <- tax_df %>%
     mutate(Taxon_Base = case_when(
       length(col_especie) > 0 & !is.na(.data[[col_especie[1]]]) ~ .data[[col_especie[1]]],
       length(col_genero) > 0  & !is.na(.data[[col_genero[1]]])  ~ .data[[col_genero[1]]],
       length(col_familia) > 0 & !is.na(.data[[col_familia[1]]]) ~ .data[[col_familia[1]]],
       TRUE ~ OTU)) %>%
+    select(OTU, Taxon_Base) %>%
+    inner_join(df_sig_clean %>% select(Taxon, LFC) %>% distinct(Taxon, .keep_all = TRUE), 
+               by = c("Taxon_Base" = "Taxon")) %>%
+    bind_rows(
+      tax_df %>% 
+        select(OTU) %>%
+        inner_join(df_sig_clean %>% select(Taxon, LFC) %>% distinct(Taxon, .keep_all = TRUE), 
+                   by = c("OTU" = "Taxon")) %>%
+        mutate(Taxon_Base = OTU)) %>%
+    distinct(OTU, .keep_all = TRUE)
+  
+  # 2. Limpiar los nombres después, solo para el título de cada panel
+  sig_taxa <- sig_taxa %>%
     mutate(
       Taxon_Clean = Taxon_Base %>%
-        str_remove_all("\\s*\\([^\\)]+\\)") %>%               
-        str_replace_all("^([A-Za-z]+)_[A-Za-z0-9_]+", "\\1") %>%
+        str_remove_all("\\s*\\([^\\)]+\\)") %>%
+        str_remove_all("_[A-Z]{1,2}(_[0-9]+)?(?=\\s|$)") %>%
         str_squish(),
-      Taxon_Full = paste0(Taxon_Clean, " (", OTU, ")"))
+      Taxon_Clean = ifelse(duplicated(Taxon_Clean) | duplicated(Taxon_Clean, fromLast = TRUE), Taxon_Base, Taxon_Clean),
+      LFC_Orden = replace_na(LFC, 0),
+      Taxon_Label = ifelse(is.na(LFC), Taxon_Clean, paste0(Taxon_Clean, "\nLFC = ", sprintf("%+.2f", LFC))))
+  
+  # 3. Abundancia relativa (%) de los significativos en todas las muestras, incluidos los ceros
+  ps_rel <- transform_sample_counts(ps_obj, function(x) 100 * x / sum(x))
+  otu_mat <- as(otu_table(ps_rel), "matrix")
+  if (!taxa_are_rows(ps_rel)) otu_mat <- t(otu_mat)
   
   metadata <- data.frame(sample_data(ps_obj)) %>% rownames_to_column("sample.id")
   
-  if (!"LFC" %in% colnames(df_sig_clean)) {
-    df_sig_clean$LFC <- 0}
-  
-  df_plot <- otu_mat_raw %>%
-    left_join(tax_df %>% select(OTU, Taxon_Base, Taxon_Clean, Taxon_Full), by = "OTU") %>%
-    filter(Taxon_Clean %in% df_sig_clean$Taxon | 
-             Taxon_Full %in% df_sig_clean$Taxon | 
-             Taxon_Base %in% df_sig_clean$Taxon | 
-             OTU %in% df_sig_clean$Taxon) %>%
-    mutate(Taxon = Taxon_Clean) %>%
-    pivot_longer(-c(OTU, Taxon, Taxon_Base, Taxon_Full, Taxon_Clean), names_to = "sample.id", values_to = "Abundance") %>%
-    select(-Taxon_Base, -Taxon_Full, -Taxon_Clean) %>%
+  df_plot <- otu_mat[sig_taxa$OTU, , drop = FALSE] %>%
+    as.data.frame() %>%
+    rownames_to_column("OTU") %>%
+    pivot_longer(-OTU, names_to = "sample.id", values_to = "Abundance") %>%
+    left_join(sig_taxa %>% select(OTU, Taxon_Label, LFC_Orden), by = "OTU") %>%
     left_join(metadata, by = "sample.id") %>%
-    left_join(df_sig_clean %>% select(Taxon, LFC) %>% distinct(Taxon, .keep_all = TRUE), by = "Taxon") %>%
+    filter(!is.na(response)) %>%
     mutate(
-      LFC_Orden = replace_na(LFC, 0),
-      Taxon = forcats::fct_reorder(Taxon, abs(LFC_Orden), .desc = TRUE),
-      response = as.factor(response)) %>%
-    filter(!is.na(response))
+      Taxon = forcats::fct_reorder(Taxon_Label, abs(LFC_Orden), .desc = TRUE),
+      response = as.factor(response))
   
   if (nrow(df_plot) == 0) {
     message(paste("[ANCOMBC2 Boxplot]", title))
@@ -1679,18 +1707,34 @@ ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, title = "") {
                  size = 4, fontface = "italic", color = "gray30") +
         theme_void())}
   
+  # 4. Prevalencia por grupo (muestras con la bacteria / total del grupo), encima de cada caja
+  df_prev <- df_plot %>%
+    group_by(Taxon, response) %>%
+    summarize(
+      n_present = sum(Abundance > 0),
+      n_total = n(),
+      .groups = "drop") %>%
+    mutate(label = paste0(n_present, "/", n_total, " (", round(100 * n_present / n_total), "%)"))
+  
   ggplot(df_plot, aes(x = response, y = Abundance, fill = response)) +
     geom_boxplot(alpha = 0.4, outlier.shape = NA, color = "grey30", linewidth = 0.4) +
-    geom_jitter(aes(color = response), width = 0.18, alpha = 0.5, size = 1.2) +
+    geom_jitter(aes(color = response), width = 0.18, height = 0, alpha = 0.5, size = 1.2) +
+    geom_text(data = df_prev, aes(x = response, y = Inf, label = label, color = response),
+              inherit.aes = FALSE, vjust = 1.4, size = 2.4, family = "Avenir Next", fontface = "bold", show.legend = FALSE) +
     facet_wrap(~Taxon, scales = "free_y", ncol = 4) + 
+    scale_y_continuous(
+      trans = scales::pseudo_log_trans(sigma = 1e-3, base = 10),
+      breaks = c(0, 0.001, 0.01, 0.1, 1, 10, 100),
+      labels = c("0", "0.001", "0.01", "0.1", "1", "10", "100"),
+      expand = expansion(mult = c(0.05, 0.2))) +
     theme_bw() +
     scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
     scale_color_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
     labs(
       title = paste("Abundance Validation:", title),
-      subtitle = "Bias-corrected log-abundances across individual samples",
+      subtitle = "Relative abundance (%) across individual samples, pseudo-log scale. Numbers above each box: samples in which the taxon is present / total samples of the group",
       x = NULL, 
-      y = "Bias-Corrected Log Abundance") +
+      y = "Relative abundance (%)") +
     theme(
       plot.title        = element_text(family = "Avenir Next", face = "bold", size = 12),
       plot.subtitle     = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40"),
@@ -1700,9 +1744,6 @@ ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, title = "") {
       axis.text.y       = element_text(family = "Avenir Next", size = 8),
       panel.grid.minor  = element_blank(),
       legend.position   = "bottom")}
-
-
-
 ancombc2_heatmap <- function(ancom_obj, df_sig, ps_obj, title = "") {
   if (is.null(df_sig) || nrow(df_sig) == 0) return(invisible())
   

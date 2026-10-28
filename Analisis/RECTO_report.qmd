@@ -3687,6 +3687,11 @@ Because sampling zeros are mixed with real, the programme cannot use a **presenc
 
 We observed difference in the abundance of some bacteria between sexes. Accordingly, all differential abundance analyses were adjusted by sex. 
 
+**Boxplots of the significant taxa**: for each taxon identified as differentially abundant by ANCOMBC2, the relative abundance (%) is plotted for every sample, calculated as the reads of the taxon divided by the total reads of the sample. All samples are included, also those in which the taxon was not detected (relative abundance = 0). Above each box, the prevalence of the taxon in each group is shown: number of samples in which the taxon is present / total number of samples of the group (%).\
+The y axis uses a **pseudo-logarithmic scale** (pseudo-log). A logarithmic scale is useful for microbiome data, because relative abundances range over several orders of magnitude (from 0.001% to more than 10%), but it cannot represent zeros (log(0) is not defined). The pseudo-log transformation (asinh(x / 2σ) / ln(10)) behaves as a log10 scale for values much greater than σ and as a linear scale close to 0, so zeros are displayed at the bottom of the axis. We used σ = 0.001%, which approximately corresponds to a single read in a sample of 100,000 reads. No pseudocount is added to the data: only the axis is transformed.\
+These boxplots are descriptive. The statistical test is the one performed by ANCOMBC2 (bias-corrected log fold change, adjusted by sex), which is mainly driven by the abundance of the taxon in the samples in which it is present. For this reason, the direction of the LFC may not always match the prevalence: for example, a taxon can be present in fewer samples of one group but reach higher abundances in them, resulting in a positive LFC for that group.\
+To help the interpretation, the results tables include the prevalence of each taxon in each group and a column "LFC vs prevalence": *Concordant* when the group in which the taxon is enriched (according to the LFC) is also the group with the highest prevalence, and *Discordant* otherwise (rows highlighted). Discordant taxa are not necessarily wrong, but should be interpreted with caution. The LFC of each taxon is also shown in the title of each boxplot panel.
+
 ### Specie
 
 #### Specie basal
