@@ -2762,7 +2762,7 @@ phylogenetic_tree_no_colors_specie_pre_surgery <- tree_no_colors(ps_specie_pre_s
 #| fig-width: 12
 #| fig-height: 11
 #| label: Phylogenetic-tree-specie-basal-pre-surgery
-#| fig-cap: "Phylogenetic tree (cladogram) of species in baseline (top) and pre-surgery (bottom) samples. Left: outer ring showing the difference in prevalence between groups (% of Good responders minus % of Bad responders in which each taxon was detected; green, more prevalent in Good responders; red, more prevalent in Bad responders). Right: branches coloured by phylum and species significantly enriched in Good (green) or Bad (red) responders according to ANCOM-BC2. Branch lengths are not proportional to evolutionary distance."
+#| fig-cap: "Phylogenetic tree (cladogram) of species in baseline (top) and pre-surgery (bottom) samples. Left: outer ring showing the difference in prevalence between groups (% of Good responders minus % of Bad responders in which each taxon was detected; green, more prevalent in Good responders; red, more prevalent in Bad responders; colour scale truncated at ±50 percentage points). Right: branches coloured by phylum and species significantly enriched in Good (green) or Bad (red) responders according to ANCOM-BC2. Branch lengths are not proportional to evolutionary distance."
 phylogenetic_tree_prevalence_specie_basal <- tree_prevalence(ps_specie_basal, title = "Basal")
 phylogenetic_tree_biomarkers_specie_basal <- tree_biomarkers(ps_specie_basal, ancombc2_df_specie_basal, rank = "Species", title = "Basal")
 phylogenetic_tree_prevalence_specie_pre_surgery <- tree_prevalence(ps_specie_pre_surgery, title = "Pre-surgery")
@@ -2794,7 +2794,7 @@ phylogenetic_tree_moment_specie_bad <- tree_colors_moment(ps_specie_paired, "Bad
 #| fig-width: 12
 #| fig-height: 11
 #| label: Phylogenetic-tree-genus-basal-pre-surgery
-#| fig-cap: "Phylogenetic tree (cladogram) of genera in baseline (top) and pre-surgery (bottom) samples. Left: outer ring showing the difference in prevalence between groups (% of Good responders minus % of Bad responders in which each taxon was detected; green, more prevalent in Good responders; red, more prevalent in Bad responders). Right: branches coloured by phylum and genera significantly enriched in Good (green) or Bad (red) responders according to ANCOM-BC2. Branch lengths are not proportional to evolutionary distance."
+#| fig-cap: "Phylogenetic tree (cladogram) of genera in baseline (top) and pre-surgery (bottom) samples. Left: outer ring showing the difference in prevalence between groups (% of Good responders minus % of Bad responders in which each taxon was detected; green, more prevalent in Good responders; red, more prevalent in Bad responders; colour scale truncated at ±50 percentage points). Right: branches coloured by phylum and genera significantly enriched in Good (green) or Bad (red) responders according to ANCOM-BC2. Branch lengths are not proportional to evolutionary distance."
 phylogenetic_tree_prevalence_genus_basal <- tree_prevalence(ps_genus_basal, title = "Basal")
 phylogenetic_tree_biomarkers_genus_basal <- tree_biomarkers(ps_genus_basal, ancombc2_df_genus_basal, rank = "Genus", title = "Basal")
 phylogenetic_tree_prevalence_genus_pre_surgery <- tree_prevalence(ps_genus_pre_surgery, title = "Pre-surgery")
@@ -3608,44 +3608,44 @@ plot_core_microbiome(ps_family_paired, title = "Bacterial Core Structure - Famil
 
 ## 5.Dysbiosis analysis
 
+Dysbiosis is evaluated through two classical ratios between dominant gut bacterial groups, calculated from relative abundances (read counts of each taxon divided by the total reads of the sample):\
+- **Firmicutes/Bacteroidetes (F/B) ratio**: calculated at phylum level. With the GTDB-based taxonomy (Greengenes2), Firmicutes is split into several phyla (Bacillota, Bacillota_A, Bacillota_B, Bacillota_C, Bacillota_G, Bacillota_I...), which are summed together, and Bacteroidetes corresponds to Bacteroidota.\
+- **Bacteroides/Prevotella (B/P) ratio**: calculated at genus level. Bacteroides includes all *Bacteroides* and *Phocaeicola* genera within the Bacteroidaceae family, as *Phocaeicola* groups species classically considered *Bacteroides* (e.g. *B. vulgatus*, *B. dorei*). Genera named *Bacteroides* outside Bacteroidaceae (e.g. *Bacteroides_F*, Lachnospiraceae) are excluded. Prevotella includes the *Prevotella* genus only (*Paraprevotella* and *Alloprevotella* are excluded).
+
+Since some samples have zero abundance of one of the groups (mainly *Prevotella*), a pseudocount of 10^-6^ is added to both numerator and denominator before calculating the ratio. This value is below the smallest non-zero relative abundance observed in the datasets (≈ 2.5 × 10^-6^, one read in the largest libraries), so it avoids dividing by zero without distorting the observed abundances. Note that, for samples in which one of the groups is absent, the ratio is not a measured value but depends on the pseudocount: e.g. a sample with a Bacteroides relative abundance of 0.25 and no Prevotella gives log10(0.25 / 10^-6^) ≈ 5.4. This explains the cluster of points around 5.4 in the Bacteroides/Prevotella plots, which corresponds to the samples without *Prevotella* (8 out of 50 at basal). This pattern is expected, as *Prevotella* tends to be either abundant or absent in the human gut. These samples are placed among those with the highest ratios whatever the pseudocount chosen, so the tests used (Wilcoxon, based on ranks, and quantile regression on the median, robust to extreme values) are barely affected by its exact value. Ratios are log10-transformed and compared between Good and Bad responders using the Wilcoxon test (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates).
+
 ### Phylum level: Firmicutes/Bacteroidetes ratio
 
-#### Basal
-
 ```{r}
-#| label: firmicutes-bacteroidetes-ratio-basal
+#| fig-width: 10
+#| fig-height: 5
+#| label: firmicutes-bacteroidetes-ratio
+#| fig-cap: "Firmicutes/Bacteroidetes ratio (log10) according to the response at basal (left) and pre-surgery (right). Firmicutes includes all Bacillota phyla (GTDB taxonomy) and Bacteroidetes corresponds to Bacteroidota. A pseudocount of 10^-6^ was added to both relative abundances. P-values: Wilcoxon test and quantile regression on the median adjusted by sex."
 
 firmicutes_bacteroidetes_ratio_basal_df <- firmicutes_bacteroidetes_ratio(ps_phylum_basal)
-plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_basal_df, moment = "basal")
-```
-
-#### Pre-surgery
-
-```{r}
-#| label: firmicutes-bacteroidetes-ratio-pre-surgery
+plot_firmicutes_bacteroidetes_ratio_basal <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_basal_df, moment = "basal", adjust = "Sex", title = "Basal")
 
 firmicutes_bacteroidetes_ratio_pre_surgery_df <- firmicutes_bacteroidetes_ratio(ps_phylum_pre_surgery)
-plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_df, moment = "pre_surgery")
+plot_firmicutes_bacteroidetes_ratio_pre_surgery <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", title = "Pre-surgery")
+
+plot_firmicutes_bacteroidetes_ratio_basal | plot_firmicutes_bacteroidetes_ratio_pre_surgery
 ```
 
 ### Genus level: Bacteroides/Prevotella ratio
 
-#### Basal
-
 ```{r}
-#| label: bacteroides-prevotella-ratio-basal
+#| fig-width: 10
+#| fig-height: 5
+#| label: bacteroides-prevotella-ratio
+#| fig-cap: "Bacteroides/Prevotella ratio (log10) according to the response at basal (left) and pre-surgery (right). Bacteroides includes Bacteroides and Phocaeicola genera within Bacteroidaceae; Prevotella includes the Prevotella genus only. A pseudocount of 10^-6^ was added to both relative abundances. P-values: Wilcoxon test and quantile regression on the median adjusted by sex."
 
 bacteroides_prevotella_ratio_basal_df <- bacteroides_prevotella_ratio(ps_genus_basal)
-plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_basal_df, moment = "basal")
-```
-
-#### Pre-surgery
-
-```{r}
-#| label: bacteroides-prevotella-ratio-pre-surgery
+plot_bacteroides_prevotella_ratio_basal <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_basal_df, moment = "basal", adjust = "Sex", title = "Basal")
 
 bacteroides_prevotella_ratio_pre_surgery_df <- bacteroides_prevotella_ratio(ps_genus_pre_surgery)
-plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_pre_surgery_df, moment = "pre_surgery")
+plot_bacteroides_prevotella_ratio_pre_surgery <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", title = "Pre-surgery")
+
+plot_bacteroides_prevotella_ratio_basal | plot_bacteroides_prevotella_ratio_pre_surgery
 ```
 
 ## 6.Differential Abundance Analysis - ANCOMBC2

@@ -1345,7 +1345,7 @@ plot_core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter 
 
 ## 5.Dysbiosis analysis ----
 
-firmicutes_bacteroidetes_ratio <- function(ps) {
+firmicutes_bacteroidetes_ratio <- function(ps, pseudocount = 1e-6) {
   
   ps_rel <- transform_sample_counts(ps, function(x) x / sum(x))
   
@@ -1359,7 +1359,7 @@ firmicutes_bacteroidetes_ratio <- function(ps) {
     select(OTU, Phylum_clean)
   
   if (nrow(fb_genes) == 0) {
-    stop(" ")}
+    stop("No Firmicutes/Bacteroidetes phyla found in tax_table")}
   
   df_ratio <- otu_mat[fb_genes$OTU, , drop = FALSE] %>%
     as.data.frame() %>%
@@ -1377,7 +1377,7 @@ firmicutes_bacteroidetes_ratio <- function(ps) {
     mutate(
       Firmicutes = replace_na(Firmicutes, 0),
       Bacteroidetes = replace_na(Bacteroidetes, 0),
-      F_B_ratio = (Firmicutes + 1e-4) / (Bacteroidetes + 1e-4),
+      F_B_ratio = (Firmicutes + pseudocount) / (Bacteroidetes + pseudocount),
       log10_F_B_ratio = log10(F_B_ratio))
   
   df_metadata <- data.frame(sample_data(ps)) %>%
@@ -1390,7 +1390,7 @@ firmicutes_bacteroidetes_ratio <- function(ps) {
   return(df_final)}
 
 
-plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL) {
+plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL, title = "Firmicutes / Bacteroidetes Ratio") {
   df_plot <- df
   
   if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
@@ -1401,17 +1401,30 @@ plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL) {
   
   if (length(v_bad) > 0 && length(v_good) > 0) {
     wilcoxon <- wilcox.test(v_bad, v_good, paired = FALSE)
-    p_format <- format.pval(wilcoxon$p.value, digits = 3, eps = 0.001)
+    p_format <- round(wilcoxon$p.value, 3)
     p_text <- paste0("Wilcoxon test, p = ", p_format)} 
   else {
     p_text <- "Wilcoxon test: N/A"}
+  
+  if(!is.null(adjust)){
+    set.seed(123)
+    ratio_rq <- rq(as.formula(paste("log10_F_B_ratio ~ response +", adjust)),
+                   data = df_plot %>% 
+                     drop_na(log10_F_B_ratio, all_of(adjust)) %>% 
+                     mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                   tau = 0.5)
+    ratio_rq_p_val <- tidy(ratio_rq, se.type = "boot", R = 1000) %>%
+      filter(term == "responseGood response") %>%
+      pull(p.value) %>%
+      round(3)
+    p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", ratio_rq_p_val)}
   
   plot <- ggplot(df_plot, aes(x = response, y = log10_F_B_ratio, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
     geom_jitter(width = 0.15, alpha = 0.5, size = 2, color = "grey10") +
     scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
     labs(
-      title = "Firmicutes / Bacteroidetes Ratio", 
+      title = title, 
       x = "", 
       y = "log10(Firmicutes / Bacteroidetes)", 
       subtitle = p_text) +
@@ -1428,7 +1441,7 @@ plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL) {
 
 
 
-bacteroides_prevotella_ratio <- function(ps) {
+bacteroides_prevotella_ratio <- function(ps, pseudocount = 1e-6) {
   ps_rel <- transform_sample_counts(ps, function(x) x / sum(x))
   
   tax_df <- data.frame(tax_table(ps_rel)) %>% rownames_to_column("OTU")
@@ -1436,12 +1449,13 @@ bacteroides_prevotella_ratio <- function(ps) {
   if (!taxa_are_rows(ps_rel)) otu_mat <- t(otu_mat)
   
   bp_genes <- tax_df %>%
-    filter(grepl("^Bacteroides|^Prevotella", Genus, ignore.case = TRUE)) %>%
-    mutate(Genus_clean = ifelse(grepl("^Bacteroides", Genus, ignore.case = TRUE), "Bacteroides", "Prevotella")) %>%
+    filter((grepl("^Bacteroides|^Phocaeicola", Genus, ignore.case = TRUE) & Family == "Bacteroidaceae") |
+             grepl("^Prevotella($|_)", Genus, ignore.case = TRUE)) %>%
+    mutate(Genus_clean = ifelse(grepl("^Bacteroides|^Phocaeicola", Genus, ignore.case = TRUE), "Bacteroides", "Prevotella")) %>%
     select(OTU, Genus_clean)
   
   if (nrow(bp_genes) == 0) {
-    stop(" ")}
+    stop("No Bacteroides/Prevotella genera found in tax_table")}
   
   df_ratio <- otu_mat[bp_genes$OTU, , drop = FALSE] %>%
     as.data.frame() %>%
@@ -1459,7 +1473,7 @@ bacteroides_prevotella_ratio <- function(ps) {
     mutate(
       Bacteroides = replace_na(Bacteroides, 0),
       Prevotella = replace_na(Prevotella, 0),
-      B_P_ratio = (Bacteroides + 1e-4) / (Prevotella + 1e-4),
+      B_P_ratio = (Bacteroides + pseudocount) / (Prevotella + pseudocount),
       log10_B_P_ratio = log10(B_P_ratio))
   
   df_metadata <- data.frame(sample_data(ps)) %>%
@@ -1472,7 +1486,7 @@ bacteroides_prevotella_ratio <- function(ps) {
   return(df_final)}
 
 
-plot_bacteroides_prevotella_ratio <- function(df, moment = NULL) {
+plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, title = "Bacteroides / Prevotella Ratio") {
   df_plot <- df
   
   if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
@@ -1483,17 +1497,30 @@ plot_bacteroides_prevotella_ratio <- function(df, moment = NULL) {
   
   if (length(v_bad) > 0 && length(v_good) > 0) {
     wilcoxon <- wilcox.test(v_bad, v_good, paired = FALSE)
-    p_format <- format.pval(wilcoxon$p.value, digits = 3, eps = 0.001)
+    p_format <- round(wilcoxon$p.value, 3)
     p_text <- paste0("Wilcoxon test, p = ", p_format)} 
   else {
     p_text <- "Wilcoxon test: N/A"}
+  
+  if(!is.null(adjust)){
+    set.seed(123)
+    ratio_rq <- rq(as.formula(paste("log10_B_P_ratio ~ response +", adjust)),
+                   data = df_plot %>% 
+                     drop_na(log10_B_P_ratio, all_of(adjust)) %>% 
+                     mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                   tau = 0.5)
+    ratio_rq_p_val <- tidy(ratio_rq, se.type = "boot", R = 1000) %>%
+      filter(term == "responseGood response") %>%
+      pull(p.value) %>%
+      round(3)
+    p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", ratio_rq_p_val)}
   
   plot <- ggplot(df_plot, aes(x = response, y = log10_B_P_ratio, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
     geom_jitter(width = 0.15, alpha = 0.5, size = 2, color = "grey10") +
     scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
     labs(
-      title = "Bacteroides / Prevotella Ratio", 
+      title = title, 
       x = "", 
       y = "log10(Bacteroides / Prevotella)", 
       subtitle = p_text) +
