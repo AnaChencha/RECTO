@@ -2849,8 +2849,10 @@ phylogenetic_tree_moment_family_bad <- tree_colors_moment(ps_family_paired, "Bad
 ## b) Tree diversity metrics
 
 From the rooted tree obtained, two metrics can be calculate:\
-- **Faith's Filogenetic Diversity**: the tree-derived alpha diversity. It sums up the total length of all the connected evolutionary branches. Low values indicate poor species richness. Test: Kruskal-Wallis.\
-- **UniFrac (Unique Fraction)**: the tree-derived beta diversity. It measures the fraction of unique evolutionary branch lenght that is not shared between two samples. The software highlights the branches were bacteria of each group are found and then calculates the total lenght of the branches combined and the lenght of the branches of each group. The fraction is calculated = length of the branch of the group / total length of the branches. There are two flavors of UniqFrac: unweigthed (qualitative), which considers the presence/absence of microbial branches of the tree and weigthed (quantitative), which factors the relative abundance (sequence counts) of the reads. The UniFrac values range from 0 (the 2 samples share the exact same evolutionary branches) to 1 (the 2 samples share absolutely no evolutionary history). Test: PERMANOVA.
+- **Faith's Filogenetic Diversity**: the tree-derived alpha diversity. It sums up the total length of all the connected evolutionary branches. Low values indicate poor species richness. Test: Wilcoxon (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates).\
+- **UniFrac (Unique Fraction)**: the tree-derived beta diversity. It measures the fraction of unique evolutionary branch lenght that is not shared between two samples. The software highlights the branches were bacteria of each group are found and then calculates the total lenght of the branches combined and the lenght of the branches of each group. The fraction is calculated = length of the branch of the group / total length of the branches. There are two flavors of UniqFrac: unweigthed (qualitative), which considers the presence/absence of microbial branches of the tree and weigthed (quantitative), which factors the relative abundance (sequence counts) of the reads. The UniFrac values range from 0 (the 2 samples share the exact same evolutionary branches) to 1 (the 2 samples share absolutely no evolutionary history). Test: PERMANOVA (unadjusted) and PERMANOVA adjusted by sex (marginal effect of response, `by = "margin"`).
+
+In the paired analyses (basal vs pre-surgery), Faith's PD is compared with the paired Wilcoxon test within each response group; no sex adjustment is applied, as sex is constant within each patient. For UniFrac, the global effect of treatment is assessed with a paired PERMANOVA (basal vs pre-surgery, permutations restricted within patient). In addition, the UniFrac distance between the basal and pre-surgery samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Good and Bad responders using the Wilcoxon test and quantile regression on the median adjusted by sex.
 
 Igor sent us QIIME2 results regarding weighted and unweighted UniFrac for the ASVs matrices. Therefore, we present these results for the ASVs level as well as the comparison with UniFrac Diversity calculated with R Studio. For specie, genus and family, only R Studio results are presented.
 
@@ -2861,18 +2863,20 @@ Igor sent us QIIME2 results regarding weighted and unweighted UniFrac for the AS
 ```{r}
 #| fig-width: 10
 #| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-specie-basal
-filogenetic_diversity_faith_R_specie_basal <- filogenetic_diversity_faith_R(ps_specie_basal, title = "Faith's Filogenetic diversity")
+filogenetic_diversity_faith_R_specie_basal <- filogenetic_diversity_faith_R(ps_specie_basal, adjust = "Sex", title = "Faith's Filogenetic diversity")
 
 unifrac_weighted_diversity_matrix_R_specie_basal <- filogenetic_diversity_unifrac_matrix_R(ps_specie_basal, method = "wunifrac")
 plot_unifrac_weighted_diversity_matrix_R_specie_basal <- plot_pcoa(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_specie_basal,
-  ps = ps_specie_basal, 
+  ps = ps_specie_basal,
+  adjust = "Sex",
   title = "Unifrac weighted diversity")
 
 unifrac_unweighted_diversity_matrix_R_specie_basal <- filogenetic_diversity_unifrac_matrix_R(ps_specie_basal, method = "unifrac")
 plot_unifrac_unweighted_diversity_matrix_R_specie_basal <- plot_pcoa(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_specie_basal,
-  ps = ps_specie_basal, 
+  ps = ps_specie_basal,
+  adjust = "Sex",
   title = "Unifrac unweighted diversity")
 
 filogenetic_diversity_faith_R_specie_basal | plot_unifrac_weighted_diversity_matrix_R_specie_basal | plot_unifrac_unweighted_diversity_matrix_R_specie_basal
@@ -2883,18 +2887,20 @@ filogenetic_diversity_faith_R_specie_basal | plot_unifrac_weighted_diversity_mat
 ```{r}
 #| fig-width: 10
 #| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-specie-pre-surgery
-filogenetic_diversity_faith_R_specie_pre_surgery <- filogenetic_diversity_faith_R(ps_specie_pre_surgery, title = "Faith's Filogenetic diversity")
+filogenetic_diversity_faith_R_specie_pre_surgery <- filogenetic_diversity_faith_R(ps_specie_pre_surgery, adjust = "Sex", title = "Faith's Filogenetic diversity")
 
 unifrac_weighted_diversity_matrix_R_specie_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_specie_pre_surgery, method = "wunifrac")
 plot_unifrac_weighted_diversity_matrix_R_specie_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_specie_pre_surgery,
-  ps = ps_specie_pre_surgery, 
+  ps = ps_specie_pre_surgery,
+  adjust = "Sex",
   title = "Unifrac weighted diversity")
 
 unifrac_unweighted_diversity_matrix_R_specie_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_specie_pre_surgery, method = "unifrac")
 plot_unifrac_unweighted_diversity_matrix_R_specie_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_specie_pre_surgery,
-  ps = ps_specie_pre_surgery, 
+  ps = ps_specie_pre_surgery,
+  adjust = "Sex",
   title = "Unifrac unweighted diversity")
 
 filogenetic_diversity_faith_R_specie_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_specie_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_specie_pre_surgery
@@ -2908,20 +2914,21 @@ filogenetic_diversity_faith_R_specie_pre_surgery | plot_unifrac_weighted_diversi
 filogenetic_diversity_faith_R_specie_paired <- filogenetic_diversity_faith_R(ps_specie_paired, type = "paired", title = "Faith's Filogenetic diversity")
 
 unifrac_weighted_diversity_matrix_R_specie_paired <- filogenetic_diversity_unifrac_matrix_R(ps_specie_paired, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_specie_paired <- plot_pcoa(
+plot_unifrac_weighted_diversity_matrix_R_specie_paired <- plot_paired_distance(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_specie_paired,
-  ps = ps_specie_paired,  
-  type = "paired",
+  ps = ps_specie_paired,
+  adjust = "Sex",
   title = "Unifrac weighted diversity")
 
 unifrac_unweighted_diversity_matrix_R_specie_paired <- filogenetic_diversity_unifrac_matrix_R(ps_specie_paired, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_specie_paired <- plot_pcoa(
+plot_unifrac_unweighted_diversity_matrix_R_specie_paired <- plot_paired_distance(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_specie_paired,
-  ps = ps_specie_paired, 
-  type = "paired",
+  ps = ps_specie_paired,
+  adjust = "Sex",
   title = "Unifrac unweighted diversity")
 
-filogenetic_diversity_faith_R_specie_paired | plot_unifrac_weighted_diversity_matrix_R_specie_paired | plot_unifrac_unweighted_diversity_matrix_R_specie_paired
+(filogenetic_diversity_faith_R_specie_paired | plot_unifrac_weighted_diversity_matrix_R_specie_paired | plot_unifrac_unweighted_diversity_matrix_R_specie_paired) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 ### Genus
@@ -2931,18 +2938,20 @@ filogenetic_diversity_faith_R_specie_paired | plot_unifrac_weighted_diversity_ma
 ```{r}
 #| fig-width: 10
 #| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-genus-basal
-filogenetic_diversity_faith_R_genus_basal <- filogenetic_diversity_faith_R(ps_genus_basal, title = "Faith's Filogenetic diversity")
+filogenetic_diversity_faith_R_genus_basal <- filogenetic_diversity_faith_R(ps_genus_basal, adjust = "Sex", title = "Faith's Filogenetic diversity")
 
 unifrac_weighted_diversity_matrix_R_genus_basal <- filogenetic_diversity_unifrac_matrix_R(ps_genus_basal, method = "wunifrac")
 plot_unifrac_weighted_diversity_matrix_R_genus_basal <- plot_pcoa(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_genus_basal,
-  ps = ps_genus_basal, 
+  ps = ps_genus_basal,
+  adjust = "Sex",
   title = "Unifrac weighted diversity")
 
 unifrac_unweighted_diversity_matrix_R_genus_basal <- filogenetic_diversity_unifrac_matrix_R(ps_genus_basal, method = "unifrac")
 plot_unifrac_unweighted_diversity_matrix_R_genus_basal <- plot_pcoa(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_genus_basal,
-  ps = ps_genus_basal, 
+  ps = ps_genus_basal,
+  adjust = "Sex",
   title = "Unifrac unweighted diversity")
 
 filogenetic_diversity_faith_R_genus_basal | plot_unifrac_weighted_diversity_matrix_R_genus_basal | plot_unifrac_unweighted_diversity_matrix_R_genus_basal
@@ -2953,18 +2962,20 @@ filogenetic_diversity_faith_R_genus_basal | plot_unifrac_weighted_diversity_matr
 ```{r}
 #| fig-width: 10
 #| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-genus-pre-surgery
-filogenetic_diversity_faith_R_genus_pre_surgery <- filogenetic_diversity_faith_R(ps_genus_pre_surgery, title = "Faith's Filogenetic diversity")
+filogenetic_diversity_faith_R_genus_pre_surgery <- filogenetic_diversity_faith_R(ps_genus_pre_surgery, adjust = "Sex", title = "Faith's Filogenetic diversity")
 
 unifrac_weighted_diversity_matrix_R_genus_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_genus_pre_surgery, method = "wunifrac")
 plot_unifrac_weighted_diversity_matrix_R_genus_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_genus_pre_surgery,
-  ps = ps_genus_pre_surgery, 
+  ps = ps_genus_pre_surgery,
+  adjust = "Sex",
   title = "Unifrac weighted diversity")
 
 unifrac_unweighted_diversity_matrix_R_genus_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_genus_pre_surgery, method = "unifrac")
 plot_unifrac_unweighted_diversity_matrix_R_genus_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_genus_pre_surgery,
-  ps = ps_genus_pre_surgery, 
+  ps = ps_genus_pre_surgery,
+  adjust = "Sex",
   title = "Unifrac unweighted diversity")
 
 filogenetic_diversity_faith_R_genus_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_genus_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_genus_pre_surgery
@@ -2978,20 +2989,21 @@ filogenetic_diversity_faith_R_genus_pre_surgery | plot_unifrac_weighted_diversit
 filogenetic_diversity_faith_R_genus_paired <- filogenetic_diversity_faith_R(ps_genus_paired, type = "paired", title = "Faith's Filogenetic diversity")
 
 unifrac_weighted_diversity_matrix_R_genus_paired <- filogenetic_diversity_unifrac_matrix_R(ps_genus_paired, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_genus_paired <- plot_pcoa(
+plot_unifrac_weighted_diversity_matrix_R_genus_paired <- plot_paired_distance(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_genus_paired,
-  ps = ps_genus_paired,  
-  type = "paired",
+  ps = ps_genus_paired,
+  adjust = "Sex",
   title = "Unifrac weighted diversity")
 
 unifrac_unweighted_diversity_matrix_R_genus_paired <- filogenetic_diversity_unifrac_matrix_R(ps_genus_paired, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_genus_paired <- plot_pcoa(
+plot_unifrac_unweighted_diversity_matrix_R_genus_paired <- plot_paired_distance(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_genus_paired,
-  ps = ps_genus_paired, 
-  type = "paired",
+  ps = ps_genus_paired,
+  adjust = "Sex",
   title = "Unifrac unweighted diversity")
 
-filogenetic_diversity_faith_R_genus_paired | plot_unifrac_weighted_diversity_matrix_R_genus_paired | plot_unifrac_unweighted_diversity_matrix_R_genus_paired
+(filogenetic_diversity_faith_R_genus_paired | plot_unifrac_weighted_diversity_matrix_R_genus_paired | plot_unifrac_unweighted_diversity_matrix_R_genus_paired) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 ### Family
@@ -3001,18 +3013,20 @@ filogenetic_diversity_faith_R_genus_paired | plot_unifrac_weighted_diversity_mat
 ```{r}
 #| fig-width: 10
 #| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-family-basal
-filogenetic_diversity_faith_R_family_basal <- filogenetic_diversity_faith_R(ps_family_basal, title = "Faith's Filogenetic diversity")
+filogenetic_diversity_faith_R_family_basal <- filogenetic_diversity_faith_R(ps_family_basal, adjust = "Sex", title = "Faith's Filogenetic diversity")
 
 unifrac_weighted_diversity_matrix_R_family_basal <- filogenetic_diversity_unifrac_matrix_R(ps_family_basal, method = "wunifrac")
 plot_unifrac_weighted_diversity_matrix_R_family_basal <- plot_pcoa(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_family_basal,
-  ps = ps_family_basal, 
+  ps = ps_family_basal,
+  adjust = "Sex",
   title = "Unifrac weighted diversity")
 
 unifrac_unweighted_diversity_matrix_R_family_basal <- filogenetic_diversity_unifrac_matrix_R(ps_family_basal, method = "unifrac")
 plot_unifrac_unweighted_diversity_matrix_R_family_basal <- plot_pcoa(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_family_basal,
-  ps = ps_family_basal, 
+  ps = ps_family_basal,
+  adjust = "Sex",
   title = "Unifrac unweighted diversity")
 
 filogenetic_diversity_faith_R_family_basal | plot_unifrac_weighted_diversity_matrix_R_family_basal | plot_unifrac_unweighted_diversity_matrix_R_family_basal
@@ -3023,18 +3037,20 @@ filogenetic_diversity_faith_R_family_basal | plot_unifrac_weighted_diversity_mat
 ```{r}
 #| fig-width: 10
 #| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-family-pre-surgery
-filogenetic_diversity_faith_R_family_pre_surgery <- filogenetic_diversity_faith_R(ps_family_pre_surgery, title = "Faith's Filogenetic diversity")
+filogenetic_diversity_faith_R_family_pre_surgery <- filogenetic_diversity_faith_R(ps_family_pre_surgery, adjust = "Sex", title = "Faith's Filogenetic diversity")
 
 unifrac_weighted_diversity_matrix_R_family_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_family_pre_surgery, method = "wunifrac")
 plot_unifrac_weighted_diversity_matrix_R_family_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_family_pre_surgery,
-  ps = ps_family_pre_surgery, 
+  ps = ps_family_pre_surgery,
+  adjust = "Sex",
   title = "Unifrac weighted diversity")
 
 unifrac_unweighted_diversity_matrix_R_family_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_family_pre_surgery, method = "unifrac")
 plot_unifrac_unweighted_diversity_matrix_R_family_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_family_pre_surgery,
-  ps = ps_family_pre_surgery, 
+  ps = ps_family_pre_surgery,
+  adjust = "Sex",
   title = "Unifrac unweighted diversity")
 
 filogenetic_diversity_faith_R_family_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_family_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_family_pre_surgery
@@ -3048,20 +3064,21 @@ filogenetic_diversity_faith_R_family_pre_surgery | plot_unifrac_weighted_diversi
 filogenetic_diversity_faith_R_family_paired <- filogenetic_diversity_faith_R(ps_family_paired, type = "paired", title = "Faith's Filogenetic diversity")
 
 unifrac_weighted_diversity_matrix_R_family_paired <- filogenetic_diversity_unifrac_matrix_R(ps_family_paired, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_family_paired <- plot_pcoa(
+plot_unifrac_weighted_diversity_matrix_R_family_paired <- plot_paired_distance(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_family_paired,
-  ps = ps_family_paired,  
-  type = "paired",
+  ps = ps_family_paired,
+  adjust = "Sex",
   title = "Unifrac weighted diversity")
 
 unifrac_unweighted_diversity_matrix_R_family_paired <- filogenetic_diversity_unifrac_matrix_R(ps_family_paired, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_family_paired <- plot_pcoa(
+plot_unifrac_unweighted_diversity_matrix_R_family_paired <- plot_paired_distance(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_family_paired,
-  ps = ps_family_paired, 
-  type = "paired",
+  ps = ps_family_paired,
+  adjust = "Sex",
   title = "Unifrac unweighted diversity")
 
-filogenetic_diversity_faith_R_family_paired | plot_unifrac_weighted_diversity_matrix_R_family_paired | plot_unifrac_unweighted_diversity_matrix_R_family_paired
+(filogenetic_diversity_faith_R_family_paired | plot_unifrac_weighted_diversity_matrix_R_family_paired | plot_unifrac_unweighted_diversity_matrix_R_family_paired) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 ## 3.Core diversity metrics
@@ -3073,7 +3090,7 @@ Within sample diversity. Describes microbial diversity of a single sample. \*Con
 - **Chao1 richness estimator**: it uses a mathematical formula based on singletons and doubletons to predict how many "additional" species exist in the gut that the sequencer missed. It estimates true species richness, accounting for unobserved data.\
 - **Shannon index**: it measures the uncertainty of an cosystem using log-relative abundances. It mathematically compreses the gat between the highly dominant bacteria and rare ones. It accounts for both species richness and eveness, it is sensitive to rare taxa.\
 - **Simpson index**: it calculates the probability that any two randomly selected bacteria from a sample belong to the exact same species. It ranges from 0 (same diversity) to 1 (no diversity). It measures evenness, but is less sensitive to rare taxa.\
-Statistical comparison of alfa diversity metrics between the groups is performed using the Kruskal-Walls H test (non-parametric ANOVA), with post-hoc pairwise comparisons conducted as necessary.
+Statistical comparison of alfa diversity metrics between the groups is performed using the Wilcoxon test (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates). In the paired analyses (basal vs pre-surgery) the paired Wilcoxon test is used and no sex adjustment is applied, as sex is constant within each patient.
 
 ### Specie
 
@@ -3082,10 +3099,10 @@ Statistical comparison of alfa diversity metrics between the groups is performed
 ```{r}
 #| fig-width: 10
 #| label: Alpha-diversity-R-specie-basal
-alpha_diversity_observed_features_R_specie_basal <- alpha_diversity_observed_features_R(ps_specie_basal, title = "Observed features")
-alpha_diversity_chao1_R_specie_basal <- alpha_diversity_chao1_R(ps_specie_basal, title = "Chao1 Estimator")
-alpha_diversity_shannon_R_specie_basal <- alpha_diversity_shannon_R(ps_specie_basal, title = "Shannon Index")
-alpha_diversity_simpson_R_specie_basal <- alpha_diversity_simpson_R(ps_specie_basal, title = "Simpson Index")
+alpha_diversity_observed_features_R_specie_basal <- alpha_diversity_observed_features_R(ps_specie_basal, adjust = "Sex", title = "Observed features")
+alpha_diversity_chao1_R_specie_basal <- alpha_diversity_chao1_R(ps_specie_basal, adjust = "Sex", title = "Chao1 Estimator")
+alpha_diversity_shannon_R_specie_basal <- alpha_diversity_shannon_R(ps_specie_basal, adjust = "Sex", title = "Shannon Index")
+alpha_diversity_simpson_R_specie_basal <- alpha_diversity_simpson_R(ps_specie_basal, adjust = "Sex", title = "Simpson Index")
 
 alpha_diversity_observed_features_R_specie_basal | alpha_diversity_chao1_R_specie_basal | alpha_diversity_shannon_R_specie_basal | alpha_diversity_simpson_R_specie_basal
 ```
@@ -3095,10 +3112,10 @@ alpha_diversity_observed_features_R_specie_basal | alpha_diversity_chao1_R_speci
 ```{r}
 #| fig-width: 10
 #| label: Alpha-diversity-R-specie-pre-surgery
-alpha_diversity_observed_features_R_specie_pre_surgery <- alpha_diversity_observed_features_R(ps_specie_pre_surgery, title = "Observed features")
-alpha_diversity_chao1_R_specie_pre_surgery <- alpha_diversity_chao1_R(ps_specie_pre_surgery, title = "Chao1 Estimator")
-alpha_diversity_shannon_R_specie_pre_surgery <- alpha_diversity_shannon_R(ps_specie_pre_surgery, title = "Shannon Index")
-alpha_diversity_simpson_R_specie_pre_surgery <- alpha_diversity_simpson_R(ps_specie_pre_surgery, title = "Simpson Index")
+alpha_diversity_observed_features_R_specie_pre_surgery <- alpha_diversity_observed_features_R(ps_specie_pre_surgery, adjust = "Sex", title = "Observed features")
+alpha_diversity_chao1_R_specie_pre_surgery <- alpha_diversity_chao1_R(ps_specie_pre_surgery, adjust = "Sex", title = "Chao1 Estimator")
+alpha_diversity_shannon_R_specie_pre_surgery <- alpha_diversity_shannon_R(ps_specie_pre_surgery, adjust = "Sex", title = "Shannon Index")
+alpha_diversity_simpson_R_specie_pre_surgery <- alpha_diversity_simpson_R(ps_specie_pre_surgery, adjust = "Sex", title = "Simpson Index")
 
 alpha_diversity_observed_features_R_specie_pre_surgery | alpha_diversity_chao1_R_specie_pre_surgery | alpha_diversity_shannon_R_specie_pre_surgery | alpha_diversity_simpson_R_specie_pre_surgery
 ```
@@ -3123,10 +3140,10 @@ alpha_diversity_observed_features_R_specie_paired | alpha_diversity_chao1_R_spec
 ```{r}
 #| fig-width: 10
 #| label: Alpha-diversity-R-genus-basal
-alpha_diversity_observed_features_R_genus_basal <- alpha_diversity_observed_features_R(ps_genus_basal, title = "Observed features")
-alpha_diversity_chao1_R_genus_basal <- alpha_diversity_chao1_R(ps_genus_basal, title = "Chao1 Estimator")
-alpha_diversity_shannon_R_genus_basal <- alpha_diversity_shannon_R(ps_genus_basal, title = "Shannon Index")
-alpha_diversity_simpson_R_genus_basal <- alpha_diversity_simpson_R(ps_genus_basal, title = "Simpson Index")
+alpha_diversity_observed_features_R_genus_basal <- alpha_diversity_observed_features_R(ps_genus_basal, adjust = "Sex", title = "Observed features")
+alpha_diversity_chao1_R_genus_basal <- alpha_diversity_chao1_R(ps_genus_basal, adjust = "Sex", title = "Chao1 Estimator")
+alpha_diversity_shannon_R_genus_basal <- alpha_diversity_shannon_R(ps_genus_basal, adjust = "Sex", title = "Shannon Index")
+alpha_diversity_simpson_R_genus_basal <- alpha_diversity_simpson_R(ps_genus_basal, adjust = "Sex", title = "Simpson Index")
 
 alpha_diversity_observed_features_R_genus_basal | alpha_diversity_chao1_R_genus_basal | alpha_diversity_shannon_R_genus_basal | alpha_diversity_simpson_R_genus_basal
 ```
@@ -3136,10 +3153,10 @@ alpha_diversity_observed_features_R_genus_basal | alpha_diversity_chao1_R_genus_
 ```{r}
 #| fig-width: 10
 #| label: Alpha-diversity-R-genus-pre-surgery
-alpha_diversity_observed_features_R_genus_pre_surgery <- alpha_diversity_observed_features_R(ps_genus_pre_surgery, title = "Observed features")
-alpha_diversity_chao1_R_genus_pre_surgery <- alpha_diversity_chao1_R(ps_genus_pre_surgery, title = "Chao1 Estimator")
-alpha_diversity_shannon_R_genus_pre_surgery <- alpha_diversity_shannon_R(ps_genus_pre_surgery, title = "Shannon Index")
-alpha_diversity_simpson_R_genus_pre_surgery <- alpha_diversity_simpson_R(ps_genus_pre_surgery, title = "Simpson Index")
+alpha_diversity_observed_features_R_genus_pre_surgery <- alpha_diversity_observed_features_R(ps_genus_pre_surgery, adjust = "Sex", title = "Observed features")
+alpha_diversity_chao1_R_genus_pre_surgery <- alpha_diversity_chao1_R(ps_genus_pre_surgery, adjust = "Sex", title = "Chao1 Estimator")
+alpha_diversity_shannon_R_genus_pre_surgery <- alpha_diversity_shannon_R(ps_genus_pre_surgery, adjust = "Sex", title = "Shannon Index")
+alpha_diversity_simpson_R_genus_pre_surgery <- alpha_diversity_simpson_R(ps_genus_pre_surgery, adjust = "Sex", title = "Simpson Index")
 
 alpha_diversity_observed_features_R_genus_pre_surgery | alpha_diversity_chao1_R_genus_pre_surgery | alpha_diversity_shannon_R_genus_pre_surgery | alpha_diversity_simpson_R_genus_pre_surgery
 ```
@@ -3164,10 +3181,10 @@ alpha_diversity_observed_features_R_genus_paired | alpha_diversity_chao1_R_genus
 ```{r}
 #| fig-width: 10
 #| label: Alpha-diversity-R-family-basal
-alpha_diversity_observed_features_R_family_basal <- alpha_diversity_observed_features_R(ps_family_basal, title = "Observed features")
-alpha_diversity_chao1_R_family_basal <- alpha_diversity_chao1_R(ps_family_basal, title = "Chao1 Estimator")
-alpha_diversity_shannon_R_family_basal <- alpha_diversity_shannon_R(ps_family_basal, title = "Shannon Index")
-alpha_diversity_simpson_R_family_basal <- alpha_diversity_simpson_R(ps_family_basal, title = "Simpson Index")
+alpha_diversity_observed_features_R_family_basal <- alpha_diversity_observed_features_R(ps_family_basal, adjust = "Sex", title = "Observed features")
+alpha_diversity_chao1_R_family_basal <- alpha_diversity_chao1_R(ps_family_basal, adjust = "Sex", title = "Chao1 Estimator")
+alpha_diversity_shannon_R_family_basal <- alpha_diversity_shannon_R(ps_family_basal, adjust = "Sex", title = "Shannon Index")
+alpha_diversity_simpson_R_family_basal <- alpha_diversity_simpson_R(ps_family_basal, adjust = "Sex", title = "Simpson Index")
 
 alpha_diversity_observed_features_R_family_basal | alpha_diversity_chao1_R_family_basal | alpha_diversity_shannon_R_family_basal | alpha_diversity_simpson_R_family_basal
 ```
@@ -3177,10 +3194,10 @@ alpha_diversity_observed_features_R_family_basal | alpha_diversity_chao1_R_famil
 ```{r}
 #| fig-width: 10
 #| label: Alpha-diversity-R-family-pre-surgery
-alpha_diversity_observed_features_R_family_pre_surgery <- alpha_diversity_observed_features_R(ps_family_pre_surgery, title = "Observed features")
-alpha_diversity_chao1_R_family_pre_surgery <- alpha_diversity_chao1_R(ps_family_pre_surgery, title = "Chao1 Estimator")
-alpha_diversity_shannon_R_family_pre_surgery <- alpha_diversity_shannon_R(ps_family_pre_surgery, title = "Shannon Index")
-alpha_diversity_simpson_R_family_pre_surgery <- alpha_diversity_simpson_R(ps_family_pre_surgery, title = "Simpson Index")
+alpha_diversity_observed_features_R_family_pre_surgery <- alpha_diversity_observed_features_R(ps_family_pre_surgery, adjust = "Sex", title = "Observed features")
+alpha_diversity_chao1_R_family_pre_surgery <- alpha_diversity_chao1_R(ps_family_pre_surgery, adjust = "Sex", title = "Chao1 Estimator")
+alpha_diversity_shannon_R_family_pre_surgery <- alpha_diversity_shannon_R(ps_family_pre_surgery, adjust = "Sex", title = "Shannon Index")
+alpha_diversity_simpson_R_family_pre_surgery <- alpha_diversity_simpson_R(ps_family_pre_surgery, adjust = "Sex", title = "Simpson Index")
 
 alpha_diversity_observed_features_R_family_pre_surgery | alpha_diversity_chao1_R_family_pre_surgery | alpha_diversity_shannon_R_family_pre_surgery | alpha_diversity_simpson_R_family_pre_surgery
 ```

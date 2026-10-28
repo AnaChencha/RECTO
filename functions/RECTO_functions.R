@@ -290,7 +290,7 @@ tree_biomarkers <- function(ps, ancom_df, rank = "Species", title = "", min_sep 
   
   return(tree)}
 
-filogenetic_diversity_faith_R <- function(ps, type = NULL, title = "") {
+filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, title = "") {
   otu_table_ps <- as(otu_table(ps), "matrix")
   if (taxa_are_rows(ps)) {
     otu_table_ps <- t(otu_table_ps)}
@@ -317,7 +317,21 @@ filogenetic_diversity_faith_R <- function(ps, type = NULL, title = "") {
   if(is.null(type)){
     faith_test <- wilcox.test(Faith_PD ~ response, data = faith_metadata)
     faith_test_p_val <- round(faith_test$p.value, 3)
-    
+    faith_subtitle <- paste0("Wilcoxon test, p = ", faith_test_p_val)
+
+    if(!is.null(adjust)){
+      set.seed(123)
+      faith_rq <- rq(as.formula(paste("Faith_PD ~ response +", adjust)),
+                     data = faith_metadata %>%
+                       drop_na(all_of(adjust)) %>%
+                       mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                     tau = 0.5)
+      faith_rq_p_val <- tidy(faith_rq, se.type = "boot", R = 1000) %>%
+        filter(term == "responseGood response") %>%
+        pull(p.value) %>%
+        round(3)
+      faith_subtitle <- paste0(faith_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", faith_rq_p_val)}
+
     faith_boxplot <- ggplot(faith_metadata, aes(x = response, y = Faith_PD, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") + 
       geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
@@ -325,8 +339,8 @@ filogenetic_diversity_faith_R <- function(ps, type = NULL, title = "") {
       ggtitle(title) +
       labs(
         x = "Treatment Response", 
-        y = "Phylogenetic Diversity (PD)", 
-        subtitle = paste0("Wilcoxon test, p = ", faith_test_p_val)) +
+        y = "Phylogenetic Diversity (PD)",
+        subtitle = faith_subtitle) +
       theme_classic() +
       theme(
         plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
@@ -371,7 +385,7 @@ filogenetic_diversity_faith_R <- function(ps, type = NULL, title = "") {
       labs(
         x = "Timeline", 
         y = "Phylogenetic Diversity (PD)", 
-        color = "Outcome") +
+        color = "Response") +
       facet_wrap(~response, ncol = 2) +
       geom_text(data = p_labels, aes(x = 1.5, y = max_y, label = label),
                 inherit.aes = FALSE, size = 3.5, fontface = "italic", hjust = 0.5) +
@@ -407,7 +421,7 @@ filogenetic_diversity_unifrac_matrix_R <- function(ps, method = "") {
         Prop_Explained = var_explained)))
   return(unifrac_R_output)}
 
-plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, title = ""){
+plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, title = ""){
   
   distance_matrix <- beta_diversity_matrix$matrix
   pcoa_obj <- beta_diversity_matrix$pcoa
@@ -436,10 +450,20 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, title = ""){
     left_join(df %>% rownames_to_column("sample"), by = "sample")
   
   if(is.null(type)){
+    set.seed(123)
     p_val <- adonis2(df_clean ~ response, data = df)
-    
+
     p_format <- round(p_val[1, "Pr(>F)"], 3)
-    
+    pcoa_subtitle <- paste0("PERMANOVA test, p = ", p_format)
+
+    if(!is.null(adjust)){
+      df_adj <- df %>% drop_na(all_of(adjust))
+      df_clean_adj <- as.dist(as.matrix(distance_matrix)[rownames(df_adj), rownames(df_adj)])
+      set.seed(123)
+      p_val_adj <- adonis2(as.formula(paste("df_clean_adj ~", adjust, "+ response")), data = df_adj, by = "margin")
+      p_format_adj <- round(p_val_adj["response", "Pr(>F)"], 3)
+      pcoa_subtitle <- paste0(pcoa_subtitle, "\nPERMANOVA adj. by ", tolower(adjust), ", p = ", p_format_adj)}
+
     centroids <- pcoa_plot_data %>%
       group_by(response) %>%
       summarize(PC1 = mean(PC1), PC2 = mean(PC2), .groups = "drop")
@@ -455,7 +479,7 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, title = ""){
       labs(
         x = paste0("PC1 (", var_pc1, "%)"), 
         y = paste0("PC2 (", var_pc2, "%)"),
-        subtitle = paste0("PERMANOVA test, p = ", p_format),
+        subtitle = pcoa_subtitle,
         color = "Response") +
       ggtitle(title) +
       theme_classic() +
@@ -503,11 +527,78 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, title = ""){
   return(pcoa_plot)}
 
 
+plot_paired_distance <- function(beta_diversity_matrix, ps, adjust = NULL, title = ""){
+  
+  distance_matrix <- as.matrix(beta_diversity_matrix$matrix)
+  metadata <- data.frame(sample_data(ps))
+  
+  df <- tibble(
+    sample = rownames(distance_matrix)) %>%
+    left_join(
+      metadata %>% rownames_to_column("sample"),
+      by = "sample") %>%
+    drop_na(response) %>%
+    mutate(patient_id = sub("_.*", "", sample)) %>%
+    column_to_rownames("sample")
+  
+  samples <- rownames(df)
+  df_clean <- as.dist(distance_matrix[samples, samples])
+  
+  set.seed(123)
+  p_val_paired <- adonis2(df_clean ~ moment, data = df, strata = df$patient_id)
+  p_format_paired <- round(p_val_paired[1, "Pr(>F)"], 3)
+  
+  df_distance <- df %>%
+    rownames_to_column("sample") %>%
+    group_by(patient_id) %>%
+    filter(n_distinct(moment) == 2) %>%
+    summarize(
+      distance = distance_matrix[sample[moment == "basal"], sample[moment == "pre_surgery"]],
+      response = dplyr::first(response),
+      across(any_of(adjust), dplyr::first),
+      .groups = "drop") %>%
+    mutate(response = factor(response, levels = c("Bad response", "Good response")))
+  
+  p_val <- round(wilcox.test(distance ~ response, data = df_distance)$p.value, 3)
+  distance_subtitle <- paste0("Paired PERMANOVA (basal vs pre-surgery), p = ", p_format_paired,
+                              "\nWilcoxon test, p = ", p_val)
+  
+  if(!is.null(adjust)){
+    set.seed(123)
+    distance_rq <- rq(as.formula(paste("distance ~ response +", adjust)),
+                      data = df_distance %>% drop_na(all_of(adjust)),
+                      tau = 0.5)
+    distance_rq_p_val <- tidy(distance_rq, se.type = "boot", R = 1000) %>%
+      filter(term == "responseGood response") %>%
+      pull(p.value) %>%
+      round(3)
+    distance_subtitle <- paste0(distance_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", distance_rq_p_val)}
+  
+  distance_boxplot <- ggplot(df_distance, aes(x = response, y = distance, fill = response)) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") + 
+    geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515"), guide = "none") +
+    ggtitle(title) +
+    labs(
+      x = "Treatment Response", 
+      y = "Within-patient distance (basal vs pre-surgery)", 
+      subtitle = distance_subtitle) +
+    theme_classic() +
+    theme(
+      plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+      plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+      axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+      axis.text     = element_text(family = "Avenir Next", size = 9),
+      legend.position = "none")
+  
+  return(distance_boxplot)}
+
+
 ## 3.Core diversity metrics----
 
 ## a)Alpha-diversity----
 
-alpha_diversity_observed_features_R <- function(ps, type = NULL, title = "") {
+alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, title = "") {
   df <- estimate_richness(ps, measures = "Observed") %>%
     rownames_to_column("sample") %>%
     left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
@@ -516,11 +607,26 @@ alpha_diversity_observed_features_R <- function(ps, type = NULL, title = "") {
     mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
   if(is.null(type)){
     p_val <- round(wilcox.test(Observed ~ response, data = df)$p.value, 3)
+    alpha_subtitle <- paste0("Wilcoxon test, p = ", p_val)
+    
+    if(!is.null(adjust)){
+      set.seed(123)
+      alpha_rq <- rq(as.formula(paste("Observed ~ response +", adjust)),
+                     data = df %>% 
+                       drop_na(all_of(adjust)) %>% 
+                       mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                     tau = 0.5)
+      alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
+        filter(term == "responseGood response") %>%
+        pull(p.value) %>%
+        round(3)
+      alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
+    
     plot <- ggplot(df,aes (x = response, y = Observed, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
       geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
       scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
-      labs(x = "Treatment Response", y = "Observed Richness", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+      labs(x = "Treatment Response", y = "Observed Richness", subtitle = alpha_subtitle) +
       ggtitle(title) +
       theme_classic() +
       theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
@@ -583,7 +689,7 @@ alpha_diversity_observed_features_QIIME2 <- function(qza_path, ps, type = NULL, 
   return(plot)}
 
 
-alpha_diversity_chao1_R <- function(ps, type = NULL, title = "") {
+alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, title = "") {
   
   df <- estimate_richness(ps, measures = "Chao1") %>%
     rownames_to_column("sample") %>%
@@ -594,12 +700,27 @@ alpha_diversity_chao1_R <- function(ps, type = NULL, title = "") {
   
   if(is.null(type)){
     p_val <- round(wilcox.test(Chao1 ~ response, data = df)$p.value, 3)
+    alpha_subtitle <- paste0("Wilcoxon test, p = ", p_val)
+    
+    if(!is.null(adjust)){
+      set.seed(123)
+      alpha_rq <- rq(as.formula(paste("Chao1 ~ response +", adjust)),
+                     data = df %>% 
+                       drop_na(all_of(adjust)) %>% 
+                       mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                     tau = 0.5)
+      alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
+        filter(term == "responseGood response") %>%
+        pull(p.value) %>%
+        round(3)
+      alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
+    
     
     plot <- ggplot(df, aes(x = response, y = Chao1, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
       geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
       scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
-      labs(x = "Treatment Response", y = "Chao1 Estimator", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+      labs(x = "Treatment Response", y = "Chao1 Estimator", subtitle = alpha_subtitle) +
       ggtitle(title) +
       theme_classic() +
       theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
@@ -670,7 +791,7 @@ alpha_diversity_chao1_QIIME2 <- function(qza_path, ps, title = "") {
   return(plot)}
 
 
-alpha_diversity_shannon_R <- function(ps, type = NULL, title = "") {
+alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, title = "") {
   
   df <- estimate_richness(ps, measures = "Shannon") %>%
     rownames_to_column("sample") %>%
@@ -681,12 +802,27 @@ alpha_diversity_shannon_R <- function(ps, type = NULL, title = "") {
   
   if(is.null(type)){
     p_val <- round(wilcox.test(Shannon ~ response, data = df)$p.value, 3)
+    alpha_subtitle <- paste0("Wilcoxon test, p = ", p_val)
+    
+    if(!is.null(adjust)){
+      set.seed(123)
+      alpha_rq <- rq(as.formula(paste("Shannon ~ response +", adjust)),
+                     data = df %>% 
+                       drop_na(all_of(adjust)) %>% 
+                       mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                     tau = 0.5)
+      alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
+        filter(term == "responseGood response") %>%
+        pull(p.value) %>%
+        round(3)
+      alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
+    
     
     plot <- ggplot(df, aes(x = response, y = Shannon, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
       geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
       scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
-      labs(x = "Treatment Response", y = "Shannon Index", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+      labs(x = "Treatment Response", y = "Shannon Index", subtitle = alpha_subtitle) +
       ggtitle(title) +
       theme_classic() +
       theme(
@@ -761,7 +897,7 @@ alpha_diversity_shannon_QIIME2 <- function(qza_path, ps, title = "") {
   return(plot)}
 
 
-alpha_diversity_simpson_R <- function(ps, type = NULL, title = "") {
+alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, title = "") {
   
   df <- estimate_richness(ps, measures = "Simpson") %>%
     rownames_to_column("sample") %>%
@@ -772,12 +908,27 @@ alpha_diversity_simpson_R <- function(ps, type = NULL, title = "") {
   
   if(is.null(type)){
     p_val <- round(wilcox.test(Simpson ~ response, data = df)$p.value, 3)
+    alpha_subtitle <- paste0("Wilcoxon test, p = ", p_val)
+    
+    if(!is.null(adjust)){
+      set.seed(123)
+      alpha_rq <- rq(as.formula(paste("Simpson ~ response +", adjust)),
+                     data = df %>% 
+                       drop_na(all_of(adjust)) %>% 
+                       mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                     tau = 0.5)
+      alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
+        filter(term == "responseGood response") %>%
+        pull(p.value) %>%
+        round(3)
+      alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
+    
     
     plot <- ggplot(df, aes(x = response, y = Simpson, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
       geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
       scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
-      labs(x = "Treatment Response", y = "Simpson Index", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+      labs(x = "Treatment Response", y = "Simpson Index", subtitle = alpha_subtitle) +
       ggtitle(title) +
       theme_classic() +
       theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
