@@ -26,3 +26,6 @@ Carpeta_personal/
 Datasets/
 Docs/
 
+*.rmarkdown
+.quarto/
+*_files/
