@@ -268,7 +268,7 @@ The "Bad responders" group comprises the remaining Mandard categories (TRG 2–5
 
 Based on this classification, the "Good response" group includes a total of 18 patients (11 TRG 1 and 7 without a Mandard score but with a follow-up of at least 1 year). The "Bad response" group consists of 41 patients: 10 TRG2, 17 TRG3, 8 TRG4, 4 TRG5, and 2 who did not undergo surgery (1 W&W patient who relapsed and 1 patient who could not be operated on due to a poor response).
 
-![Flowchart of patients included in RECTO study.](M:/Proyecto_recto/Codigo_analisisR/RECTO/Docs/FlowChart_paticipants.jpg){width="100%"}
+![Flowchart of patients included in RECTO study.](../Docs/FlowChart_participants.jpg){width="100%"}
 
 # General table
 
@@ -2735,46 +2735,39 @@ knitr::include_graphics(here("Docs", "Microbiota", "Alpha-rarefaction-curves-QII
 
 ## 2.Phylogenetic tree (MAFFT + FastTree)
 
-The phylognetic tree describes how the ASVs are related, which is mandatory prerequisite for running beta and alpha diversity algorithms.\
-- **Multi-sequence alignment with MAFFT (Multiple Alignment Uisng Fast Fourier Transformation)**: algorithm that converts the primary nucleotide sequences into Fast Fourier Transforms to rapidly detect matching structural blocks and gap placements.\
-- **FastTree**: it infers maximum-likelihood (ML) phylogenetic trees. It combines neighbour-joining methods to build an initial template tree, followed by an specialized profile-profile alignment to rapidly optimize the final branch structures. FastTree outputs are unrooted phylogenetic trees. To be usable for downstream metrics, the tree must have a root. The pipeline performs a midpoint rooting calculation. It measures the signle longest tip-to-tip genetic distance any where across the entire tree, calculates the exact geometric halfway point of that span, and places the root anchor right there.
+The phylogenetic tree describes how the ASVs are related, which is a mandatory prerequisite for running beta and alpha diversity algorithms.\
+- **Multi-sequence alignment with MAFFT (Multiple Alignment Using Fast Fourier Transformation)**: algorithm that converts the primary nucleotide sequences into Fast Fourier Transforms to rapidly detect matching structural blocks and gap placements.\
+- **FastTree**: it infers approximately-maximum-likelihood (ML) phylogenetic trees. It first builds an initial tree using a heuristic neighbour-joining approach, and then refines its topology through nearest-neighbour interchanges (NNIs) and subtree-prune-regraft (SPR) moves under minimum-evolution and maximum-likelihood criteria. FastTree outputs are unrooted phylogenetic trees. To be usable for downstream metrics, the tree must have a root. The pipeline performs a midpoint rooting calculation: it measures the single longest tip-to-tip genetic distance anywhere across the entire tree, calculates the exact halfway point of that span, and places the root there.
 
 ## a) Trees
 
 ### Specie
 
-```{r}
-#| fig-width: 10
-#| label: Phylogenetic-tree-specie
-phylogenetic_tree_no_colors_specie <- tree_no_colors(ps_specie)
-phylogenetic_tree_colors_specie <- tree_colors_response(ps_specie)
-
-phylogenetic_tree_no_colors_specie | phylogenetic_tree_colors_specie
-```
-
-#### Specie basal
+**Specie basal**
 
 ```{r}
 #| fig-width: 10
 #| label: Phylogenetic-tree-specie-basal
+#| fig-cap: "Phylogenetic tree (cladogram) of species detected in baseline samples. Left: tree topology. Right: tips coloured according to the response group in which each species was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
 phylogenetic_tree_no_colors_specie_basal <- tree_no_colors(ps_specie_basal)
 phylogenetic_tree_colors_specie_basal <- tree_colors_response(ps_specie_basal)
 
 phylogenetic_tree_no_colors_specie_basal | phylogenetic_tree_colors_specie_basal
 ```
 
-#### Specie pre-surgery
+**Specie pre-surgery**
 
 ```{r}
 #| fig-width: 10
 #| label: Phylogenetic-tree-specie-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of species detected in pre-surgery samples. Left: tree topology. Right: tips coloured according to the response group in which each species was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
 phylogenetic_tree_no_colors_specie_basal_pre_surgery <- tree_no_colors(ps_specie_pre_surgery)
 phylogenetic_tree_colors_specie_basal_pre_surgery <- tree_colors_response(ps_specie_pre_surgery)
 
 phylogenetic_tree_no_colors_specie_basal_pre_surgery | phylogenetic_tree_colors_specie_basal_pre_surgery
 ```
 
-#### Specie paired
+**Specie paired**
 
 ```{r}
 #| fig-width: 10
@@ -2784,38 +2777,31 @@ tree_colors_response(ps_specie_paired)
 
 ### Genus
 
-```{r}
-#| fig-width: 10
-#| label: Phylogenetic-tree-genus
-phylogenetic_tree_no_colors_genus <- tree_no_colors(ps_genus)
-phylogenetic_tree_colors_genus <- tree_colors_response(ps_genus)
-
-phylogenetic_tree_no_colors_genus |  phylogenetic_tree_colors_genus
-```
-
-#### Genus basal
+**Genus basal**
 
 ```{r}
 #| fig-width: 10
 #| label: Phylogenetic-tree-genus-basal
+#| fig-cap: "Phylogenetic tree (cladogram) of genera detected in baseline samples. Left: tree topology. Right: tips coloured according to the response group in which each genus was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
 phylogenetic_tree_no_colors_genus_basal <- tree_no_colors(ps_genus_basal)
 phylogenetic_tree_colors_genus_basal <- tree_colors_response(ps_genus_basal)
 
 phylogenetic_tree_no_colors_genus_basal |  phylogenetic_tree_colors_genus_basal
 ```
 
-#### Genus pre-surgery
+**Genus pre-surgery**
 
 ```{r}
 #| fig-width: 10
 #| label: Phylogenetic-tree-genus-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of genera detected in pre-surgery samples. Left: tree topology. Right: tips coloured according to the response group in which each genus was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
 phylogenetic_tree_no_colors_genus_pre_surgery <- tree_no_colors(ps_genus_pre_surgery)
 phylogenetic_tree_colors_genus_pre_surgery <- tree_colors_response(ps_genus_pre_surgery)
 
 phylogenetic_tree_no_colors_genus_pre_surgery |  phylogenetic_tree_colors_genus_pre_surgery
 ```
 
-#### Genus paired
+**Genus paired**
 
 ```{r}
 #| fig-width: 10
@@ -2825,38 +2811,31 @@ tree_colors_response(ps_genus_paired)
 
 ### Family
 
-```{r}
-#| fig-width: 10
-#| label: Phylogenetic-tree-family
-phylogenetic_tree_no_colors_family <- tree_no_colors(ps_family)
-phylogenetic_tree_colors_family <- tree_colors_response(ps_family)
-
-phylogenetic_tree_no_colors_family | phylogenetic_tree_colors_family
-```
-
-#### Family basal
+**Family basal**
 
 ```{r}
 #| fig-width: 10
 #| label: Phylogenetic-tree-family-basal
+#| fig-cap: "Phylogenetic tree (cladogram) of families detected in baseline samples. Left: tree topology. Right: tips coloured according to the response group in which each family was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
 phylogenetic_tree_no_colors_family_basal <- tree_no_colors(ps_family_basal)
 phylogenetic_tree_colors_family_basal <- tree_colors_response(ps_family_basal)
 
 phylogenetic_tree_no_colors_family_basal | phylogenetic_tree_colors_family_basal
 ```
 
-#### Family pre-surgery
+**Family pre-surgery**
 
 ```{r}
 #| fig-width: 10
 #| label: Phylogenetic-tree-family-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of families detected in pre-surgery samples. Left: tree topology. Right: tips coloured according to the response group in which each family was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
 phylogenetic_tree_no_colors_family_pre_surgery <- tree_no_colors(ps_family_pre_surgery)
 phylogenetic_tree_colors_family_pre_surgery <- tree_colors_response(ps_family_pre_surgery)
 
 phylogenetic_tree_no_colors_family_pre_surgery | phylogenetic_tree_colors_family_pre_surgery
 ```
 
-#### Family paired
+**Family paired**
 
 ```{r}
 #| fig-width: 10

@@ -86,9 +86,12 @@ aplanar_matriz_rcorr <- function(matriz_rcorr) {
 ## 1.Phylogenetic tree (MAFFT + FastTree)----
 
 tree_no_colors <- function(ps, title = "") {
-  
+
+  ps_clean <- subset_samples(ps, !is.na(response))
+  ps_clean <- prune_taxa(taxa_sums(ps_clean) > 0, ps_clean)
+
   tree <- ggtree(
-    tr = phy_tree(ps), 
+    tr = phy_tree(ps_clean),
     layout = "circular",  
     ladderize = TRUE, 
     branch.length = "none") +
@@ -98,8 +101,9 @@ tree_no_colors <- function(ps, title = "") {
 
 tree_colors_response <- function(ps, title = "") {
   
-  ps_clean <- prune_taxa(taxa_sums(ps) > 0, ps)
-  
+  ps_clean <- subset_samples(ps, !is.na(response))
+  ps_clean <- prune_taxa(taxa_sums(ps_clean) > 0, ps_clean)
+
   table_plot <- psmelt(ps_clean) %>%
     filter(Abundance > 0) %>%
     group_by(OTU) %>%
