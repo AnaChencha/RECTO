@@ -3090,7 +3090,7 @@ Within sample diversity. Describes microbial diversity of a single sample. \*Con
 - **Chao1 richness estimator**: it uses a mathematical formula based on singletons and doubletons to predict how many "additional" species exist in the gut that the sequencer missed. It estimates true species richness, accounting for unobserved data.\
 - **Shannon index**: it measures the uncertainty of an cosystem using log-relative abundances. It mathematically compreses the gat between the highly dominant bacteria and rare ones. It accounts for both species richness and eveness, it is sensitive to rare taxa.\
 - **Simpson index**: it calculates the probability that any two randomly selected bacteria from a sample belong to the exact same species. It ranges from 0 (same diversity) to 1 (no diversity). It measures evenness, but is less sensitive to rare taxa.\
-Statistical comparison of alfa diversity metrics between the groups is performed using the Wilcoxon test (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates). In the paired analyses (basal vs pre-surgery) the paired Wilcoxon test is used and no sex adjustment is applied, as sex is constant within each patient.
+Statistical comparison of alfa diversity metrics between the groups is performed using the Wilcoxon test (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates). In the paired analyses (basal vs pre-surgery) the paired Wilcoxon test is used within each response group and no sex adjustment is applied, as sex is constant within each patient.
 
 ### Specie
 
@@ -3098,39 +3098,46 @@ Statistical comparison of alfa diversity metrics between the groups is performed
 
 ```{r}
 #| fig-width: 10
+#| fig-height: 8
 #| label: Alpha-diversity-R-specie-basal
 alpha_diversity_observed_features_R_specie_basal <- alpha_diversity_observed_features_R(ps_specie_basal, adjust = "Sex", title = "Observed features")
 alpha_diversity_chao1_R_specie_basal <- alpha_diversity_chao1_R(ps_specie_basal, adjust = "Sex", title = "Chao1 Estimator")
 alpha_diversity_shannon_R_specie_basal <- alpha_diversity_shannon_R(ps_specie_basal, adjust = "Sex", title = "Shannon Index")
 alpha_diversity_simpson_R_specie_basal <- alpha_diversity_simpson_R(ps_specie_basal, adjust = "Sex", title = "Simpson Index")
 
-alpha_diversity_observed_features_R_specie_basal | alpha_diversity_chao1_R_specie_basal | alpha_diversity_shannon_R_specie_basal | alpha_diversity_simpson_R_specie_basal
+(alpha_diversity_observed_features_R_specie_basal | alpha_diversity_chao1_R_specie_basal) /
+  (alpha_diversity_shannon_R_specie_basal | alpha_diversity_simpson_R_specie_basal)
 ```
 
 #### Specie pre-surgery
 
 ```{r}
 #| fig-width: 10
+#| fig-height: 8
 #| label: Alpha-diversity-R-specie-pre-surgery
 alpha_diversity_observed_features_R_specie_pre_surgery <- alpha_diversity_observed_features_R(ps_specie_pre_surgery, adjust = "Sex", title = "Observed features")
 alpha_diversity_chao1_R_specie_pre_surgery <- alpha_diversity_chao1_R(ps_specie_pre_surgery, adjust = "Sex", title = "Chao1 Estimator")
 alpha_diversity_shannon_R_specie_pre_surgery <- alpha_diversity_shannon_R(ps_specie_pre_surgery, adjust = "Sex", title = "Shannon Index")
 alpha_diversity_simpson_R_specie_pre_surgery <- alpha_diversity_simpson_R(ps_specie_pre_surgery, adjust = "Sex", title = "Simpson Index")
 
-alpha_diversity_observed_features_R_specie_pre_surgery | alpha_diversity_chao1_R_specie_pre_surgery | alpha_diversity_shannon_R_specie_pre_surgery | alpha_diversity_simpson_R_specie_pre_surgery
+(alpha_diversity_observed_features_R_specie_pre_surgery | alpha_diversity_chao1_R_specie_pre_surgery) /
+  (alpha_diversity_shannon_R_specie_pre_surgery | alpha_diversity_simpson_R_specie_pre_surgery)
 ```
 
 #### Specie paired
 
 ```{r}
 #| fig-width: 10
+#| fig-height: 8
 #| label: Alpha-diversity-R-specie-paired
 alpha_diversity_observed_features_R_specie_paired <- alpha_diversity_observed_features_R(ps_specie_paired, type = "paired", title = "Observed features")
 alpha_diversity_chao1_R_specie_paired <- alpha_diversity_chao1_R(ps_specie_paired, type = "paired", title = "Chao1 Estimator")
 alpha_diversity_shannon_R_specie_paired <- alpha_diversity_shannon_R(ps_specie_paired, type = "paired", title = "Shannon Index")
 alpha_diversity_simpson_R_specie_paired <- alpha_diversity_simpson_R(ps_specie_paired, type = "paired", title = "Simpson Index")
 
-alpha_diversity_observed_features_R_specie_paired | alpha_diversity_chao1_R_specie_paired | alpha_diversity_shannon_R_specie_paired | alpha_diversity_simpson_R_specie_paired
+((alpha_diversity_observed_features_R_specie_paired | alpha_diversity_chao1_R_specie_paired) /
+  (alpha_diversity_shannon_R_specie_paired | alpha_diversity_simpson_R_specie_paired)) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 ### Genus
@@ -3139,39 +3146,46 @@ alpha_diversity_observed_features_R_specie_paired | alpha_diversity_chao1_R_spec
 
 ```{r}
 #| fig-width: 10
+#| fig-height: 8
 #| label: Alpha-diversity-R-genus-basal
 alpha_diversity_observed_features_R_genus_basal <- alpha_diversity_observed_features_R(ps_genus_basal, adjust = "Sex", title = "Observed features")
 alpha_diversity_chao1_R_genus_basal <- alpha_diversity_chao1_R(ps_genus_basal, adjust = "Sex", title = "Chao1 Estimator")
 alpha_diversity_shannon_R_genus_basal <- alpha_diversity_shannon_R(ps_genus_basal, adjust = "Sex", title = "Shannon Index")
 alpha_diversity_simpson_R_genus_basal <- alpha_diversity_simpson_R(ps_genus_basal, adjust = "Sex", title = "Simpson Index")
 
-alpha_diversity_observed_features_R_genus_basal | alpha_diversity_chao1_R_genus_basal | alpha_diversity_shannon_R_genus_basal | alpha_diversity_simpson_R_genus_basal
+(alpha_diversity_observed_features_R_genus_basal | alpha_diversity_chao1_R_genus_basal) /
+  (alpha_diversity_shannon_R_genus_basal | alpha_diversity_simpson_R_genus_basal)
 ```
 
 #### Genus pre-surgery
 
 ```{r}
 #| fig-width: 10
+#| fig-height: 8
 #| label: Alpha-diversity-R-genus-pre-surgery
 alpha_diversity_observed_features_R_genus_pre_surgery <- alpha_diversity_observed_features_R(ps_genus_pre_surgery, adjust = "Sex", title = "Observed features")
 alpha_diversity_chao1_R_genus_pre_surgery <- alpha_diversity_chao1_R(ps_genus_pre_surgery, adjust = "Sex", title = "Chao1 Estimator")
 alpha_diversity_shannon_R_genus_pre_surgery <- alpha_diversity_shannon_R(ps_genus_pre_surgery, adjust = "Sex", title = "Shannon Index")
 alpha_diversity_simpson_R_genus_pre_surgery <- alpha_diversity_simpson_R(ps_genus_pre_surgery, adjust = "Sex", title = "Simpson Index")
 
-alpha_diversity_observed_features_R_genus_pre_surgery | alpha_diversity_chao1_R_genus_pre_surgery | alpha_diversity_shannon_R_genus_pre_surgery | alpha_diversity_simpson_R_genus_pre_surgery
+(alpha_diversity_observed_features_R_genus_pre_surgery | alpha_diversity_chao1_R_genus_pre_surgery) /
+  (alpha_diversity_shannon_R_genus_pre_surgery | alpha_diversity_simpson_R_genus_pre_surgery)
 ```
 
 #### Genus paired
 
 ```{r}
 #| fig-width: 10
+#| fig-height: 8
 #| label: Alpha-diversity-R-genus-paired
 alpha_diversity_observed_features_R_genus_paired <- alpha_diversity_observed_features_R(ps_genus_paired, type = "paired", title = "Observed features")
 alpha_diversity_chao1_R_genus_paired <- alpha_diversity_chao1_R(ps_genus_paired, type = "paired", title = "Chao1 Estimator")
 alpha_diversity_shannon_R_genus_paired <- alpha_diversity_shannon_R(ps_genus_paired, type = "paired", title = "Shannon Index")
 alpha_diversity_simpson_R_genus_paired <- alpha_diversity_simpson_R(ps_genus_paired, type = "paired", title = "Simpson Index")
 
-alpha_diversity_observed_features_R_genus_paired | alpha_diversity_chao1_R_genus_paired | alpha_diversity_shannon_R_genus_paired | alpha_diversity_simpson_R_genus_paired
+((alpha_diversity_observed_features_R_genus_paired | alpha_diversity_chao1_R_genus_paired) /
+  (alpha_diversity_shannon_R_genus_paired | alpha_diversity_simpson_R_genus_paired)) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 ### Family
@@ -3180,39 +3194,46 @@ alpha_diversity_observed_features_R_genus_paired | alpha_diversity_chao1_R_genus
 
 ```{r}
 #| fig-width: 10
+#| fig-height: 8
 #| label: Alpha-diversity-R-family-basal
 alpha_diversity_observed_features_R_family_basal <- alpha_diversity_observed_features_R(ps_family_basal, adjust = "Sex", title = "Observed features")
 alpha_diversity_chao1_R_family_basal <- alpha_diversity_chao1_R(ps_family_basal, adjust = "Sex", title = "Chao1 Estimator")
 alpha_diversity_shannon_R_family_basal <- alpha_diversity_shannon_R(ps_family_basal, adjust = "Sex", title = "Shannon Index")
 alpha_diversity_simpson_R_family_basal <- alpha_diversity_simpson_R(ps_family_basal, adjust = "Sex", title = "Simpson Index")
 
-alpha_diversity_observed_features_R_family_basal | alpha_diversity_chao1_R_family_basal | alpha_diversity_shannon_R_family_basal | alpha_diversity_simpson_R_family_basal
+(alpha_diversity_observed_features_R_family_basal | alpha_diversity_chao1_R_family_basal) /
+  (alpha_diversity_shannon_R_family_basal | alpha_diversity_simpson_R_family_basal)
 ```
 
 #### Family pre-surgery
 
 ```{r}
 #| fig-width: 10
+#| fig-height: 8
 #| label: Alpha-diversity-R-family-pre-surgery
 alpha_diversity_observed_features_R_family_pre_surgery <- alpha_diversity_observed_features_R(ps_family_pre_surgery, adjust = "Sex", title = "Observed features")
 alpha_diversity_chao1_R_family_pre_surgery <- alpha_diversity_chao1_R(ps_family_pre_surgery, adjust = "Sex", title = "Chao1 Estimator")
 alpha_diversity_shannon_R_family_pre_surgery <- alpha_diversity_shannon_R(ps_family_pre_surgery, adjust = "Sex", title = "Shannon Index")
 alpha_diversity_simpson_R_family_pre_surgery <- alpha_diversity_simpson_R(ps_family_pre_surgery, adjust = "Sex", title = "Simpson Index")
 
-alpha_diversity_observed_features_R_family_pre_surgery | alpha_diversity_chao1_R_family_pre_surgery | alpha_diversity_shannon_R_family_pre_surgery | alpha_diversity_simpson_R_family_pre_surgery
+(alpha_diversity_observed_features_R_family_pre_surgery | alpha_diversity_chao1_R_family_pre_surgery) /
+  (alpha_diversity_shannon_R_family_pre_surgery | alpha_diversity_simpson_R_family_pre_surgery)
 ```
 
 #### Family paired
 
 ```{r}
 #| fig-width: 10
+#| fig-height: 8
 #| label: Alpha-diversity-R-family-paired
 alpha_diversity_observed_features_R_family_paired <- alpha_diversity_observed_features_R(ps_family_paired, type = "paired", title = "Observed features")
 alpha_diversity_chao1_R_family_paired <- alpha_diversity_chao1_R(ps_family_paired, type = "paired", title = "Chao1 Estimator")
 alpha_diversity_shannon_R_family_paired <- alpha_diversity_shannon_R(ps_family_paired, type = "paired", title = "Shannon Index")
 alpha_diversity_simpson_R_family_paired <- alpha_diversity_simpson_R(ps_family_paired, type = "paired", title = "Simpson Index")
 
-alpha_diversity_observed_features_R_family_paired | alpha_diversity_chao1_R_family_paired | alpha_diversity_shannon_R_family_paired | alpha_diversity_simpson_R_family_paired
+((alpha_diversity_observed_features_R_family_paired | alpha_diversity_chao1_R_family_paired) /
+  (alpha_diversity_shannon_R_family_paired | alpha_diversity_simpson_R_family_paired)) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 ### b)Beta-diversity
@@ -3222,25 +3243,28 @@ Between sample diversity. Describes the difference in microbial composition betw
 - Bray-Curtis dissimilarity: quantitative. It is an abundance-weighted metric, that sums the absolute differences in read counts for each individual bacterial variant between the samples.\
 Both Jaccard and Bray-Curtis output a standardized distance ratio that ranges from 0 (perfect convergence, the two samples are entirely identical) to 1 (absolute divergence, the two samples are completely distant).
 
-The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. QIIME2 integrates Eperor, which allows to map 3 separate axes of variation simultaneously. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups.
+The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. QIIME2 integrates Eperor, which allows to map 3 separate axes of variation simultaneously. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups. PERMANOVA is presented unadjusted and adjusted by sex (marginal effect of response, `by = "margin"`). In the paired analyses, the global effect of treatment is assessed with a paired PERMANOVA (basal vs pre-surgery, permutations restricted within patient), with no sex adjustment as sex is constant within each patient. In addition, the distance between the basal and pre-surgery samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Good and Bad responders using the Wilcoxon test and quantile regression on the median adjusted by sex.
 
 ### Specie
 
 #### Specie basal
 
 ```{r}
+#| fig-width: 10
 #| label: Beta-diversity-R-specie-basal
 
 beta_diversity_jaccard_matrix_R_specie_basal <- beta_diversity_jaccard_matrix_R(ps_specie_basal)
 plot_beta_diversity_jaccard_matrix_R_specie_basal <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_specie_basal,
-  ps = ps_specie_basal, 
+  ps = ps_specie_basal,
+  adjust = "Sex",
   title = "Jaccard distance")
 
 beta_diversity_bray_curtis_matrix_R_specie_basal <- beta_diversity_bray_curtis_matrix_R(ps_specie_basal)
 plot_beta_diversity_bray_curtis_matrix_R_specie_basal <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_specie_basal,
-  ps = ps_specie_basal, 
+  ps = ps_specie_basal,
+  adjust = "Sex",
   title = "Bray Curtis distance")
 
 plot_beta_diversity_jaccard_matrix_R_specie_basal | plot_beta_diversity_bray_curtis_matrix_R_specie_basal
@@ -3249,18 +3273,21 @@ plot_beta_diversity_jaccard_matrix_R_specie_basal | plot_beta_diversity_bray_cur
 #### Specie pre-surgery
 
 ```{r}
+#| fig-width: 10
 #| label: Beta-diversity-R-specie-pre-surgery
 
 beta_diversity_jaccard_matrix_R_specie_pre_surgery <- beta_diversity_jaccard_matrix_R(ps_specie_pre_surgery)
 plot_beta_diversity_jaccard_matrix_R_specie_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_specie_pre_surgery,
-  ps = ps_specie_pre_surgery, 
+  ps = ps_specie_pre_surgery,
+  adjust = "Sex",
   title = "Jaccard distance")
 
 beta_diversity_bray_curtis_matrix_R_specie_pre_surgery <- beta_diversity_bray_curtis_matrix_R(ps_specie_pre_surgery)
 plot_beta_diversity_bray_curtis_matrix_R_specie_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_specie_pre_surgery,
-  ps = ps_specie_pre_surgery, 
+  ps = ps_specie_pre_surgery,
+  adjust = "Sex",
   title = "Bray Curtis distance")
 
 plot_beta_diversity_jaccard_matrix_R_specie_pre_surgery | plot_beta_diversity_bray_curtis_matrix_R_specie_pre_surgery
@@ -3269,20 +3296,21 @@ plot_beta_diversity_jaccard_matrix_R_specie_pre_surgery | plot_beta_diversity_br
 #### Specie paired
 
 ```{r}
+#| fig-width: 10
 #| label: Beta-diversity-R-specie-paired
 
 beta_diversity_jaccard_matrix_R_specie_paired <- beta_diversity_jaccard_matrix_R(ps_specie_paired)
-plot_beta_diversity_jaccard_matrix_R_specie_paired <- plot_pcoa(
+plot_beta_diversity_jaccard_matrix_R_specie_paired <- plot_paired_distance(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_specie_paired,
-  ps = ps_specie_paired, 
-  type = "paired",
+  ps = ps_specie_paired,
+  adjust = "Sex",
   title = "Jaccard distance")
 
 beta_diversity_bray_curtis_matrix_R_specie_paired <- beta_diversity_bray_curtis_matrix_R(ps_specie_paired)
-plot_beta_diversity_bray_curtis_matrix_R_specie_paired <- plot_pcoa(
+plot_beta_diversity_bray_curtis_matrix_R_specie_paired <- plot_paired_distance(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_specie_paired,
-  ps = ps_specie_paired, 
-  type = "paired",
+  ps = ps_specie_paired,
+  adjust = "Sex",
   title = "Bray Curtis distance")
 
 plot_beta_diversity_jaccard_matrix_R_specie_paired | plot_beta_diversity_bray_curtis_matrix_R_specie_paired
@@ -3294,18 +3322,21 @@ plot_beta_diversity_jaccard_matrix_R_specie_paired | plot_beta_diversity_bray_cu
 #### Genus basal
 
 ```{r}
+#| fig-width: 10
 #| label: Beta-diversity-R-genus-basal
 
 beta_diversity_jaccard_matrix_R_genus_basal <- beta_diversity_jaccard_matrix_R(ps_genus_basal)
 plot_beta_diversity_jaccard_matrix_R_genus_basal <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_genus_basal,
-  ps = ps_genus_basal, 
+  ps = ps_genus_basal,
+  adjust = "Sex",
   title = "Jaccard distance")
 
 beta_diversity_bray_curtis_matrix_R_genus_basal <- beta_diversity_bray_curtis_matrix_R(ps_genus_basal)
 plot_beta_diversity_bray_curtis_matrix_R_genus_basal <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_genus_basal,
-  ps = ps_genus_basal, 
+  ps = ps_genus_basal,
+  adjust = "Sex",
   title = "Bray Curtis distance")
 
 plot_beta_diversity_jaccard_matrix_R_genus_basal | plot_beta_diversity_bray_curtis_matrix_R_genus_basal
@@ -3314,18 +3345,21 @@ plot_beta_diversity_jaccard_matrix_R_genus_basal | plot_beta_diversity_bray_curt
 #### Genus pre-surgery
 
 ```{r}
+#| fig-width: 10
 #| label: Beta-diversity-R-genus-pre-surgery
 
 beta_diversity_jaccard_matrix_R_genus_pre_surgery <- beta_diversity_jaccard_matrix_R(ps_genus_pre_surgery)
 plot_beta_diversity_jaccard_matrix_R_genus_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_genus_pre_surgery,
-  ps = ps_genus_pre_surgery, 
+  ps = ps_genus_pre_surgery,
+  adjust = "Sex",
   title = "Jaccard distance")
 
 beta_diversity_bray_curtis_matrix_R_genus_pre_surgery <- beta_diversity_bray_curtis_matrix_R(ps_genus_pre_surgery)
 plot_beta_diversity_bray_curtis_matrix_R_genus_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_genus_pre_surgery,
-  ps = ps_genus_pre_surgery, 
+  ps = ps_genus_pre_surgery,
+  adjust = "Sex",
   title = "Bray Curtis distance")
 
 plot_beta_diversity_jaccard_matrix_R_genus_pre_surgery | plot_beta_diversity_bray_curtis_matrix_R_genus_pre_surgery
@@ -3334,20 +3368,21 @@ plot_beta_diversity_jaccard_matrix_R_genus_pre_surgery | plot_beta_diversity_bra
 #### Genus paired
 
 ```{r}
+#| fig-width: 10
 #| label: Beta-diversity-R-genus-paired
 
 beta_diversity_jaccard_matrix_R_genus_paired <- beta_diversity_jaccard_matrix_R(ps_genus_paired)
-plot_beta_diversity_jaccard_matrix_R_genus_paired <- plot_pcoa(
+plot_beta_diversity_jaccard_matrix_R_genus_paired <- plot_paired_distance(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_genus_paired,
-  ps = ps_genus_paired, 
-  type = "paired",
+  ps = ps_genus_paired,
+  adjust = "Sex",
   title = "Jaccard distance")
 
 beta_diversity_bray_curtis_matrix_R_genus_paired <- beta_diversity_bray_curtis_matrix_R(ps_genus_paired)
-plot_beta_diversity_bray_curtis_matrix_R_genus_paired <- plot_pcoa(
+plot_beta_diversity_bray_curtis_matrix_R_genus_paired <- plot_paired_distance(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_genus_paired,
-  ps = ps_genus_paired, 
-  type = "paired",
+  ps = ps_genus_paired,
+  adjust = "Sex",
   title = "Bray Curtis distance")
 
 plot_beta_diversity_jaccard_matrix_R_genus_paired | plot_beta_diversity_bray_curtis_matrix_R_genus_paired
@@ -3359,18 +3394,21 @@ plot_beta_diversity_jaccard_matrix_R_genus_paired | plot_beta_diversity_bray_cur
 #### Family basal
 
 ```{r}
+#| fig-width: 10
 #| label: Beta-diversity-R-family-basal
 
 beta_diversity_jaccard_matrix_R_family_basal <- beta_diversity_jaccard_matrix_R(ps_family_basal)
 plot_beta_diversity_jaccard_matrix_R_family_basal <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_family_basal,
-  ps = ps_family_basal, 
+  ps = ps_family_basal,
+  adjust = "Sex",
   title = "Jaccard distance")
 
 beta_diversity_bray_curtis_matrix_R_family_basal <- beta_diversity_bray_curtis_matrix_R(ps_family_basal)
 plot_beta_diversity_bray_curtis_matrix_R_family_basal <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_family_basal,
-  ps = ps_family_basal, 
+  ps = ps_family_basal,
+  adjust = "Sex",
   title = "Bray Curtis distance")
 
 plot_beta_diversity_jaccard_matrix_R_family_basal | plot_beta_diversity_bray_curtis_matrix_R_family_basal
@@ -3379,18 +3417,21 @@ plot_beta_diversity_jaccard_matrix_R_family_basal | plot_beta_diversity_bray_cur
 #### Family pre-surgery
 
 ```{r}
+#| fig-width: 10
 #| label: Beta-diversity-R-family-pre-surgery
 
 beta_diversity_jaccard_matrix_R_family_pre_surgery <- beta_diversity_jaccard_matrix_R(ps_family_pre_surgery)
 plot_beta_diversity_jaccard_matrix_R_family_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_family_pre_surgery,
-  ps = ps_family_pre_surgery, 
+  ps = ps_family_pre_surgery,
+  adjust = "Sex",
   title = "Jaccard distance")
 
 beta_diversity_bray_curtis_matrix_R_family_pre_surgery <- beta_diversity_bray_curtis_matrix_R(ps_family_pre_surgery)
 plot_beta_diversity_bray_curtis_matrix_R_family_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_family_pre_surgery,
-  ps = ps_family_pre_surgery, 
+  ps = ps_family_pre_surgery,
+  adjust = "Sex",
   title = "Bray Curtis distance")
 
 plot_beta_diversity_jaccard_matrix_R_family_pre_surgery | plot_beta_diversity_bray_curtis_matrix_R_family_pre_surgery
@@ -3399,20 +3440,21 @@ plot_beta_diversity_jaccard_matrix_R_family_pre_surgery | plot_beta_diversity_br
 #### Family paired
 
 ```{r}
+#| fig-width: 10
 #| label: Beta-diversity-R-family-paired
 
 beta_diversity_jaccard_matrix_R_family_paired <- beta_diversity_jaccard_matrix_R(ps_family_paired)
-plot_beta_diversity_jaccard_matrix_R_family_paired <- plot_pcoa(
+plot_beta_diversity_jaccard_matrix_R_family_paired <- plot_paired_distance(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_family_paired,
-  ps = ps_family_paired, 
-  type = "paired",
+  ps = ps_family_paired,
+  adjust = "Sex",
   title = "Jaccard distance")
 
 beta_diversity_bray_curtis_matrix_R_family_paired <- beta_diversity_bray_curtis_matrix_R(ps_family_paired)
-plot_beta_diversity_bray_curtis_matrix_R_family_paired <- plot_pcoa(
+plot_beta_diversity_bray_curtis_matrix_R_family_paired <- plot_paired_distance(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_family_paired,
-  ps = ps_family_paired, 
-  type = "paired",
+  ps = ps_family_paired,
+  adjust = "Sex",
   title = "Bray Curtis distance")
 
 plot_beta_diversity_jaccard_matrix_R_family_paired | plot_beta_diversity_bray_curtis_matrix_R_family_paired

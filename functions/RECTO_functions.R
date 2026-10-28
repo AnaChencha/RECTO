@@ -642,23 +642,47 @@ alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, 
       ungroup() %>%
       arrange(patient_id, moment)
     
-    values_basal <- df_paired %>% filter(moment == "basal") %>% arrange(patient_id) %>% pull(Observed)
-    values_pre   <- df_paired %>% filter(moment == "pre_surgery") %>% arrange(patient_id) %>% pull(Observed)
-    p_val <- round(wilcox.test(values_basal, values_pre, paired = TRUE)$p.value, 3)
+    calc_paired_p <- function(df_sub) {
+      
+      wide_df <- df_sub %>%
+        select(patient_id, moment, Observed) %>%
+        pivot_wider(names_from = moment, values_from = Observed) %>%
+        drop_na(basal, pre_surgery)
+      
+      p_val <- wilcox.test(wide_df$basal, wide_df$pre_surgery, paired = TRUE)$p.value
+      return(round(p_val, 3))}
+    
+    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Bad response"))
+    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Good response"))
+    
+    p_labels <- data.frame(
+      response = c("Bad response", "Good response"),
+      label = c(paste0("Paired Wilcoxon, p = ", p_val_bad), paste0("Paired Wilcoxon, p = ", p_val_good)))
+    
+    max_y <- max(df_paired$Observed, na.rm = TRUE) * 1.08
     
     plot <- ggplot(df_paired, aes(x = moment, y = Observed, group = patient_id)) +
       geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
       geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
       geom_point(aes(color = response), size = 2, alpha = 0.8) +
       scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
-      labs(x = "Timeline", y = "Observed Richness", color = "Response", subtitle = paste0("Paired Wilcoxon test, p = ", p_val)) +
       ggtitle(title) +
+      labs(
+        x = "Timeline", 
+        y = "Observed Richness", 
+        color = "Response") +
+      facet_wrap(~response, ncol = 2) +
+      geom_text(data = p_labels, aes(x = 1.5, y = max_y, label = label),
+                inherit.aes = FALSE, size = 3.5, fontface = "italic", hjust = 0.5) +
       theme_classic() +
-      theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
-            plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
-            axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
-            axis.text     = element_text(family = "Avenir Next", size = 9),
-            legend.position = "bottom")}
+      theme(
+        plot.title   = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+        axis.title   = element_text(family = "Avenir Next", face = "bold", size = 10),
+        legend.title = element_text(family = "Avenir Next", face = "bold", size = 9),
+        legend.text  = element_text(family = "Avenir Next", size = 8),
+        legend.position = "bottom",
+        strip.text    = element_text(family = "Avenir Next", face = "bold", size = 11),
+        strip.background = element_rect(fill = "whitesmoke", color = "grey80"))}
   return(plot)}
   
   
@@ -737,24 +761,47 @@ alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, title = "") 
       ungroup() %>%
       arrange(patient_id, moment)
     
-    values_basal <- df_paired %>% filter(moment == "basal") %>% arrange(patient_id) %>% pull(Chao1)
-    values_pre   <- df_paired %>% filter(moment == "pre_surgery") %>% arrange(patient_id) %>% pull(Chao1)
-    p_val <- round(wilcox.test(values_basal, values_pre, paired = TRUE)$p.value, 3)
+    calc_paired_p <- function(df_sub) {
+      
+      wide_df <- df_sub %>%
+        select(patient_id, moment, Chao1) %>%
+        pivot_wider(names_from = moment, values_from = Chao1) %>%
+        drop_na(basal, pre_surgery)
+      
+      p_val <- wilcox.test(wide_df$basal, wide_df$pre_surgery, paired = TRUE)$p.value
+      return(round(p_val, 3))}
+    
+    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Bad response"))
+    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Good response"))
+    
+    p_labels <- data.frame(
+      response = c("Bad response", "Good response"),
+      label = c(paste0("Paired Wilcoxon, p = ", p_val_bad), paste0("Paired Wilcoxon, p = ", p_val_good)))
+    
+    max_y <- max(df_paired$Chao1, na.rm = TRUE) * 1.08
     
     plot <- ggplot(df_paired, aes(x = moment, y = Chao1, group = patient_id)) +
       geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
       geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
       geom_point(aes(color = response), size = 2, alpha = 0.8) +
       scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
-      labs(x = "Timeline", y = "Chao1 Estimator", color = "Response", subtitle = paste0("Paired Wilcoxon test, p = ", p_val)) +
       ggtitle(title) +
+      labs(
+        x = "Timeline", 
+        y = "Chao1 Estimator", 
+        color = "Response") +
+      facet_wrap(~response, ncol = 2) +
+      geom_text(data = p_labels, aes(x = 1.5, y = max_y, label = label),
+                inherit.aes = FALSE, size = 3.5, fontface = "italic", hjust = 0.5) +
       theme_classic() +
-      theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
-            plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
-            axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
-            axis.text     = element_text(family = "Avenir Next", size = 9),
-            legend.position = "bottom")}
-  
+      theme(
+        plot.title   = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+        axis.title   = element_text(family = "Avenir Next", face = "bold", size = 10),
+        legend.title = element_text(family = "Avenir Next", face = "bold", size = 9),
+        legend.text  = element_text(family = "Avenir Next", size = 8),
+        legend.position = "bottom",
+        strip.text    = element_text(family = "Avenir Next", face = "bold", size = 11),
+        strip.background = element_rect(fill = "whitesmoke", color = "grey80"))}
   return(plot)}
 
 alpha_diversity_chao1_QIIME2 <- function(qza_path, ps, title = "") {
@@ -840,25 +887,47 @@ alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, title = ""
       ungroup() %>%
       arrange(patient_id, moment)
     
-    values_basal <- df_paired %>% filter(moment == "basal") %>% arrange(patient_id) %>% pull(Shannon)
-    values_pre   <- df_paired %>% filter(moment == "pre_surgery") %>% arrange(patient_id) %>% pull(Shannon)
-    p_val <- round(wilcox.test(values_basal, values_pre, paired = TRUE)$p.value, 3)
+    calc_paired_p <- function(df_sub) {
+      
+      wide_df <- df_sub %>%
+        select(patient_id, moment, Shannon) %>%
+        pivot_wider(names_from = moment, values_from = Shannon) %>%
+        drop_na(basal, pre_surgery)
+      
+      p_val <- wilcox.test(wide_df$basal, wide_df$pre_surgery, paired = TRUE)$p.value
+      return(round(p_val, 3))}
+    
+    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Bad response"))
+    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Good response"))
+    
+    p_labels <- data.frame(
+      response = c("Bad response", "Good response"),
+      label = c(paste0("Paired Wilcoxon, p = ", p_val_bad), paste0("Paired Wilcoxon, p = ", p_val_good)))
+    
+    max_y <- max(df_paired$Shannon, na.rm = TRUE) * 1.08
     
     plot <- ggplot(df_paired, aes(x = moment, y = Shannon, group = patient_id)) +
       geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
       geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
       geom_point(aes(color = response), size = 2, alpha = 0.8) +
       scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
-      labs(x = "Timeline", y = "Shannon Index", color = "Response", subtitle = paste0("Paired Wilcoxon test, p = ", p_val)) +
       ggtitle(title) +
+      labs(
+        x = "Timeline", 
+        y = "Shannon Index", 
+        color = "Response") +
+      facet_wrap(~response, ncol = 2) +
+      geom_text(data = p_labels, aes(x = 1.5, y = max_y, label = label),
+                inherit.aes = FALSE, size = 3.5, fontface = "italic", hjust = 0.5) +
       theme_classic() +
       theme(
-        plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
-        plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
-        axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
-        axis.text     = element_text(family = "Avenir Next", size = 9),
-        legend.position = "bottom")}
-  
+        plot.title   = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+        axis.title   = element_text(family = "Avenir Next", face = "bold", size = 10),
+        legend.title = element_text(family = "Avenir Next", face = "bold", size = 9),
+        legend.text  = element_text(family = "Avenir Next", size = 8),
+        legend.position = "bottom",
+        strip.text    = element_text(family = "Avenir Next", face = "bold", size = 11),
+        strip.background = element_rect(fill = "whitesmoke", color = "grey80"))}
   return(plot)}
 
 
@@ -945,24 +1014,47 @@ alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, title = ""
       ungroup() %>%
       arrange(patient_id, moment)
     
-    values_basal <- df_paired %>% filter(moment == "basal") %>% arrange(patient_id) %>% pull(Simpson)
-    values_pre   <- df_paired %>% filter(moment == "pre_surgery") %>% arrange(patient_id) %>% pull(Simpson)
-    p_val <- round(wilcox.test(values_basal, values_pre, paired = TRUE)$p.value, 3)
+    calc_paired_p <- function(df_sub) {
+      
+      wide_df <- df_sub %>%
+        select(patient_id, moment, Simpson) %>%
+        pivot_wider(names_from = moment, values_from = Simpson) %>%
+        drop_na(basal, pre_surgery)
+      
+      p_val <- wilcox.test(wide_df$basal, wide_df$pre_surgery, paired = TRUE)$p.value
+      return(round(p_val, 3))}
+    
+    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Bad response"))
+    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Good response"))
+    
+    p_labels <- data.frame(
+      response = c("Bad response", "Good response"),
+      label = c(paste0("Paired Wilcoxon, p = ", p_val_bad), paste0("Paired Wilcoxon, p = ", p_val_good)))
+    
+    max_y <- max(df_paired$Simpson, na.rm = TRUE) * 1.08
     
     plot <- ggplot(df_paired, aes(x = moment, y = Simpson, group = patient_id)) +
       geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
       geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
       geom_point(aes(color = response), size = 2, alpha = 0.8) +
       scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
-      labs(x = "Timeline", y = "Simpson Index", color = "Response", subtitle = paste0("Paired Wilcoxon test, p = ", p_val)) +
       ggtitle(title) +
+      labs(
+        x = "Timeline", 
+        y = "Simpson Index", 
+        color = "Response") +
+      facet_wrap(~response, ncol = 2) +
+      geom_text(data = p_labels, aes(x = 1.5, y = max_y, label = label),
+                inherit.aes = FALSE, size = 3.5, fontface = "italic", hjust = 0.5) +
       theme_classic() +
-      theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
-            plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
-            axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
-            axis.text     = element_text(family = "Avenir Next", size = 9),
-            legend.position = "bottom")}
-  
+      theme(
+        plot.title   = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+        axis.title   = element_text(family = "Avenir Next", face = "bold", size = 10),
+        legend.title = element_text(family = "Avenir Next", face = "bold", size = 9),
+        legend.text  = element_text(family = "Avenir Next", size = 8),
+        legend.position = "bottom",
+        strip.text    = element_text(family = "Avenir Next", face = "bold", size = 11),
+        strip.background = element_rect(fill = "whitesmoke", color = "grey80"))}
   return(plot)}
 
 
