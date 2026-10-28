@@ -2741,106 +2741,109 @@ The phylogenetic tree describes how the ASVs are related, which is a mandatory p
 
 ## a) Trees
 
-### Specie
-
-**Specie basal**
+### Phylum
 
 ```{r}
 #| fig-width: 10
-#| label: Phylogenetic-tree-specie-basal
-#| fig-cap: "Phylogenetic tree (cladogram) of species detected in baseline samples. Left: tree topology. Right: tips coloured according to the response group in which each species was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
-phylogenetic_tree_no_colors_specie_basal <- tree_no_colors(ps_specie_basal)
-phylogenetic_tree_colors_specie_basal <- tree_colors_response(ps_specie_basal)
+#| label: Phylogenetic-tree-phylum-basal-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of species detected in baseline (left) and pre-surgery (right) samples, with branches coloured by phylum (the six most frequent phyla; the rest grouped as Other). Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_no_colors_specie_basal <- tree_no_colors(ps_specie_basal, title = "Basal")
+phylogenetic_tree_no_colors_specie_pre_surgery <- tree_no_colors(ps_specie_pre_surgery, title = "Pre-surgery")
 
-phylogenetic_tree_no_colors_specie_basal | phylogenetic_tree_colors_specie_basal
+(phylogenetic_tree_no_colors_specie_basal | phylogenetic_tree_no_colors_specie_pre_surgery) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
-**Specie pre-surgery**
+### Specie
+
+**Specie basal and pre-surgery**
 
 ```{r}
-#| fig-width: 10
-#| label: Phylogenetic-tree-specie-pre-surgery
-#| fig-cap: "Phylogenetic tree (cladogram) of species detected in pre-surgery samples. Left: tree topology. Right: tips coloured according to the response group in which each species was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
-phylogenetic_tree_no_colors_specie_basal_pre_surgery <- tree_no_colors(ps_specie_pre_surgery)
-phylogenetic_tree_colors_specie_basal_pre_surgery <- tree_colors_response(ps_specie_pre_surgery)
+#| fig-width: 12
+#| fig-height: 11
+#| label: Phylogenetic-tree-specie-basal-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of species in baseline (top) and pre-surgery (bottom) samples. Left: outer ring showing the difference in prevalence between groups (% of Good responders minus % of Bad responders in which each taxon was detected; green, more prevalent in Good responders; red, more prevalent in Bad responders). Right: branches coloured by phylum and species significantly enriched in Good (green) or Bad (red) responders according to ANCOM-BC2. Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_prevalence_specie_basal <- tree_prevalence(ps_specie_basal, title = "Basal")
+phylogenetic_tree_biomarkers_specie_basal <- tree_biomarkers(ps_specie_basal, ancombc2_df_specie_basal, rank = "Species", title = "Basal")
+phylogenetic_tree_prevalence_specie_pre_surgery <- tree_prevalence(ps_specie_pre_surgery, title = "Pre-surgery")
+phylogenetic_tree_biomarkers_specie_pre_surgery <- tree_biomarkers(ps_specie_pre_surgery, ancombc2_df_specie_pre_surgery, rank = "Species", title = "Pre-surgery")
 
-phylogenetic_tree_no_colors_specie_basal_pre_surgery | phylogenetic_tree_colors_specie_basal_pre_surgery
+(phylogenetic_tree_prevalence_specie_basal | phylogenetic_tree_biomarkers_specie_basal) /
+  (phylogenetic_tree_prevalence_specie_pre_surgery | phylogenetic_tree_biomarkers_specie_pre_surgery) +
+  plot_layout(guides = "collect") & theme(legend.position = "right")
 ```
 
 **Specie paired**
 
 ```{r}
 #| fig-width: 10
-#| label: Phylogenetic-tree-response-specie-paired
-tree_colors_response(ps_specie_paired)
+#| label: Phylogenetic-tree-moment-specie-paired
+#| fig-cap: "Phylogenetic tree (cladogram) of species detected in patients with paired samples, shown separately for Good and Bad responders. Tips are coloured according to the time point in which each taxon was detected (abundance > 0 in at least one sample): Basal only, Pre-surgery only, or Both. Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_moment_specie_good <- tree_colors_moment(ps_specie_paired, "Good response", title = "Good response")
+phylogenetic_tree_moment_specie_bad <- tree_colors_moment(ps_specie_paired, "Bad response", title = "Bad response")
+
+(phylogenetic_tree_moment_specie_good | phylogenetic_tree_moment_specie_bad) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 ### Genus
 
-**Genus basal**
+**Genus basal and pre-surgery**
 
 ```{r}
-#| fig-width: 10
-#| label: Phylogenetic-tree-genus-basal
-#| fig-cap: "Phylogenetic tree (cladogram) of genera detected in baseline samples. Left: tree topology. Right: tips coloured according to the response group in which each genus was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
-phylogenetic_tree_no_colors_genus_basal <- tree_no_colors(ps_genus_basal)
-phylogenetic_tree_colors_genus_basal <- tree_colors_response(ps_genus_basal)
+#| fig-width: 12
+#| fig-height: 11
+#| label: Phylogenetic-tree-genus-basal-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of genera in baseline (top) and pre-surgery (bottom) samples. Left: outer ring showing the difference in prevalence between groups (% of Good responders minus % of Bad responders in which each taxon was detected; green, more prevalent in Good responders; red, more prevalent in Bad responders). Right: branches coloured by phylum and genera significantly enriched in Good (green) or Bad (red) responders according to ANCOM-BC2. Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_prevalence_genus_basal <- tree_prevalence(ps_genus_basal, title = "Basal")
+phylogenetic_tree_biomarkers_genus_basal <- tree_biomarkers(ps_genus_basal, ancombc2_df_genus_basal, rank = "Genus", title = "Basal")
+phylogenetic_tree_prevalence_genus_pre_surgery <- tree_prevalence(ps_genus_pre_surgery, title = "Pre-surgery")
+phylogenetic_tree_biomarkers_genus_pre_surgery <- tree_biomarkers(ps_genus_pre_surgery, ancombc2_df_genus_pre_surgery, rank = "Genus", title = "Pre-surgery")
 
-phylogenetic_tree_no_colors_genus_basal |  phylogenetic_tree_colors_genus_basal
-```
-
-**Genus pre-surgery**
-
-```{r}
-#| fig-width: 10
-#| label: Phylogenetic-tree-genus-pre-surgery
-#| fig-cap: "Phylogenetic tree (cladogram) of genera detected in pre-surgery samples. Left: tree topology. Right: tips coloured according to the response group in which each genus was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
-phylogenetic_tree_no_colors_genus_pre_surgery <- tree_no_colors(ps_genus_pre_surgery)
-phylogenetic_tree_colors_genus_pre_surgery <- tree_colors_response(ps_genus_pre_surgery)
-
-phylogenetic_tree_no_colors_genus_pre_surgery |  phylogenetic_tree_colors_genus_pre_surgery
+(phylogenetic_tree_prevalence_genus_basal | phylogenetic_tree_biomarkers_genus_basal) /
+  (phylogenetic_tree_prevalence_genus_pre_surgery | phylogenetic_tree_biomarkers_genus_pre_surgery) +
+  plot_layout(guides = "collect") & theme(legend.position = "right")
 ```
 
 **Genus paired**
 
 ```{r}
 #| fig-width: 10
-#| label: Phylogenetic-tree-response-genus-paired
-tree_colors_response(ps_genus_paired)
+#| label: Phylogenetic-tree-moment-genus-paired
+#| fig-cap: "Phylogenetic tree (cladogram) of genera detected in patients with paired samples, shown separately for Good and Bad responders. Tips are coloured according to the time point in which each taxon was detected (abundance > 0 in at least one sample): Basal only, Pre-surgery only, or Both. Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_moment_genus_good <- tree_colors_moment(ps_genus_paired, "Good response", title = "Good response")
+phylogenetic_tree_moment_genus_bad <- tree_colors_moment(ps_genus_paired, "Bad response", title = "Bad response")
+
+(phylogenetic_tree_moment_genus_good | phylogenetic_tree_moment_genus_bad) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 ### Family
 
-**Family basal**
+**Family basal and pre-surgery**
 
 ```{r}
 #| fig-width: 10
-#| label: Phylogenetic-tree-family-basal
-#| fig-cap: "Phylogenetic tree (cladogram) of families detected in baseline samples. Left: tree topology. Right: tips coloured according to the response group in which each family was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
-phylogenetic_tree_no_colors_family_basal <- tree_no_colors(ps_family_basal)
-phylogenetic_tree_colors_family_basal <- tree_colors_response(ps_family_basal)
+#| label: Phylogenetic-tree-family-basal-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of families detected in baseline (left) and pre-surgery (right) samples. Tips coloured according to the response group in which each family was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_colors_family_basal <- tree_colors_response(ps_family_basal, title = "Basal")
+phylogenetic_tree_colors_family_pre_surgery <- tree_colors_response(ps_family_pre_surgery, title = "Pre-surgery")
 
-phylogenetic_tree_no_colors_family_basal | phylogenetic_tree_colors_family_basal
-```
-
-**Family pre-surgery**
-
-```{r}
-#| fig-width: 10
-#| label: Phylogenetic-tree-family-pre-surgery
-#| fig-cap: "Phylogenetic tree (cladogram) of families detected in pre-surgery samples. Left: tree topology. Right: tips coloured according to the response group in which each family was detected (abundance > 0 in at least one sample): Good responders only, Bad responders only, or Both. Branch lengths are not proportional to evolutionary distance."
-phylogenetic_tree_no_colors_family_pre_surgery <- tree_no_colors(ps_family_pre_surgery)
-phylogenetic_tree_colors_family_pre_surgery <- tree_colors_response(ps_family_pre_surgery)
-
-phylogenetic_tree_no_colors_family_pre_surgery | phylogenetic_tree_colors_family_pre_surgery
+(phylogenetic_tree_colors_family_basal | phylogenetic_tree_colors_family_pre_surgery) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 **Family paired**
 
 ```{r}
 #| fig-width: 10
-#| label: Phylogenetic-tree-response-family-paired
-tree_colors_response(ps_family_paired)
+#| label: Phylogenetic-tree-moment-family-paired
+#| fig-cap: "Phylogenetic tree (cladogram) of families detected in patients with paired samples, shown separately for Good and Bad responders. Tips are coloured according to the time point in which each taxon was detected (abundance > 0 in at least one sample): Basal only, Pre-surgery only, or Both. Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_moment_family_good <- tree_colors_moment(ps_family_paired, "Good response", title = "Good response")
+phylogenetic_tree_moment_family_bad <- tree_colors_moment(ps_family_paired, "Bad response", title = "Bad response")
+
+(phylogenetic_tree_moment_family_good | phylogenetic_tree_moment_family_bad) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 ## b) Tree diversity metrics

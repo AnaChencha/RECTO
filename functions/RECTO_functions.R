@@ -86,17 +86,40 @@ aplanar_matriz_rcorr <- function(matriz_rcorr) {
 ## 1.Phylogenetic tree (MAFFT + FastTree)----
 
 tree_no_colors <- function(ps, title = "") {
-
+  
   ps_clean <- subset_samples(ps, !is.na(response))
   ps_clean <- prune_taxa(taxa_sums(ps_clean) > 0, ps_clean)
-
+  
+  #Colores fijos para los filos principales (iguales en todos los árboles)
+  phylum_colors <- c(
+    "Bacillota_A_368345" = "#E66101",
+    "Bacillota_I" = "#8C510A",
+    "Actinomycetota" = "#DFC27D",
+    "Pseudomonadota" = "#F4A582",
+    "Bacteroidota" = "#C51B7D",
+    "Bacillota_C" = "#808000",
+    "Other" = "grey60")
+  
+  tax_phylum <- data.frame(tax_table(ps_clean)) %>%
+    rownames_to_column("label") %>%
+    mutate(Phylum_group = ifelse(Phylum %in% names(phylum_colors), Phylum, "Other"))
+  
+  phylum_list <- split(tax_phylum$label, tax_phylum$Phylum_group)
+  tree_phylum <- groupOTU(phy_tree(ps_clean), phylum_list, group_name = "Phylum")
+  
   tree <- ggtree(
-    tr = phy_tree(ps_clean),
+    tr = tree_phylum, 
+    aes(color = Phylum),
     layout = "circular",  
     ladderize = TRUE, 
     branch.length = "none") +
-    labs(title = title) +
-    theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+    scale_color_manual(
+      values = c(phylum_colors, "0" = "grey30"),
+      breaks = names(phylum_colors)) +
+    guides(color = guide_legend(override.aes = list(linewidth = 2))) +
+    labs(title = title, color = "Phylum") +
+    theme(plot.title = element_text(hjust = 0.5, face = "bold"),
+          legend.position = "bottom")
   return(tree)}
 
 tree_colors_response <- function(ps, title = "") {
@@ -135,6 +158,135 @@ tree_colors_response <- function(ps, title = "") {
     labs(color = "Response")+
     theme(plot.title = element_text(hjust = 0.5, face = "bold"),
           legend.position = "bottom")
+  
+  return(tree)}
+
+tree_colors_moment <- function(ps, response_group, title = "") {
+  
+  samples_group <- data.frame(sample_data(ps))$response %in% response_group
+  ps_clean <- prune_samples(samples_group, ps)
+  ps_clean <- prune_taxa(taxa_sums(ps_clean) > 0, ps_clean)
+  
+  table_plot <- psmelt(ps_clean) %>%
+    filter(Abundance > 0) %>%
+    group_by(OTU) %>%
+    summarise(
+      Basal = any(moment == "basal", na.rm = TRUE),
+      Pre_surgery = any(moment == "pre_surgery", na.rm = TRUE),
+      .groups = "drop") %>%
+    mutate(Moment_group = case_when(
+      Basal & Pre_surgery ~ "Both",
+      Basal & !Pre_surgery ~ "Basal only",
+      !Basal & Pre_surgery ~ "Pre-surgery only",
+      TRUE ~ NA_character_)) %>%
+    filter(!is.na(Moment_group)) %>%
+    rename(label = OTU)
+  
+  tree <- ggtree(
+    phy_tree(ps_clean), 
+    layout = "circular",
+    ladderize = TRUE, 
+    branch.length = "none") %<+%
+    table_plot + 
+    geom_tree(size = 0.3, color = "grey40") +
+    geom_tippoint(aes(color = Moment_group), size = 1.5, alpha = 0.7) +
+    scale_color_manual(values = c(
+      "Basal only" = "#E6A817",
+      "Pre-surgery only" = "#7B3294",
+      "Both" = "#3182BD")) +
+    ggtitle(title) +
+    labs(color = "Moment")+
+    theme(plot.title = element_text(hjust = 0.5, face = "bold"),
+          legend.position = "bottom")
+  
+  return(tree)}
+
+tree_prevalence <- function(ps, title = "") {
+  
+  ps_clean <- subset_samples(ps, !is.na(response))
+  ps_clean <- prune_taxa(taxa_sums(ps_clean) > 0, ps_clean)
+  
+  table_prev <- psmelt(ps_clean) %>%
+    group_by(OTU) %>%
+    summarise(
+      Prev_good = 100 * mean(Abundance[response == "Good response"] > 0),
+      Prev_bad = 100 * mean(Abundance[response == "Bad response"] > 0),
+      .groups = "drop") %>%
+    mutate(Prev_diff = Prev_good - Prev_bad) %>%
+    column_to_rownames("OTU") %>%
+    select(Prev_diff)
+  
+  tree <- ggtree(
+    phy_tree(ps_clean), 
+    layout = "circular",
+    ladderize = TRUE, 
+    branch.length = "none",
+    color = "grey40",
+    size = 0.3)
+  
+  tree <- gheatmap(tree, table_prev, offset = 0.2, width = 0.15, colnames = FALSE, color = NA) +
+    scale_fill_gradient2(
+      low = "#A51515", mid = "white", high = "#1b9e77", midpoint = 0, limits = c(-50, 50), oob = scales::squish,
+      name = "Prevalence difference\n(% Good - % Bad)") +
+    xlim(NA, max(tree$data$x) * 1.75) +
+    ggtitle(title) +
+    theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+  
+  return(tree)}
+
+tree_biomarkers <- function(ps, ancom_df, rank = "Species", title = "", min_sep = 7) {
+  
+  tax_sig <- data.frame(tax_table(ps)) %>%
+    rownames_to_column("label") %>%
+    select(label, Taxon = all_of(rank)) %>%
+    inner_join(ancom_df %>% select(Taxon, Biomarker_Status), by = "Taxon") %>%
+    mutate(Enrichment = sub("Enriched in ", "", Biomarker_Status))
+  
+  tree <- tree_no_colors(ps, title = title) %<+%
+    tax_sig
+  
+  #Posición de las etiquetas: se reparten alrededor del círculo con una separación mínima (min_sep, en grados)
+  n_tips <- sum(tree$data$isTip)
+  x_max <- max(tree$data$x)
+  sep <- min_sep * n_tips / 360
+  
+  labels_sig <- tree$data %>%
+    filter(isTip, !is.na(Enrichment)) %>%
+    select(x, y, Taxon) %>%
+    arrange(y) %>%
+    mutate(y_label = y)
+  
+  #Separa las etiquetas demasiado próximas y las mantiene entre los límites del círculo (sin cruzar 0/360 grados)
+  for (k in 1:100) {
+    for (j in seq_len(nrow(labels_sig))[-1]) {
+      d <- labels_sig$y_label[j] - labels_sig$y_label[j - 1]
+      if (d < sep) {
+        labels_sig$y_label[j - 1] <- labels_sig$y_label[j - 1] - (sep - d) / 2
+        labels_sig$y_label[j] <- labels_sig$y_label[j] + (sep - d) / 2}}
+    labels_sig$y_label <- pmin(pmax(labels_sig$y_label, 1 + sep / 2), n_tips - sep / 2)}
+  
+  labels_sig <- labels_sig %>%
+    mutate(
+      angle_label = (360 * (y_label - 1) / n_tips),
+      flip = angle_label > 90 & angle_label < 270,
+      angle_text = ifelse(flip, angle_label + 180, angle_label),
+      hjust = ifelse(flip, 1, 0))
+  
+  #Líneas guía de cada punto a su etiqueta (como trazos de varios puntos para que se curven bien en el círculo)
+  leader_lines <- labels_sig %>%
+    select(Taxon, x, y, y_label) %>%
+    crossing(t = seq(0, 1, length.out = 20)) %>%
+    mutate(x_path = (x + 0.3) + t * (x_max * 1.12 - (x + 0.3)),
+           y_path = y + t * (y_label - y))
+  
+  tree <- tree +
+    geom_path(data = leader_lines, aes(x = x_path, y = y_path, group = Taxon),
+              inherit.aes = FALSE, color = "grey50", linewidth = 0.2) +
+    geom_text(data = labels_sig, aes(x = x_max * 1.14, y = y_label, label = Taxon, angle = angle_text, hjust = hjust),
+              inherit.aes = FALSE, size = 2.3, fontface = "italic") +
+    geom_tippoint(aes(fill = Enrichment, subset = !is.na(Enrichment)), shape = 21, color = "white", stroke = 0.2, size = 2.5) +
+    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515"), name = "ANCOM-BC2") +
+    xlim(NA, x_max * 1.75)
   
   return(tree)}
 
