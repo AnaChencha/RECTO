@@ -173,7 +173,7 @@ ancombc_picrust_basal_adjSex <- readRDS(
   here("Datasets", "ancombc_picrust_basal_adjSex.rds"))
 ancombc_df_picrust_basal <- readRDS(
   here("Datasets", "ancombc_df_picrust_basal.rds"))
-ancombc_picrust_df_basal_adjSex <- ancombc_df_picrust_basal <- readRDS(
+ancombc_picrust_df_basal_adjSex <- readRDS(
   here("Datasets", "ancombc_picrust_df_basal_adjSex.rds"))
 
 ps_picrust_pre_surgery <- readRDS(
@@ -184,7 +184,7 @@ ancombc_picrust_pre_surgery_adjSex <- readRDS(
   here("Datasets", "ancombc_picrust_pre_surgery_adjSex.rds"))
 ancombc_df_picrust_pre_surgery <- readRDS(
   here("Datasets", "ancombc_df_picrust_pre_surgery.rds"))
-ancombc_picrust_df_pre_surgery_adjSex <- ancombc_df_picrust_basal <- readRDS(
+ancombc_picrust_df_pre_surgery_adjSex <- readRDS(
   here("Datasets", "ancombc_picrust_df_pre_surgery_adjSex.rds"))
 
 
@@ -3939,51 +3939,31 @@ knitr::kable(NSTI_table, digits = 4, booktabs = TRUE, format = "html",
 
 ### Metacyc - Metabolic pathways
 
+Differential abundance of the predicted MetaCyc pathways between response groups was tested with ANCOM-BC2 adjusted by sex (`response + Sex`), with FDR correction (q < 0.05), a 10% prevalence filter and detection of structural zeros. Before the analysis, pathways with a mean relative abundance below 0.001% were removed, retaining 433 of the 659 predicted pathways at basal and 426 at pre-surgery. This filter was added because, without it, the pathways reported as significant had near-zero predicted abundances (median relative abundance around 2·10⁻⁶ %, with 56% of zero values) and none of them passed the ANCOM-BC2 sensitivity analysis to the pseudo-count addition. They were therefore considered artefacts of the functional prediction rather than biologically meaningful differences.
+
+After filtering, no MetaCyc pathway was significantly different between Good and Bad response, neither at basal (minimum q = 0.995) nor at pre-surgery (minimum q = 0.998). The tables show the 10 pathways with the lowest nominal p-value for exploratory purposes only: none of them remains significant after FDR correction, and the number of pathways with nominal p < 0.05 (5 at basal and 11 at pre-surgery) is within what would be expected by chance.
+
+To assess whether the global functional profile differs between response groups, a principal coordinates analysis (PCoA) based on Bray-Curtis distances of the relative abundance of all predicted pathways was performed, with PERMANOVA (999 permutations) without adjustment and adjusted by sex (marginal effects).
+
 #### Basal
 
 ```{r}
 #| label: picrust-basal
 
-picrust_table(ancombc_df_picrust_basal)
+picrust_top_table(ancombc_picrust_basal_adjSex, ps_picrust_basal, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway",
+                  caption = "MetaCyc pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
-#| fig-width: 10
+#| fig-width: 6
 #| fig-height: 5
 
-plot_picrust_lfc(ancombc_df_picrust_basal)
-```
-
-```{r}
-picrust_table_supercategory(ancombc_df_picrust_basal)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 5
-
-plot_picrust_lfc_supercategory(ancombc_df_picrust_basal)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-
-plot_picrust_boxplots(ancombc_picrust_basal, ancombc_df_picrust_basal, ps_picrust_basal, title = "Basal")
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 10
-
-plot_picrust_heatmap(ps_picrust_basal, title = "Basal")
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-
-plot_picrust_sig_heatmap(ancombc_picrust_basal, ancombc_df_picrust_basal, ps_picrust_basal, title = "Basal")
+ps_picrust_basal_rel <- transform_sample_counts(ps_picrust_basal, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_picrust_basal_rel),
+  ps = ps_picrust_basal_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
 ```
 
 #### Pre-surgery
@@ -3991,55 +3971,78 @@ plot_picrust_sig_heatmap(ancombc_picrust_basal, ancombc_df_picrust_basal, ps_pic
 ```{r}
 #| label: picrust-pre-surgery
 
-picrust_table(ancombc_df_picrust_pre_surgery)
+picrust_top_table(ancombc_picrust_pre_surgery_adjSex, ps_picrust_pre_surgery, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway",
+                  caption = "MetaCyc pathways with the lowest nominal p-value at pre-surgery (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 7
-
-plot_picrust_lfc(ancombc_df_picrust_pre_surgery)
-```
-
-```{r}
-
-picrust_table_supercategory(ancombc_df_picrust_pre_surgery)
-```
-
-```{r}
-#| fig-width: 10
+#| fig-width: 6
 #| fig-height: 5
 
-plot_picrust_lfc_supercategory(ancombc_df_picrust_pre_surgery)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 10
-
-plot_picrust_boxplots(ancombc_picrust_pre_surgery, ancombc_df_picrust_pre_surgery, ps_picrust_pre_surgery, title = "Pre-surgery")
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-
-plot_picrust_heatmap(ps_picrust_pre_surgery, title = "Pre-Surgery")
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-
-plot_picrust_sig_heatmap(ancombc_picrust_pre_surgery, ancombc_df_picrust_pre_surgery, ps_picrust_pre_surgery, title = "Pre-surgery")
+ps_picrust_pre_surgery_rel <- transform_sample_counts(ps_picrust_pre_surgery, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_picrust_pre_surgery_rel),
+  ps = ps_picrust_pre_surgery_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Pre-surgery")
 ```
 
 ### Kyoto Encyclopedia of Genes and Genomes (KEGG) Orthology (KO)
 
 The KEGG Orthology (KO) database maps molecular-level functional orthologs across bacterial genomes, providing a fine-grained genomic gene-centric overview of the microbiome's metabolic potential. Analyses are conducted at three functional resolution levels:\
 1. **KO Genes/Enzymes (Individual KOs):** Specific functional ortholog groups representing exact enzymatic functions or functional protein families.\
-2. **Level 2 Categories:** Broad functional categories (e.g., Metabolism, Genetic Information Processing).\
+2. **Level 2 Categories:** Broad functional categories (e.g., Amino acid metabolism, Carbohydrate metabolism).\
 3. **Level 3 Categories:** Specific metabolic pathways (e.g., Glycolysis / Gluconeogenesis, Fatty acid metabolism).
+
+The same approach as for MetaCyc was applied at each level: ANCOM-BC2 adjusted by sex, FDR correction (q < 0.05), 10% prevalence filter, detection of structural zeros and removal of the functions with a mean relative abundance below 0.001%. The number of functions analysed was 4332 KOs at basal and 4307 at pre-surgery, 45 and 44 level 2 categories, and 237 and 238 level 3 pathways.
+
+No KEGG function was significantly different between Good and Bad response at any level or timepoint (minimum q: KOs 0.979 at basal and 0.508 at pre-surgery; level 2 0.995 and 0.998; level 3 0.999 and 0.728). For each level, the tables show the 10 functions with the lowest nominal p-value for exploratory purposes only. As for MetaCyc, a Bray-Curtis PCoA with PERMANOVA (unadjusted and adjusted by sex) is shown for each level.
+
+Overall, the predicted functional profile of the microbiota does not differ between response groups, neither for individual functions nor globally (samples do not cluster by response in the PCoA), even though differences were found at the taxonomic level. This is consistent with the functional redundancy of the gut microbiota, in which different taxa share the same metabolic functions. It should also be considered that PICRUSt2 infers the functional potential from 16S rRNA data, so it has limited resolution to detect subtle functional differences, and that around 20% of the reads were not represented in the predictions (see NSTI section). Therefore, the predicted functions do not provide candidate biomarkers of response, which should be sought among the differentially abundant taxa.
+
+#### Individual KOs
+
+##### Basal
+
+```{r}
+#| label: kegg-plots-KO-basal
+
+picrust_top_table(ancombc_kegg_basal_adjSex, ps_kegg_basal, desc_rank = "Species", feature_label = "KEGG Ortholog (KO)", show_id = TRUE,
+                  caption = "KEGG orthologs with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_basal_rel <- transform_sample_counts(ps_kegg_basal, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_rel),
+  ps = ps_kegg_basal_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+```
+
+##### Pre-Surgery
+
+```{r}
+#| label: kegg-plots-KO-pre_surgery
+
+picrust_top_table(ancombc_kegg_pre_surgery_adjSex, ps_kegg_pre_surgery, desc_rank = "Species", feature_label = "KEGG Ortholog (KO)", show_id = TRUE,
+                  caption = "KEGG orthologs with the lowest nominal p-value at pre-surgery (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_pre_surgery_rel <- transform_sample_counts(ps_kegg_pre_surgery, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_rel),
+  ps = ps_kegg_pre_surgery_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Pre-surgery")
+```
 
 #### Level 2
 
@@ -4047,13 +4050,21 @@ The KEGG Orthology (KO) database maps molecular-level functional orthologs acros
 
 ```{r}
 #| label: kegg-plots-level2-basal
-#| fig-width: 10
-#| fig-height: 8
 
-kegg_table(ancombc_df_kegg_basal_level2, level = "level2")
-plot_picrust_lfc(ancombc_df_kegg_basal_level2)
-plot_picrust_heatmap(ps_kegg_basal, title = "Basal")
-plot_picrust_boxplots(ancombc_kegg_basal_level2, ancombc_df_kegg_basal_level2, ps_kegg_basal, title = "Basal")
+picrust_top_table(ancombc_kegg_basal_level2_adjSex, ps_kegg_basal_level2, desc_rank = "Phylum", feature_label = "KEGG Level 2",
+                  caption = "KEGG level 2 categories with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_basal_level2_rel <- transform_sample_counts(ps_kegg_basal_level2, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_level2_rel),
+  ps = ps_kegg_basal_level2_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
 ```
 
 ##### Pre-Surgery
@@ -4061,28 +4072,20 @@ plot_picrust_boxplots(ancombc_kegg_basal_level2, ancombc_df_kegg_basal_level2, p
 ```{r}
 #| label: kegg-plots-level2-pre_surgery
 
-kegg_table(ancombc_df_kegg_pre_surgery_level2, level = "level2")
+picrust_top_table(ancombc_kegg_pre_surgery_level2_adjSex, ps_kegg_pre_surgery_level2, desc_rank = "Phylum", feature_label = "KEGG Level 2",
+                  caption = "KEGG level 2 categories with the lowest nominal p-value at pre-surgery (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 2
+#| fig-width: 6
+#| fig-height: 5
 
-plot_picrust_lfc(ancombc_df_kegg_pre_surgery_level2)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 2
-
-plot_picrust_boxplots(ancombc_kegg_pre_surgery_level2, ancombc_df_kegg_pre_surgery_level2, ps_kegg_pre_surgery, title = "Pre-surgery")
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-
-plot_picrust_heatmap(ps_kegg_pre_surgery, title = "Pre-surgery")
+ps_kegg_pre_surgery_level2_rel <- transform_sample_counts(ps_kegg_pre_surgery_level2, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_level2_rel),
+  ps = ps_kegg_pre_surgery_level2_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Pre-surgery")
 ```
 
 #### Level 3
@@ -4092,28 +4095,20 @@ plot_picrust_heatmap(ps_kegg_pre_surgery, title = "Pre-surgery")
 ```{r}
 #| label: kegg-plots-level3-basal
 
-kegg_table(ancombc_df_kegg_basal_level3, level = "level3")
+picrust_top_table(ancombc_kegg_basal_level3_adjSex, ps_kegg_basal_level3, desc_rank = "Class", feature_label = "KEGG Level 3",
+                  caption = "KEGG level 3 pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
-#| fig-width: 10
+#| fig-width: 6
 #| fig-height: 5
 
-plot_picrust_lfc(ancombc_df_kegg_basal_level3)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-
-plot_picrust_boxplots(ancombc_kegg_basal_level3, ancombc_df_kegg_basal_level3, ps_kegg_basal, title = "Basal")
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 10
-
-plot_picrust_heatmap(ps_kegg_basal, title = "Basal")
+ps_kegg_basal_level3_rel <- transform_sample_counts(ps_kegg_basal_level3, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_level3_rel),
+  ps = ps_kegg_basal_level3_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
 ```
 
 ##### Pre-Surgery
@@ -4121,27 +4116,18 @@ plot_picrust_heatmap(ps_kegg_basal, title = "Basal")
 ```{r}
 #| label: kegg-plots-level3-pre_surgery
 
-
-kegg_table(ancombc_df_kegg_pre_surgery_level3, level = "level3")
+picrust_top_table(ancombc_kegg_pre_surgery_level3_adjSex, ps_kegg_pre_surgery_level3, desc_rank = "Class", feature_label = "KEGG Level 3",
+                  caption = "KEGG level 3 pathways with the lowest nominal p-value at pre-surgery (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 3
+#| fig-width: 6
+#| fig-height: 5
 
-plot_picrust_lfc(ancombc_df_kegg_pre_surgery_level3)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 3
-
-plot_picrust_boxplots(ancombc_kegg_pre_surgery_level3, ancombc_df_kegg_pre_surgery_level3, ps_kegg_pre_surgery, title = "Pre-surgery")
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 10
-
-plot_picrust_heatmap(ps_kegg_pre_surgery, title = "Pre-surgery")
+ps_kegg_pre_surgery_level3_rel <- transform_sample_counts(ps_kegg_pre_surgery_level3, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_level3_rel),
+  ps = ps_kegg_pre_surgery_level3_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Pre-surgery")
 ```

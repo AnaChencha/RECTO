@@ -1895,6 +1895,47 @@ kegg_table <- function(df_kegg_sig, level = "KO") {
     kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke")}
 
 
+#Tabla exploratoria: funciones con menor p nominal, para cuando ninguna es significativa tras FDR
+picrust_top_table <- function(ancom_picrust_obj, ps_picrust_obj, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway", show_id = FALSE, n = 10, caption = "") {
+  df_res <- ancom_picrust_obj$res
+
+  col_lfc <- colnames(df_res)[grepl("^lfc_response", colnames(df_res)) & !grepl("Sex", colnames(df_res))][1]
+  suffix  <- sub("^lfc_", "", col_lfc)
+
+  dictionaire <- data.frame(tax_table(ps_picrust_obj)) %>%
+    rownames_to_column("Feature_ID") %>%
+    select(Feature_ID, Description = !!sym(desc_rank))
+
+  df_clean <- df_res %>%
+    select(
+      Feature_ID = taxon,
+      LFC = !!sym(col_lfc),
+      SE = !!sym(paste0("se_", suffix)),
+      P_val = !!sym(paste0("p_", suffix)),
+      Q_val = !!sym(paste0("q_", suffix))) %>%
+    left_join(dictionaire, by = "Feature_ID") %>%
+    mutate(
+      Description = ifelse(Description == "NA" | is.na(Description), Feature_ID, Description),
+      Description = ifelse(show_id & Description != Feature_ID, paste0(Feature_ID, ": ", Description), Description),
+      Direction =ifelse(LFC > 0, "Higher in Good response", "Higher in Bad response")) %>%
+    arrange(P_val) %>%
+    slice_head(n = n) %>%
+    select(
+      !!feature_label := Description,
+      Direction,
+      LFC,
+      SE,
+      `P-value` = P_val,
+      `Q-value` = Q_val)
+
+  df_clean %>%
+    kable(digits = 4, booktabs = TRUE, format = "html", align = "llcccc", caption = caption) %>%
+    kableExtra::kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+      full_width = FALSE, position = "center", font_size = 11) %>%
+    kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke")}
+
+
 picrust_table_supercategory <- function(df_picrust_sig) {
   if (is.null(df_picrust_sig) || nrow(df_picrust_sig) == 0) {
     return(knitr::asis_output("*No statistically significant metabolic pathways found*"))}
