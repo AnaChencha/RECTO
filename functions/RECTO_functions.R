@@ -1650,6 +1650,9 @@ ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, title = "") {
   col_especie <- colnames(tax_df)[grep("^species$", colnames(tax_df), ignore.case = TRUE)]
   col_genero  <- colnames(tax_df)[grep("^genus$", colnames(tax_df), ignore.case = TRUE)]
   col_familia <- colnames(tax_df)[grep("^family$", colnames(tax_df), ignore.case = TRUE)]
+  col_orden   <- colnames(tax_df)[grep("^order$", colnames(tax_df), ignore.case = TRUE)]
+  col_clase   <- colnames(tax_df)[grep("^class$", colnames(tax_df), ignore.case = TRUE)]
+  col_filo    <- colnames(tax_df)[grep("^phylum$", colnames(tax_df), ignore.case = TRUE)]
   
   # 1. Unir primero los significativos (nombre completo con sufijo, como en df_sig) con su OTU y LFC
   sig_taxa <- tax_df %>%
@@ -1657,6 +1660,9 @@ ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, title = "") {
       length(col_especie) > 0 & !is.na(.data[[col_especie[1]]]) ~ .data[[col_especie[1]]],
       length(col_genero) > 0  & !is.na(.data[[col_genero[1]]])  ~ .data[[col_genero[1]]],
       length(col_familia) > 0 & !is.na(.data[[col_familia[1]]]) ~ .data[[col_familia[1]]],
+      length(col_orden) > 0   & !is.na(.data[[col_orden[1]]])   ~ .data[[col_orden[1]]],
+      length(col_clase) > 0   & !is.na(.data[[col_clase[1]]])   ~ .data[[col_clase[1]]],
+      length(col_filo) > 0    & !is.na(.data[[col_filo[1]]])    ~ .data[[col_filo[1]]],
       TRUE ~ OTU)) %>%
     select(OTU, Taxon_Base) %>%
     inner_join(df_sig_clean %>% select(Taxon, LFC) %>% distinct(Taxon, .keep_all = TRUE), 

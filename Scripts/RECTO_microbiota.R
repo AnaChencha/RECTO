@@ -310,7 +310,16 @@ process_ancombc2 <- function(ancom_obj, ps, type = NULL, target_var = "response"
   # Nombres limpios finales para las categorías (ej: "Male", "Female" o "Good response")
   cat_1 <- clean_cat_name(col_zero_1, target_var)
   cat_2 <- clean_cat_name(col_zero_2, target_var)
-  
+
+  # En la interacción (moment:response) el LFC indica la diferencia en el cambio basal -> pre_surgery entre grupos,
+  # no en qué grupo está más abundante el taxón
+  label_pos <- paste("Enriched in", cat_2)
+  label_neg <- paste("Enriched in", cat_1)
+  if (grepl(":", suffix)) {
+    label_pos <- paste("Greater increase in", cat_2)
+    label_neg <- paste("Greater increase in", cat_1)
+  }
+
   res <- df_res %>% 
     dplyr::select(
       taxon, 
@@ -334,8 +343,8 @@ process_ancombc2 <- function(ancom_obj, ps, type = NULL, target_var = "response"
       Biomarker_Status = case_when(
         Zero_Cat1 == TRUE ~ paste("Structural Zero in", cat_1),
         Zero_Cat2 == TRUE ~ paste("Structural Zero in", cat_2),
-        as.logical(Diff) == TRUE & LFC > 0 ~ paste("Enriched in", cat_2),
-        as.logical(Diff) == TRUE & LFC < 0 ~ paste("Enriched in", cat_1),
+        as.logical(Diff) == TRUE & LFC > 0 ~ label_pos,
+        as.logical(Diff) == TRUE & LFC < 0 ~ label_neg,
         TRUE ~ "Not Significant")) %>%
     mutate(
       LFC   = ifelse(Zero_Cat1 == TRUE | Zero_Cat2 == TRUE, NA, LFC),
@@ -350,15 +359,24 @@ process_ancombc2 <- function(ancom_obj, ps, type = NULL, target_var = "response"
   col_especie <- colnames(res_final)[grep("^species$", colnames(res_final), ignore.case = TRUE)]
   col_genero  <- colnames(res_final)[grep("^genus$", colnames(res_final), ignore.case = TRUE)]
   col_familia <- colnames(res_final)[grep("^family$", colnames(res_final), ignore.case = TRUE)]
-  
+  col_orden   <- colnames(res_final)[grep("^order$", colnames(res_final), ignore.case = TRUE)]
+  col_clase   <- colnames(res_final)[grep("^class$", colnames(res_final), ignore.case = TRUE)]
+  col_filo    <- colnames(res_final)[grep("^phylum$", colnames(res_final), ignore.case = TRUE)]
+
   id_tecnico_backup <- res_final$taxon
-  
+
   if(length(col_especie) > 0 && !all(is.na(res_final[[col_especie[1]]]))){
-    res_final$taxon <- res_final[[col_especie[1]]]} 
+    res_final$taxon <- res_final[[col_especie[1]]]}
   else if (length(col_genero) > 0 && !all(is.na(res_final[[col_genero[1]]]))){
-    res_final$taxon <- res_final[[col_genero[1]]]} 
+    res_final$taxon <- res_final[[col_genero[1]]]}
   else if (length(col_familia) > 0 && !all(is.na(res_final[[col_familia[1]]]))){
     res_final$taxon <- res_final[[col_familia[1]]]}
+  else if (length(col_orden) > 0 && !all(is.na(res_final[[col_orden[1]]]))){
+    res_final$taxon <- res_final[[col_orden[1]]]}
+  else if (length(col_clase) > 0 && !all(is.na(res_final[[col_clase[1]]]))){
+    res_final$taxon <- res_final[[col_clase[1]]]}
+  else if (length(col_filo) > 0 && !all(is.na(res_final[[col_filo[1]]]))){
+    res_final$taxon <- res_final[[col_filo[1]]]}
   
   res_final <- res_final %>%
     mutate(taxon = ifelse(is.na(taxon) | taxon == "" | grepl("__$", taxon), id_tecnico_backup, taxon))
@@ -555,13 +573,14 @@ saveRDS(ancombc2_phylum_pre_surgery, file = here("Datasets", "ancombc2_phylum_pr
 nsti_raw <- read_tsv(
   here("Docs", "Microbiota", "combined_marker_predicted_and_nsti.tsv.gz"))
 
-ps_specie <- readRDS(
-  here("Datasets", "ps_specie.rds"))
+#El NSTI lo calcula PICRUSt2 para cada ASV, por lo que se usa ps_ASVs (no ps_specie, que agrupa las ASVs por especie)
+ps_ASVs <- readRDS(
+  here("Datasets", "ps_ASVs.rds"))
 
 ###NSTI-weighted------
 
 #Calcular la abundancia relativa de las muestras a partir de conteos absolutos
-otu_metadata <- as.data.frame(otu_table(ps_specie))
+otu_metadata <- as.data.frame(otu_table(ps_ASVs))
 otu_metadata_rel <- apply(otu_metadata, 2, function(x) x/sum(x)) %>%
   as.data.frame() %>%
   rownames_to_column("sequence")
@@ -571,15 +590,18 @@ nsti_mapped <- nsti_raw %>%
   select(sequence, metadata_NSTI) %>%
   left_join(otu_metadata_rel, by = "sequence")
 
-#Generar nuestro sample_id y añadir NSTI_weighted (sumatoria de la abund. rel * NSTI de la basteria)
+#Generar nuestro sample_id y añadir NSTI_weighted (sumatoria de la abund. rel * NSTI de la bacteria / abund. rel de las ASVs con NSTI)
+#PICRUSt2_coverage: % de lecturas de la muestra que pertenecen a ASVs presentes en la salida de PICRUSt2
 patients <- colnames(otu_metadata)
-nsti_patient <- data.frame(sample_id = patients, NSTI_weighted = NA)
+nsti_patient <- data.frame(sample_id = patients, NSTI_weighted = NA, PICRUSt2_coverage = NA)
 
 for (i in seq_along(patients)) {
   patient <- patients[i]
-  nsti_patient$NSTI_weighted[i] <- sum(nsti_mapped$metadata_NSTI * nsti_mapped[[patient]], na.rm = TRUE)}
+  coverage <- sum(nsti_mapped[[patient]], na.rm = TRUE)
+  nsti_patient$NSTI_weighted[i] <- sum(nsti_mapped$metadata_NSTI * nsti_mapped[[patient]], na.rm = TRUE) / coverage
+  nsti_patient$PICRUSt2_coverage[i] <- round(100 * coverage, 1)}
 
-metadata_clean_df <- data.frame(sample_data(ps_specie))
+metadata_clean_df <- data.frame(sample_data(ps_ASVs))
 if (!"sample_id" %in% colnames(metadata_clean_df)) {
   metadata_clean_df <- metadata_clean_df %>% rownames_to_column("sample_id")}
 
