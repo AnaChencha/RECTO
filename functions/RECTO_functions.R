@@ -240,7 +240,14 @@ tree_biomarkers <- function(ps, ancom_df, rank = "Species", title = "", min_sep 
     rownames_to_column("label") %>%
     select(label, Taxon = all_of(rank)) %>%
     inner_join(ancom_df %>% select(Taxon, Biomarker_Status), by = "Taxon") %>%
-    mutate(Enrichment = sub("Enriched in ", "", Biomarker_Status))
+    mutate(Enrichment = sub("Enriched in ", "", Biomarker_Status)) %>%
+    #Nombres limpios (sin sufijos GTDB/GG2) solo para las etiquetas, como en ancombc2_box_plot
+    mutate(
+      Taxon_Label = Taxon %>%
+        str_remove_all("\\s*\\([^\\)]+\\)") %>%
+        str_remove_all("_[A-Z]{1,2}(_[0-9]+)?(?=\\s|$)") %>%
+        str_squish(),
+      Taxon_Label = ifelse(duplicated(Taxon_Label) | duplicated(Taxon_Label, fromLast = TRUE), Taxon, Taxon_Label))
   
   tree <- tree_no_colors(ps, title = title) %<+%
     tax_sig
@@ -252,7 +259,7 @@ tree_biomarkers <- function(ps, ancom_df, rank = "Species", title = "", min_sep 
   
   labels_sig <- tree$data %>%
     filter(isTip, !is.na(Enrichment)) %>%
-    select(x, y, Taxon) %>%
+    select(x, y, Taxon, Taxon_Label) %>%
     arrange(y) %>%
     mutate(y_label = y)
   
@@ -282,11 +289,11 @@ tree_biomarkers <- function(ps, ancom_df, rank = "Species", title = "", min_sep 
   tree <- tree +
     geom_path(data = leader_lines, aes(x = x_path, y = y_path, group = Taxon),
               inherit.aes = FALSE, color = "grey50", linewidth = 0.2) +
-    geom_text(data = labels_sig, aes(x = x_max * 1.14, y = y_label, label = Taxon, angle = angle_text, hjust = hjust),
+    geom_text(data = labels_sig, aes(x = x_max * 1.14, y = y_label, label = Taxon_Label, angle = angle_text, hjust = hjust),
               inherit.aes = FALSE, size = 2.3, fontface = "italic") +
     geom_tippoint(aes(fill = Enrichment, subset = !is.na(Enrichment)), shape = 21, color = "white", stroke = 0.2, size = 2.5) +
     scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515"), name = "ANCOM-BC2") +
-    xlim(NA, x_max * 1.75)
+    xlim(NA, x_max * 1.65)
   
   return(tree)}
 
@@ -1635,7 +1642,7 @@ ancombc2_str_zero_table <- function(df_sig) {
 
 
 
-ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, title = "") {
+ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, values = "relative", title = "") {
   if (is.null(df_sig) || !is.data.frame(df_sig) || nrow(df_sig) == 0) return(invisible())
   
   df_sig_clean <- df_sig %>% filter(!is.na(Taxon))
@@ -1686,14 +1693,19 @@ ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, title = "") {
       LFC_Orden = replace_na(LFC, 0),
       Taxon_Label = ifelse(is.na(LFC), Taxon_Clean, paste0(Taxon_Clean, "\nLFC = ", sprintf("%+.2f", LFC))))
   
-  # 3. Abundancia relativa (%) de los significativos en todas las muestras, incluidos los ceros
-  ps_rel <- transform_sample_counts(ps_obj, function(x) 100 * x / sum(x))
-  otu_mat <- as(otu_table(ps_rel), "matrix")
-  if (!taxa_are_rows(ps_rel)) otu_mat <- t(otu_mat)
+  # 3. Valores a graficar de los significativos en todas las muestras:
+  #    "relative": abundancia relativa (%), incluidos los ceros
+  #    "bias_corrected": log-abundancia corregida por sesgo de ANCOMBC2 (valores en los que se basa el modelo; NA cuando la cuenta es 0)
+  if (values == "bias_corrected") {
+    otu_mat <- as.matrix(ancom_obj$bias_correct_log_table)
+  } else {
+    ps_rel <- transform_sample_counts(ps_obj, function(x) 100 * x / sum(x))
+    otu_mat <- as(otu_table(ps_rel), "matrix")
+    if (!taxa_are_rows(ps_rel)) otu_mat <- t(otu_mat)}
   
   metadata <- data.frame(sample_data(ps_obj)) %>% rownames_to_column("sample.id")
   
-  df_plot <- otu_mat[sig_taxa$OTU, , drop = FALSE] %>%
+  df_plot <- otu_mat[intersect(sig_taxa$OTU, rownames(otu_mat)), , drop = FALSE] %>%
     as.data.frame() %>%
     rownames_to_column("OTU") %>%
     pivot_longer(-OTU, names_to = "sample.id", values_to = "Abundance") %>%
@@ -1717,30 +1729,39 @@ ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, title = "") {
   df_prev <- df_plot %>%
     group_by(Taxon, response) %>%
     summarize(
-      n_present = sum(Abundance > 0),
+      n_present = if (values == "bias_corrected") sum(!is.na(Abundance)) else sum(Abundance > 0),
       n_total = n(),
       .groups = "drop") %>%
     mutate(label = paste0(n_present, "/", n_total, " (", round(100 * n_present / n_total), "%)"))
   
-  ggplot(df_plot, aes(x = response, y = Abundance, fill = response)) +
+  if (values == "bias_corrected") {
+    y_scale <- scale_y_continuous(labels = scales::label_number(style_negative = "hyphen"), expand = expansion(mult = c(0.05, 0.2)))
+    plot_subtitle <- "ANCOMBC2 bias-corrected log abundances (values used by the model; samples without the taxon are not shown)\nNumbers above each box: samples in which the taxon is present / total samples of the group"
+    y_title <- "Bias-corrected log abundance"
+  } else {
+    y_scale <- scale_y_continuous(
+      trans = scales::pseudo_log_trans(sigma = 1e-3, base = 10),
+      breaks = c(0, 0.001, 0.01, 0.1, 1, 10, 100),
+      labels = c("0", "0.001", "0.01", "0.1", "1", "10", "100"),
+      expand = expansion(mult = c(0.05, 0.2)))
+    plot_subtitle <- "Relative abundance (%) across individual samples, pseudo-log scale\nNumbers above each box: samples in which the taxon is present / total samples of the group"
+    y_title <- "Relative abundance (%)"}
+  
+  ggplot(df_plot %>% filter(!is.na(Abundance)), aes(x = response, y = Abundance, fill = response)) +
     geom_boxplot(alpha = 0.4, outlier.shape = NA, color = "grey30", linewidth = 0.4) +
     geom_jitter(aes(color = response), width = 0.18, height = 0, alpha = 0.5, size = 1.2) +
     geom_text(data = df_prev, aes(x = response, y = Inf, label = label, color = response),
               inherit.aes = FALSE, vjust = 1.4, size = 2.4, family = "Avenir Next", fontface = "bold", show.legend = FALSE) +
     facet_wrap(~Taxon, scales = "free_y", ncol = 4) + 
-    scale_y_continuous(
-      trans = scales::pseudo_log_trans(sigma = 1e-3, base = 10),
-      breaks = c(0, 0.001, 0.01, 0.1, 1, 10, 100),
-      labels = c("0", "0.001", "0.01", "0.1", "1", "10", "100"),
-      expand = expansion(mult = c(0.05, 0.2))) +
+    y_scale +
     theme_bw() +
     scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
     scale_color_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
     labs(
       title = paste("Abundance Validation:", title),
-      subtitle = "Relative abundance (%) across individual samples, pseudo-log scale. Numbers above each box: samples in which the taxon is present / total samples of the group",
+      subtitle = plot_subtitle,
       x = NULL, 
-      y = "Relative abundance (%)") +
+      y = y_title) +
     theme(
       plot.title        = element_text(family = "Avenir Next", face = "bold", size = 12),
       plot.subtitle     = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40"),

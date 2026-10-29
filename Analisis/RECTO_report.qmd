@@ -3693,6 +3693,7 @@ We observed difference in the abundance of some bacteria between sexes. Accordin
 
 **Boxplots of the significant taxa**: for each taxon identified as differentially abundant by ANCOMBC2, the relative abundance (%) is plotted for every sample, calculated as the reads of the taxon divided by the total reads of the sample. All samples are included, also those in which the taxon was not detected (relative abundance = 0). Above each box, the prevalence of the taxon in each group is shown: number of samples in which the taxon is present / total number of samples of the group (%).\
 The y axis uses a **pseudo-logarithmic scale** (pseudo-log). A logarithmic scale is useful for microbiome data, because relative abundances range over several orders of magnitude (from 0.001% to more than 10%), but it cannot represent zeros (log(0) is not defined). The pseudo-log transformation (asinh(x / 2σ) / ln(10)) behaves as a log10 scale for values much greater than σ and as a linear scale close to 0, so zeros are displayed at the bottom of the axis. We used σ = 0.001%, which approximately corresponds to a single read in a sample of 100,000 reads. No pseudocount is added to the data: only the axis is transformed.\
+Below each relative abundance boxplot, a second boxplot shows the bias-corrected log abundances estimated by ANCOMBC2, which are the values on which the model is based. Since the logarithm of zero is not defined, samples in which the taxon was not detected are not shown in this second plot (only the samples in which the taxon is present), and its values are not adjusted by sex. Comparing both plots helps to understand the LFC: in all the significant taxa, the group indicated by the LFC is the one with the highest median bias-corrected abundance among the samples in which the taxon is present, also when the LFC direction is discordant with the prevalence.\
 These boxplots are descriptive. The statistical test is the one performed by ANCOMBC2 (bias-corrected log fold change, adjusted by sex), which is mainly driven by the abundance of the taxon in the samples in which it is present. For this reason, the direction of the LFC may not always match the prevalence: for example, a taxon can be present in fewer samples of one group but reach higher abundances in them, resulting in a positive LFC for that group.\
 To help the interpretation, the results tables include the prevalence of each taxon in each group and a column "LFC vs prevalence": *Concordant* when the group in which the taxon is enriched (according to the LFC) is also the group with the highest prevalence, and *Discordant* otherwise (rows highlighted). Discordant taxa are not necessarily wrong, but should be interpreted with caution. The LFC of each taxon is also shown in the title of each boxplot panel.
 
@@ -3722,6 +3723,7 @@ ancombc2_lfc_graph(ancombc2_df_specie_basal)
 #| fig-height: 10
 
 ancombc2_box_plot(ancombc2_specie_basal, ancombc2_df_specie_basal, ps_specie_basal, title = "Specie Basal")
+ancombc2_box_plot(ancombc2_specie_basal, ancombc2_df_specie_basal, ps_specie_basal, values = "bias_corrected", title = "Specie Basal")
 ```
 
 #### Specie pre-surgery
@@ -3749,6 +3751,7 @@ ancombc2_lfc_graph(ancombc2_df_specie_pre_surgery)
 #| fig-height: 12
 
 ancombc2_box_plot(ancombc2_specie_pre_surgery, ancombc2_df_specie_pre_surgery, ps_specie_pre_surgery, title = "Specie Pre-Surgery")
+ancombc2_box_plot(ancombc2_specie_pre_surgery, ancombc2_df_specie_pre_surgery, ps_specie_pre_surgery, values = "bias_corrected", title = "Specie Pre-Surgery")
 ```
 
 #### Specie paired
@@ -3761,6 +3764,7 @@ ancombc2_lfc_table_specie_paired
 ancombc2_lfc_graph(ancombc2_df_specie_paired)
 ancombc2_str_zero_table(ancombc2_df_specie_paired)
 ancombc2_box_plot(ancombc2_specie_paired, ancombc2_df_specie_paired, ps_specie_paired, title = "Specie Paired")
+ancombc2_box_plot(ancombc2_specie_paired, ancombc2_df_specie_paired, ps_specie_paired, values = "bias_corrected", title = "Specie Paired")
 ```
 
 ### Genus
@@ -3789,6 +3793,7 @@ ancombc2_lfc_graph(ancombc2_df_genus_basal)
 #| fig-height: 8
 
 ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, title = "Genus Basal")
+ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, values = "bias_corrected", title = "Genus Basal")
 ```
 
 #### Genus pre-surgery
@@ -3815,6 +3820,7 @@ ancombc2_lfc_graph(ancombc2_df_genus_pre_surgery)
 #| fig-height: 10
 
 ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, title = "Genus Pre-Surgery")
+ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, values = "bias_corrected", title = "Genus Pre-Surgery")
 ```
 
 #### Genus paired
@@ -3827,6 +3833,7 @@ ancombc2_lfc_table_genus_paired
 ancombc2_lfc_graph(ancombc2_df_genus_paired)
 ancombc2_str_zero_table(ancombc2_df_genus_paired)
 ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_paired, title = "Genus Paired")
+ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_paired, values = "bias_corrected", title = "Genus Paired")
 ```
 
 ### Family
@@ -3842,6 +3849,7 @@ ancombc2_lfc_table_family_basal
 ancombc2_lfc_graph(ancombc2_df_family_basal)
 ancombc2_str_zero_table(ancombc2_df_family_basal)
 ancombc2_box_plot(ancombc2_family_basal, ancombc2_df_family_basal, ps_family_basal, title = "Family Basal")
+ancombc2_box_plot(ancombc2_family_basal, ancombc2_df_family_basal, ps_family_basal, values = "bias_corrected", title = "Family Basal")
 ```
 
 #### Family pre-surgery
@@ -3855,6 +3863,7 @@ ancombc2_lfc_table_family_pre_surgery
 ancombc2_lfc_graph(ancombc2_df_family_pre_surgery)
 ancombc2_str_zero_table(ancombc2_df_family_pre_surgery)
 ancombc2_box_plot(ancombc2_family_pre_surgery, ancombc2_df_family_pre_surgery, ps_family_pre_surgery, title = "Family Pre-Surgery")
+ancombc2_box_plot(ancombc2_family_pre_surgery, ancombc2_df_family_pre_surgery, ps_family_pre_surgery, values = "bias_corrected", title = "Family Pre-Surgery")
 ```
 
 ## 7.PICRUSt2 functional metagenome prediction
@@ -3877,6 +3886,10 @@ Because thes values are scaled predictions of genomic content, they should be tr
 
 ### Nearest Sequence Taxon Index (NSTI)
 
+The NSTI is calculated by PICRUSt2 for each ASV, as the phylogenetic distance to its nearest sequenced reference genome. For each sample, the abundance-weighted NSTI is obtained as the mean NSTI of its ASVs weighted by their relative abundance, considering only the ASVs included in the PICRUSt2 output. Values below 0.15 indicate high accuracy of the functional predictions, and values above 2 are considered unreliable.
+
+The PICRUSt2 coverage is the percentage of the reads of each sample that correspond to ASVs included in the PICRUSt2 output. On average, 80% of the reads of each sample (range 69–89%) were covered. The remaining reads belong to 264 ASVs (3% of the 8812 ASVs) not included by PICRUSt2, mainly one ASV assigned to *Klebsiella granulomatis* (16% of the reads on average), whose functions are therefore not represented in the predicted functional profiles (MetaCyc pathways and KEGG orthologs).
+
 ```{r}
 #| label: NSTI
 
@@ -3892,10 +3905,23 @@ mean_bad_basal <- NSTI_moment %>% filter(response == "Bad response" & moment == 
 mean_good_pre_surgery <- NSTI_moment %>% filter(response == "Good response" & moment == "pre_surgery") %>% pull(Mean)
 mean_bad_pre_surgery <- NSTI_moment %>% filter(response == "Bad response" & moment == "pre_surgery") %>% pull(Mean)
 
+coverage_global <- nsti_data %>%
+  summarise(Mean = mean(PICRUSt2_coverage, na.rm = TRUE)) %>% pull(Mean)
+coverage_response <- nsti_data %>%
+  group_by(response) %>% summarise (Mean = mean(PICRUSt2_coverage, na.rm = TRUE), .groups = "drop")
+coverage_good <- coverage_response %>% filter(response == "Good response") %>% pull(Mean)
+coverage_bad <- coverage_response %>% filter(response == "Bad response") %>% pull(Mean)
+coverage_moment <- nsti_data %>% group_by (response, moment) %>% summarise (Mean = mean(PICRUSt2_coverage, na.rm = TRUE), .groups = "drop")
+coverage_good_basal <- coverage_moment %>% filter(response == "Good response" & moment == "basal") %>% pull(Mean)
+coverage_bad_basal <- coverage_moment %>% filter(response == "Bad response" & moment == "basal") %>% pull(Mean)
+coverage_good_pre_surgery <- coverage_moment %>% filter(response == "Good response" & moment == "pre_surgery") %>% pull(Mean)
+coverage_bad_pre_surgery <- coverage_moment %>% filter(response == "Bad response" & moment == "pre_surgery") %>% pull(Mean)
+
 NSTI_table <- data.frame(
   `Cohort Stratum` = c(
     "Global Cohort (All samples)", "Good Response (Total)", "Bad Response (Total)", "Good Response - Basal", "Good Response - Pre-surgery", "Bad Response - Basal", "Bad Response - Pre-surgery"),
   `Mean NSTI Score` = c(NSTI_global, mean_good, mean_bad, mean_good_basal, mean_good_pre_surgery, mean_bad_basal, mean_bad_pre_surgery),
+  `Mean PICRUSt2 coverage (%)` = round(c(coverage_global, coverage_good, coverage_bad, coverage_good_basal, coverage_good_pre_surgery, coverage_bad_basal, coverage_bad_pre_surgery), 1),
   `Predictive Accuracy`= rep("High Accuracy (NSTI < 0.15)", 7),
   check.names = FALSE)
 
