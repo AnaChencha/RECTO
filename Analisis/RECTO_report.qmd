@@ -4131,3 +4131,35 @@ plot_pcoa(
   adjust = "Sex",
   title = "Bray Curtis distance - Pre-surgery")
 ```
+
+# Conclusions
+
+## Microbiota
+
+**Global community.** The overall gut microbiota does not differ between Good and Bad responders. Alpha diversity (Observed, Chao1, Shannon, Simpson and Faith's phylogenetic diversity) and beta diversity (Jaccard, Bray-Curtis and UniFrac) showed no significant differences at basal or at pre-surgery, with or without adjustment by sex. Response explains only about 2% of the variation in community composition. There is a consistent but non-significant trend towards higher Shannon and Simpson diversity in Good responders at basal (p ≈ 0.07–0.10), and a weak trend in weighted UniFrac (p = 0.07 basal, 0.10 pre-surgery).
+
+**Dysbiosis.** The Firmicutes/Bacteroidetes ratio is higher in Good responders at both timepoints, significant after adjustment by sex (quantile regression p = 0.037 basal and p = 0.048 pre-surgery; unadjusted Wilcoxon p = 0.060 and 0.095). The Bacteroides/Prevotella ratio does not differ between groups.
+
+**Differentially abundant taxa.** ANCOM-BC2 adjusted by sex identified 66 taxa with q < 0.05 (17 species, 10 genera and 3 families at basal; 19 species and 17 genera at pre-surgery). None of them passed the sensitivity analysis to the pseudo-count, so they should be considered exploratory. The most relevant are the five genera that are significant at both timepoints with the same direction of change:
+
+| Genus | Higher in | LFC basal (q) | LFC pre-surgery (q) | Prevalence Good / Bad basal (%) | Prevalence Good / Bad pre-surgery (%) |
+|---|---|---|---|---|---|
+| *Blautia_A* | Good response | +2.30 (0.006) | +2.14 (0.002) | 76.9 / 32.4 | 66.7 / 42.1 |
+| *Slackia* | Good response | +1.56 (0.029) | +2.04 (0.005) | 61.5 / 67.6 | 53.3 / 57.9 |
+| *Butyrivibrio_A* | Good response | +1.51 (0.046) | +1.86 (0.037) | 46.2 / 29.7 | 26.7 / 10.5 |
+| *Hungatella_A* | Bad response | −1.88 (0.019) | −1.84 (0.002) | 38.5 / 40.5 | 33.3 / 52.6 |
+| *Emergencia* | Bad response | −1.26 (0.040) | −1.33 (0.024) | 38.5 / 18.9 | 33.3 / 18.4 |
+
+*Blautia_A* and *Butyrivibrio_A* are the most consistent candidates, as both their abundance and their prevalence are higher in Good responders at both timepoints. Both are Firmicutes (Bacillota_A, Lachnospiraceae) involved in the production of short-chain fatty acids such as butyrate, which agrees with the higher Firmicutes/Bacteroidetes ratio in Good responders. For *Slackia*, *Hungatella_A* (basal) and *Emergencia* the prevalence is similar between groups or goes in the opposite direction to the LFC, so the difference is driven by the abundance in the samples that carry them and is less robust. Since basal and pre-surgery samples come mostly from the same patients, the agreement between timepoints is not an independent replication, but it shows that the association is stable over time.
+
+**Changes during treatment.** The paired analysis (moment × response interaction) did not identify any taxon whose change between basal and pre-surgery differs between response groups. The association with the response therefore seems to be related to the basal state of the microbiota, which is the most useful scenario for a predictive biomarker, as it can be measured before treatment.
+
+**Predicted functional profile.** PICRUSt2 predictions (MetaCyc pathways and KEGG orthologs, level 2 and level 3 categories) showed no differences between response groups, neither for individual functions nor globally. Predicted functions therefore do not provide candidate biomarkers.
+
+**Summary.** There are no global differences in the gut microbiota between Good and Bad responders, but a small group of genera, mainly short-chain fatty acid producers such as *Blautia_A* and *Butyrivibrio_A*, together with a higher Firmicutes/Bacteroidetes ratio, is associated with a good response both at basal and at pre-surgery. These findings are exploratory and hypothesis-generating, and should be validated in an independent cohort.
+
+# Limitations
+
+Most of the limitations of this study are related to its **sample size**, particularly the small number of Good responders (13 at basal, 15 at pre-surgery and 12 in the paired analysis, compared with 34–38 Bad responders) and of women. This reduces the statistical power, which explains the trends that do not reach significance and the fact that none of the differentially abundant taxa passed the ANCOM-BC2 sensitivity analysis. It also limits the adjustment for other covariates (only sex was included, and the paired analyses could not be adjusted). In addition, no validation cohort is available.
+
+Other limitations of the microbiota analysis are inherent to 16S rRNA sequencing: the taxonomic resolution is limited at species level, and functional profiles are predicted rather than measured. Moreover, around 20% of the reads were not represented in the PICRUSt2 predictions.
