@@ -54,6 +54,7 @@ suppressMessages({
   library(Hmisc)
   library(psych)
   library(tibble)
+  library(logistf)
   
  })
 

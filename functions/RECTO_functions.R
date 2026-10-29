@@ -2179,3 +2179,114 @@ plot_picrust_sig_heatmap <- function(ancom_picrust_obj, df_picrust_sig, ps_picru
 
 
 
+
+#Data integration----
+#AUC (Mann-Whitney) de una puntuación frente a un resultado 0/1
+auc_value <- function(score, y) {
+  r  <- rank(score)
+  n1 <- sum(y == 1)
+  n0 <- sum(y == 0)
+  (sum(r[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)}
+
+
+#Predictor lineal de un modelo logistf en datos nuevos
+firth_lp <- function(model, newdata) {
+  X <- model.matrix(delete.response(terms(model$formula)), newdata)
+  rowSums(sweep(X, 2, coef(model), "*"))}
+
+
+#Regresión logística de Firth + validación interna (LOOCV y optimismo por bootstrap)
+firth_model_eval <- function(df, vars, outcome = "good", time_point = "", B = 500, seed = 123) {
+  df_model <- df %>% 
+    drop_na(all_of(c(outcome, vars))) %>% 
+    as.data.frame()
+  formula_model <- reformulate(vars, outcome)
+  y <- df_model[[outcome]]
+  
+  model <- logistf(formula_model, data = df_model)
+  model_null <- logistf(reformulate("1", outcome), data = df_model)
+  auc_app <- auc_value(firth_lp(model, df_model), y)
+  
+  lp_loocv <- sapply(seq_len(nrow(df_model)), function(i) {
+    model_i <- logistf(formula_model, data = df_model[-i, ], pl = FALSE)
+    firth_lp(model_i, df_model[i, , drop = FALSE])})
+  
+  set.seed(seed)
+  optimism <- replicate(B, {
+    idx <- sample(nrow(df_model), replace = TRUE)
+    model_b <- logistf(formula_model, data = df_model[idx, ], pl = FALSE)
+    auc_value(firth_lp(model_b, df_model[idx, ]), y[idx]) - auc_value(firth_lp(model_b, df_model), y)})
+  
+  coefs <- data.frame(
+    Variable = names(coef(model))[-1],
+    OR       = exp(coef(model)[-1]),
+    OR_low   = exp(model$ci.lower[-1]),
+    OR_high  = exp(model$ci.upper[-1]),
+    P_val    = model$prob[-1])
+  
+  list(
+    model       = model,
+    data        = df_model,
+    lp          = firth_lp(model, df_model),
+    time_point  = time_point,
+    vars        = vars,
+    n           = nrow(df_model),
+    n_good      = sum(y),
+    coefs       = coefs,
+    p_lr        = anova(model_null, model)$pval,
+    auc         = auc_app,
+    auc_loocv   = auc_value(lp_loocv, y),
+    auc_optcorr = auc_app - mean(optimism))}
+
+
+#Tabla de modelos de Firth (una fila por variable)
+firth_models_table <- function(models_list, var_labels, caption = "") {
+  df_table <- map_dfr(models_list, function(m) {
+    m$coefs %>% 
+      mutate(
+        `Time point` = m$time_point,
+        Model        = paste(var_labels[m$vars], collapse = " + "),
+        `n (Good)`   = paste0(m$n, " (", m$n_good, ")"),
+        Variable     = var_labels[Variable],
+        `OR (95% CI)` = sprintf("%.2f (%.2f–%.2f)", OR, OR_low, OR_high),
+        `P-value`    = signif(P_val, 2),
+        `LR test p`  = signif(m$p_lr, 2),
+        AUC          = round(m$auc, 2),
+        `AUC LOOCV`  = round(m$auc_loocv, 2),
+        `AUC optimism-corrected` = round(m$auc_optcorr, 2))}) %>% 
+    select(`Time point`, Model, `n (Good)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, AUC, `AUC LOOCV`, `AUC optimism-corrected`)
+  
+  df_table %>%
+    kable(booktabs = TRUE, format = "html", align = "lllllcccc", caption = caption, row.names = FALSE) %>%
+    kableExtra::kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+      full_width = FALSE, position = "center", font_size = 11) %>%
+    kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>% 
+    kableExtra::collapse_rows(columns = c(1:3, 7:10), valign = "middle")}
+
+
+#Curvas ROC de varias puntuaciones sobre los mismos pacientes
+plot_roc_models <- function(scores, y, title = "") {
+  df_roc <- map_dfr(names(scores), function(name) {
+    score <- scores[[name]]
+    thr <- sort(unique(c(Inf, score, -Inf)), decreasing = TRUE)
+    data.frame(
+      Model = sprintf("%s (AUC = %.2f)", name, auc_value(score, y)),
+      fpr   = sapply(thr, function(t) mean(score[y == 0] >= t)),
+      tpr   = sapply(thr, function(t) mean(score[y == 1] >= t)))})
+  
+  ggplot(df_roc, aes(x = fpr, y = tpr, color = Model)) +
+    geom_abline(linetype = "dashed", color = "grey60") +
+    geom_path(linewidth = 1) +
+    scale_color_manual(values = c("grey40", "#1b9e77", "#7570b3")[seq_along(scores)]) +
+    coord_equal() +
+    labs(title = title, x = "1 - Specificity", y = "Sensitivity") +
+    theme_classic() +
+    theme(
+      axis.text    = element_text(family = "Avenir Next", size = 13),
+      axis.title   = element_text(family = "Avenir Next", size = 14, face = "bold"),
+      plot.title   = element_text(family = "Avenir Next", size = 15, face = "bold"),
+      legend.text  = element_text(family = "Avenir Next", size = 12),
+      legend.title = element_blank(),
+      legend.position = "bottom",
+      legend.direction = "vertical")}

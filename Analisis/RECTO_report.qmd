@@ -4132,6 +4132,170 @@ plot_pcoa(
   title = "Bray Curtis distance - Pre-surgery")
 ```
 
+# Data integration
+
+**This is an exploratory analysis.** The aim was to evaluate whether a small number of biomarkers, measured with different techniques, could be combined to predict the response to neoadjuvant therapy.
+
+**Selection of candidates.** All the variables analysed in this report (clinical and analytical variables, MRI, TILs, cytometry, ctDNA and microbiota) were compared between Good and Bad responders using the same approach (Wilcoxon or Fisher test and AUC). The candidates were the variables with the strongest differences that were not explained by the treatment scheme: basal CEA, the basal KLRG1-CD28+ population (cytometry) and the presence of *Blautia_A* at basal (microbiota). These three variables are not correlated with each other (Spearman |rho| < 0.1), so each one provides independent information. After neoadjuvant therapy, the complete response by MRI and the change of KLRG1-CD28+ between basal and post-NAT were also evaluated.
+
+**Statistical model.** Firth's penalized logistic regression (R package logistf) was used, as it reduces the overestimation of the coefficients of the standard logistic regression when the number of events is small. Basal CEA was log-transformed (log(CEA + 1)) due to its skewed distribution; KLRG1-CD28+ was used as percentage and *Blautia_A* as presence/absence, as it was not detected in around half of the samples. The discrimination of each model was evaluated with the AUC, and internally validated with leave-one-out cross-validation (AUC LOOCV) and with the optimism-corrected AUC (500 bootstrap samples). The likelihood ratio test (LR test) compares each model with the model without variables.
+
+**Number of variables.** With 13–18 Good responders, depending on the variables available for each patient, and following the recommendation of around 10 events per variable, models should include **a maximum of two variables**. The model with three variables is shown only for comparison and is overfitted.
+
+```{r}
+#| label: data-integration-df
+
+var_labels <- c(
+  logCEA_1      = "log(CEA basal + 1)",
+  klrg1_basal   = "KLRG1-CD28+ basal (%)",
+  blautia_basal = "Blautia_A present (basal)",
+  RM_complete   = "Complete response by MRI",
+  klrg1_delta   = "KLRG1-CD28+ change (post-NAT - basal, %)")
+
+klrg1_integration <- cytometry_long %>%
+  filter(Cells == "klrg1neg_cd28pos", moment %in% c("Basal", "Post_NAT")) %>%
+  select(codigo_BB, moment, per) %>%
+  pivot_wider(names_from = moment, values_from = per) %>%
+  transmute(codigo_BB,
+            klrg1_basal = Basal,
+            klrg1_delta = Post_NAT - Basal)
+
+blautia_taxa <- taxa_names(ps_genus_basal)[tax_table(ps_genus_basal)[, "Genus"] == "Blautia_A_141780"]
+
+blautia_integration <- data.frame(
+  codigo_BB     = sample_data(ps_genus_basal)$patient_id,
+  blautia_basal = as.integer(abundances(ps_genus_basal)[blautia_taxa, ] > 0))
+
+data_integration <- recto_DB %>%
+  drop_na(response) %>%
+  transmute(
+    codigo_BB, response, CEA_1,
+    good        = as.integer(response == "Good response"),
+    logCEA_1    = log1p(CEA_1),
+    RM_complete = case_when(respuesta_RM == "Complete" ~ 1,
+                            !is.na(respuesta_RM) ~ 0)) %>%
+  left_join(klrg1_integration, by = "codigo_BB") %>%
+  left_join(blautia_integration, by = "codigo_BB")
+```
+
+```{r}
+#| label: tbl-data-integration-models
+#| tbl-cap: "Firth's logistic regression models to predict a Good response. OR: odds ratio of Good response per unit of each variable (log(CEA + 1), percentage points of KLRG1-CD28+, presence of Blautia_A or complete response by MRI) with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC LOOCV: AUC of the leave-one-out cross-validation predictions. AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples."
+
+firth_models <- list(
+  firth_model_eval(data_integration, "logCEA_1", time_point = "Basal"),
+  firth_model_eval(data_integration, "klrg1_basal", time_point = "Basal"),
+  firth_model_eval(data_integration, "blautia_basal", time_point = "Basal"),
+  firth_model_eval(data_integration, c("logCEA_1", "klrg1_basal"), time_point = "Basal"),
+  firth_model_eval(data_integration, c("logCEA_1", "blautia_basal"), time_point = "Basal"),
+  firth_model_eval(data_integration, c("klrg1_basal", "blautia_basal"), time_point = "Basal"),
+  firth_model_eval(data_integration, c("logCEA_1", "klrg1_basal", "blautia_basal"), time_point = "Basal"),
+  firth_model_eval(data_integration, "RM_complete", time_point = "Post-NAT"),
+  firth_model_eval(data_integration, "klrg1_delta", time_point = "Post-NAT"),
+  firth_model_eval(data_integration, c("RM_complete", "klrg1_basal"), time_point = "Post-NAT"),
+  firth_model_eval(data_integration, c("RM_complete", "klrg1_delta"), time_point = "Post-NAT"))
+
+firth_models_table(firth_models, var_labels)
+```
+
+**Results of the models.** Each of the three basal candidates was associated with the response separately (AUC 0.72–0.73), and the combination of two of them increased the AUC to 0.81–0.83 (0.77–0.78 in the cross-validation). Adding *Blautia_A* to the models increased the AUC, but these models include fewer patients (47–50, with 13 Good responders), and *Blautia_A* was selected by ANCOM-BC2 in the same samples, so its performance is probably overestimated. After neoadjuvant therapy, the complete response by MRI alone had a low discrimination (AUC 0.66; the LOOCV AUC is not informative for a single binary variable), and its combination with the change of KLRG1-CD28+ reached an AUC of 0.86, but only 40 patients (11 Good responders) had both variables.
+
+## Selected model: basal CEA + basal KLRG1-CD28+
+
+The model with **basal CEA and basal KLRG1-CD28+** was selected because both variables are measured before treatment, provide independent information, remained significant in the model, and it includes the largest number of patients among the two-variable models (54 patients, 17 Good responders). Lower values of both variables are associated with a Good response:
+
+*Linear predictor = 2.71 − 1.33 × log(CEA basal + 1) − 0.44 × KLRG1-CD28+ basal (%)*
+
+### Comparison with basal CEA
+
+Basal CEA is already measured in clinical practice, so the selected model was compared with basal CEA alone in the same 54 patients. The optimal cut-off points and their 95% CIs were estimated with cutpointr (1,000 bootstrap samples), as in the CEA section.
+
+```{r}
+#| label: data-integration-selected-model
+#| include: false
+
+data_selected <- data_integration %>%
+  drop_na(logCEA_1, klrg1_basal)
+
+model_cea <- firth_model_eval(data_selected, "logCEA_1", time_point = "Basal")
+model_selected <- firth_model_eval(data_selected, c("logCEA_1", "klrg1_basal"), time_point = "Basal")
+
+data_selected$lp_selected <- model_selected$lp
+
+set.seed(123)
+CP_selected <- cutpointr(data_selected, lp_selected, response,
+                         boot_runs = 1000, boot_stratify = TRUE,
+                         method = maximize_metric, metric = sum_sens_spec,
+                         pos_class = "Good response", na.rm = TRUE)
+
+set.seed(123)
+CP_cea_selected <- cutpointr(data_selected, CEA_1, response,
+                             boot_runs = 1000, boot_stratify = TRUE,
+                             method = maximize_metric, metric = sum_sens_spec,
+                             pos_class = "Good response", na.rm = TRUE)
+```
+
+```{r}
+#| label: tbl-data-integration-comparison
+#| tbl-cap: "Comparison between basal CEA alone and the model with basal CEA and basal KLRG1-CD28+ in the same patients. AUC and optimal cut-off point with 95% bootstrap CI (cutpointr, 1,000 samples). The cut-off point of the combined model is expressed in the scale of the linear predictor."
+
+ci_text <- function(CP, metric, digits = 2) {
+  ci <- boot_ci(CP, !!sym(metric), in_bag = FALSE, alpha = 0.05)$values
+  sprintf(paste0("%.", digits, "f (%.", digits, "f to %.", digits, "f)"), CP[[metric]][1], ci[1], ci[2])}
+
+comparison_table <- data.frame(
+  Model = c("CEA basal", "CEA basal + KLRG1-CD28+ basal"),
+  `n (Good)` = paste0(model_selected$n, " (", model_selected$n_good, ")"),
+  `AUC (95% CI)` = c(ci_text(CP_cea_selected, "AUC"), ci_text(CP_selected, "AUC")),
+  `AUC LOOCV` = round(c(model_cea$auc_loocv, model_selected$auc_loocv), 2),
+  `AUC optimism-corrected` = round(c(model_cea$auc_optcorr, model_selected$auc_optcorr), 2),
+  `Optimal cut-off (95% CI)` = c(paste(ci_text(CP_cea_selected, "optimal_cutpoint", 1), "ng/mL"),
+                                 ci_text(CP_selected, "optimal_cutpoint")),
+  Sensitivity = round(c(CP_cea_selected$sensitivity, CP_selected$sensitivity), 2),
+  Specificity = round(c(CP_cea_selected$specificity, CP_selected$specificity), 2),
+  check.names = FALSE)
+
+comparison_table %>%
+  kable(booktabs = TRUE, format = "html", align = "lccccccc") %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke")
+```
+
+```{r}
+#| label: data-integration-comparison-tests
+
+#Likelihood ratio test (penalized): KLRG1-CD28+ añadido al modelo con CEA
+lr_klrg1 <- anova(model_selected$model, model_cea$model)
+lr_klrg1
+
+#Diferencia de AUC (bootstrap pareado estratificado)
+set.seed(123)
+auc_diff <- replicate(1000, {
+  idx <- c(sample(which(data_selected$good == 1), replace = TRUE), sample(which(data_selected$good == 0), replace = TRUE))
+  auc_value(model_selected$lp[idx], data_selected$good[idx]) - auc_value(model_cea$lp[idx], data_selected$good[idx])})
+
+cat("\n--- AUC difference (combined model - CEA) and 95% CI ---\n")
+round(c(difference = model_selected$auc - model_cea$auc, quantile(auc_diff, c(0.025, 0.975))), 3)
+```
+
+```{r}
+#| label: fig-data-integration-roc
+#| fig-cap: "ROC curves of basal CEA alone and of the model with basal CEA and basal KLRG1-CD28+ in the same 54 patients (17 Good responders)."
+#| fig-width: 6
+#| fig-height: 6.5
+
+plot_roc_models(
+  scores = list("CEA basal" = model_cea$lp,
+                "CEA basal + KLRG1-CD28+ basal" = model_selected$lp),
+  y      = data_selected$good)
+```
+
+Adding basal KLRG1-CD28+ to basal CEA significantly improved the model (LR test p = 0.006) and increased the AUC from 0.71 to 0.81 (0.65 to 0.78 in the cross-validation). However, the 95% CI of the difference in AUC included zero (+0.10, 95% CI −0.01 to 0.22), and the CIs of both AUCs overlap. With the optimal cut-off point, the combined model detected more Good responders than CEA alone (sensitivity 88% vs 59%) with the same specificity (73%). The cut-off points of both models were unstable (95% CI of 1–8 ng/mL for CEA and −1.16 to 0.81 for the linear predictor of the combined model).
+
+**Interpretation.** The combination of basal CEA with basal KLRG1-CD28+ seems to improve the prediction of the response compared with CEA alone, and both variables can be measured before the start of treatment. However, these results come from a small cohort, the candidates were selected from many comparisons performed in the same patients, and the validation is only internal, so the performance in new patients will probably be lower. The model and its cut-off point should be validated in an independent cohort before any clinical use.
+
 # Conclusions
 
 ## Clinical variables and CEA
