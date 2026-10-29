@@ -4136,7 +4136,7 @@ plot_pcoa(
 
 ## Microbiota
 
-**Global community.** The overall gut microbiota does not differ between Good and Bad responders. Alpha diversity (Observed, Chao1, Shannon, Simpson and Faith's phylogenetic diversity) and beta diversity (Jaccard, Bray-Curtis and UniFrac) showed no significant differences at basal or at pre-surgery, with or without adjustment by sex. Response explains only about 2% of the variation in community composition. There is a consistent but non-significant trend towards higher Shannon and Simpson diversity in Good responders at basal (p ≈ 0.07–0.10), and a weak trend in weighted UniFrac (p = 0.07 basal, 0.10 pre-surgery).
+**Global community.** Alpha diversity (Observed, Chao1, Shannon, Simpson and Faith's phylogenetic diversity) showed no significant differences between Good and Bad responders at basal or at pre-surgery, with or without adjustment by sex, although there is a consistent trend towards higher Shannon and Simpson diversity in Good responders at basal (p ≈ 0.07–0.10). In beta diversity, Jaccard, Bray-Curtis and unweighted UniFrac distances showed no differences, with response explaining only 2–3% of the variation in community composition (PERMANOVA R²). Weighted UniFrac, which takes into account both the abundance of the taxa and their phylogenetic relationships, showed small but significant differences adjusted by sex at family level (basal R² = 0.077, p = 0.025; pre-surgery R² = 0.059, p = 0.029) and at genus level at pre-surgery (R² = 0.050, p = 0.037), with a trend at species level (p = 0.068 basal, p = 0.100 pre-surgery). This suggests that the groups differ in the abundance of phylogenetically related groups of bacteria rather than in the presence or absence of individual taxa, which is consistent with the dysbiosis and differential abundance results below.
 
 **Dysbiosis.** The Firmicutes/Bacteroidetes ratio is higher in Good responders at both timepoints, significant after adjustment by sex (quantile regression p = 0.037 basal and p = 0.048 pre-surgery; unadjusted Wilcoxon p = 0.060 and 0.095). The Bacteroides/Prevotella ratio does not differ between groups.
 
@@ -4156,7 +4156,7 @@ plot_pcoa(
 
 **Predicted functional profile.** PICRUSt2 predictions (MetaCyc pathways and KEGG orthologs, level 2 and level 3 categories) showed no differences between response groups, neither for individual functions nor globally. Predicted functions therefore do not provide candidate biomarkers.
 
-**Summary.** There are no global differences in the gut microbiota between Good and Bad responders, but a small group of genera, mainly short-chain fatty acid producers such as *Blautia_A* and *Butyrivibrio_A*, together with a higher Firmicutes/Bacteroidetes ratio, is associated with a good response both at basal and at pre-surgery. These findings are exploratory and hypothesis-generating, and should be validated in an independent cohort.
+**Summary.** Differences in the gut microbiota between Good and Bad responders are small: there are no differences in alpha diversity and only weighted UniFrac shows differences in community composition. A small group of genera, mainly short-chain fatty acid producers such as *Blautia_A* and *Butyrivibrio_A*, together with a higher Firmicutes/Bacteroidetes ratio, is associated with a good response both at basal and at pre-surgery. These findings are exploratory and hypothesis-generating, and should be validated in an independent cohort.
 
 # Limitations
 

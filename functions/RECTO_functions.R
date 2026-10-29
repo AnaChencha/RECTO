@@ -461,7 +461,8 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, tit
     p_val <- adonis2(df_clean ~ response, data = df)
 
     p_format <- round(p_val[1, "Pr(>F)"], 3)
-    pcoa_subtitle <- paste0("PERMANOVA test, p = ", p_format)
+    r2_format <- round(p_val[1, "R2"], 3)
+    pcoa_subtitle <- paste0("PERMANOVA test, R² = ", r2_format, ", p = ", p_format)
 
     if(!is.null(adjust)){
       df_adj <- df %>% drop_na(all_of(adjust))
@@ -469,7 +470,8 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, tit
       set.seed(123)
       p_val_adj <- adonis2(as.formula(paste("df_clean_adj ~", adjust, "+ response")), data = df_adj, by = "margin")
       p_format_adj <- round(p_val_adj["response", "Pr(>F)"], 3)
-      pcoa_subtitle <- paste0(pcoa_subtitle, "\nPERMANOVA adj. by ", tolower(adjust), ", p = ", p_format_adj)}
+      r2_format_adj <- round(p_val_adj["response", "R2"], 3)
+      pcoa_subtitle <- paste0(pcoa_subtitle, "\nPERMANOVA adj. by ", tolower(adjust), ", R² = ", r2_format_adj, ", p = ", p_format_adj)}
 
     centroids <- pcoa_plot_data %>%
       group_by(response) %>%
