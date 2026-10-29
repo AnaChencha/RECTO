@@ -4134,6 +4134,38 @@ plot_pcoa(
 
 # Conclusions
 
+## Clinical variables and CEA
+
+**Treatment scheme.** The treatment scheme differs between groups: 89% of Good responders received the RAPIDO scheme, compared with 56% of Bad responders (p = 0.029). This is an important confounder for the rest of the variables, especially for those measured after the start of treatment.
+
+**Basal CEA.** Basal CEA was lower in Good responders (median 2 vs 4 ng/mL, p = 0.006), with an AUC of 0.73 (95% CI 0.53–0.91). The optimal cut-off point (≤ 2 ng/mL) had a sensitivity of 61% and a specificity of 74% to identify Good responders, but its 95% CI was very wide (1–8 ng/mL). Including the smoking status in the model increased the AUC to 0.81 (95% CI 0.63–0.96), with a sensitivity of 82% and a specificity of 66%, although with a small sample size in each smoking category. The optimal cut-off point of this model (linear predictor −0.80, equivalent to a predicted probability of Good response of 31%) was also unstable (95% CI −2.13 to 0.58, i.e. a probability of 11% to 64%). Therefore, although basal CEA is associated with the response, neither the model nor the cut-off point are stable enough to be used for classification without validation in a larger cohort. CEA after neoadjuvant therapy did not differ between groups.
+
+**Other variables.** Basal glucose was lower in Good responders (median 85 vs 93 mg/dL, p = 0.020). The rest of the clinical and tumour characteristics at diagnosis (TNM, EMVI, MMR status, sex, BMI, blood counts, NLR) did not differ between groups.
+
+## MRI and endoscopy
+
+**Clinical response assessment.** The agreement between the response assessed by MRI or endoscopy and the pathological response was low (kappa = 0.10 and −0.05, respectively), with a sensitivity of 22% (MRI) and 30% (endoscopy) to detect a complete pathological response. Even so, a complete response by MRI was more frequent in Good responders (44% vs 13%, p = 0.007).
+
+**Diffusion and volume.** No diffusion parameter differed between groups after adjustment by sex. Good responders showed a slightly greater reduction of tumour volume (median −86% vs −69%, p = 0.046).
+
+## Tumour Infiltrating Lymphocytes (TILs)
+
+Good responders showed a trend towards a higher CD8+ density (median 763 vs 493 cells/mm², p = 0.073) and a lower CD4/CD8 ratio (2.35 vs 3.17, p = 0.073) in the basal biopsy. The Immunoscore (ISB) and the infiltration scores did not differ between groups, neither did CD4+ infiltration after adjustment by sex.
+
+## Cytometry
+
+**Basal.** The KLRG1-CD28+ population was lower in Good responders (median 2.24% vs 3.67%, p = 0.006), and remained significant after adjustment by sex (quantile regression p = 0.034). It is the main candidate from cytometry, as it can be measured before treatment.
+
+**End of radiotherapy (RAPIDO).** The CD4+CD8- population at the end of radiotherapy was lower in Good responders (median 22% vs 31%, p < 0.001), and it was the only population that remained significant after correction for multiple comparisons (q = 0.032). CD3+ cells were also lower in Good responders (40% vs 49%, p = 0.049).
+
+**Post-NAT.** No population showed significant differences in the whole cohort; CD11+PD-L1+ cells were lower in Good responders only after adjustment by sex (p = 0.018). In patients with the RAPIDO scheme, CD3+TCRgd+ cells were higher in Good responders (p = 0.045).
+
+**Dynamics.** Treatment changed many more populations in Bad responders (10 populations, mainly myeloid: low-density neutrophils, CD11+PD-L1+) than in Good responders (CD8+CD4- and KLRG1+CD28-). This suggests a different systemic immune response to treatment, although the groups also differ in the treatment scheme.
+
+## ctDNA
+
+ctDNA did not differ between response groups, neither in the detection of variants nor in their VAF, at basal or post-NAT, and the presence of KRAS or TP53 mutations was not associated with the response. Most of the variants detected post-NAT were TP53 variants with a low VAF, present in both groups (70% of Good and 79% of Bad responders). In addition, only 28 basal and 29 post-NAT samples passed the quality control, which limits these analyses.
+
 ## Microbiota
 
 **Global community.** Alpha diversity (Observed, Chao1, Shannon, Simpson and Faith's phylogenetic diversity) showed no significant differences between Good and Bad responders at basal or at pre-surgery, with or without adjustment by sex, although there is a consistent trend towards higher Shannon and Simpson diversity in Good responders at basal (p ≈ 0.07–0.10). In beta diversity, Jaccard, Bray-Curtis and unweighted UniFrac distances showed no differences, with response explaining only 2–3% of the variation in community composition (PERMANOVA R²). Weighted UniFrac, which takes into account both the abundance of the taxa and their phylogenetic relationships, showed small but significant differences adjusted by sex at family level (basal R² = 0.077, p = 0.025; pre-surgery R² = 0.059, p = 0.029) and at genus level at pre-surgery (R² = 0.050, p = 0.037), with a trend at species level (p = 0.068 basal, p = 0.100 pre-surgery). This suggests that the groups differ in the abundance of phylogenetically related groups of bacteria rather than in the presence or absence of individual taxa, which is consistent with the dysbiosis and differential abundance results below.
