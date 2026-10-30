@@ -1240,7 +1240,6 @@ core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter = 0.0
       TRUE ~ OTU)) %>%
     mutate(Taxon_Clean = Taxon_Base %>%
              str_remove_all("\\s*\\([^\\)]+\\)") %>%
-             str_replace_all("^([A-Za-z]+)_[A-Za-z0-9_]+", "\\1") %>%
              str_squish(),
            Taxon_Limpio = paste0(Taxon_Clean, " (", OTU, ")"))
   
@@ -1277,7 +1276,8 @@ core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter = 0.0
         prevalence_good >= umbral_pct & prevalence_bad >= umbral_pct ~ "Shared Core",
         prevalence_good >= umbral_pct & prevalence_bad < excl_pct ~ "Good Responders Exclusive",
         prevalence_bad >= umbral_pct & prevalence_good < excl_pct ~ "Bad Responders Exclusive",
-        TRUE ~ "Shared Variable Core")) %>%
+        prevalence_good >= umbral_pct ~ "Core in Good only",
+        TRUE ~ "Core in Bad only")) %>%
       arrange(desc(core), desc(prevalence_good))}
   
   if (!is.null(type) && type == "paired") {
@@ -1331,7 +1331,8 @@ plot_core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter 
     color_palette <- c("#2b5c8f", "#d95f02")}
   
   subtitle_str <- paste0("Core Microbiome Overlap (Prevalence >= ", umbral_pct, "%, Min. Abundance >= ", abundance_filter * 100, "%)\n",
-                         "Intersection includes Shared Strict Core & Shared Variable Taxa")
+                         "Overlap: Shared Core taxa. Taxa outside the overlap reach the core threshold in one group only,\n",
+                         "but they may still be present in the other group")
   
   plot <- ggvenn(
     list_venn, 

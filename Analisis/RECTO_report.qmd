@@ -42,7 +42,6 @@ citometry_wide <- read_xlsx(
   here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
 cytometry_long <- read_xlsx(
   here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
-my_comparisons <- list(c("Bad response", "Good response"))
 
 corr_matrix_basal <- readRDS(
   here("Datasets", "corr_matrix_basal.rds")) 
@@ -89,15 +88,7 @@ onco_maf_pareado <- read.maf(here("Datasets", "maf_dataset_pareada.maf"),
 
 ps_ASVs <- readRDS(
   here("Datasets", "ps_ASVs.rds"))
-ps_ASVs_basal <- readRDS(
-  here("Datasets", "ps_ASVs_basal.rds"))
-ps_ASVs_pre_surgery <- readRDS(
-  here("Datasets", "ps_ASVs_pre_surgery.rds"))
-ps_ASVs_paired <- readRDS(
-  here("Datasets", "ps_ASVs_paired.rds"))
 
-ps_specie <- readRDS(
-  here("Datasets", "ps_specie.rds"))
 ps_specie_basal <- readRDS(
   here("Datasets", "ps_specie_basal.rds"))
 ancombc2_specie_basal <- readRDS(
@@ -117,8 +108,6 @@ ancombc2_specie_paired <- readRDS(
 ancombc2_df_specie_paired <- readRDS(
   here("Datasets", "ancombc2_df_specie_paired.rds"))
 
-ps_genus <- readRDS(
-  here("Datasets", "ps_genus.rds"))
 ps_genus_basal <- readRDS(
   here("Datasets", "ps_genus_basal.rds"))
 ancombc2_genus_basal <- readRDS(
@@ -138,8 +127,6 @@ ancombc2_genus_paired <- readRDS(
 ancombc2_df_genus_paired <- readRDS(
   here("Datasets", "ancombc2_df_genus_paired.rds"))
 
-ps_family <- readRDS(
-  here("Datasets", "ps_family.rds"))
 ps_family_basal <- readRDS(
   here("Datasets", "ps_family_basal.rds"))
 ancombc2_family_basal <- readRDS(
@@ -155,8 +142,6 @@ ancombc2_df_family_pre_surgery <- readRDS(
 ps_family_paired <- readRDS(
   here("Datasets", "ps_family_paired.rds"))
 
-ps_phylum <- readRDS(
-  here("Datasets", "ps_phylum.rds"))
 ps_phylum_basal <- readRDS(
   here("Datasets", "ps_phylum_basal.rds"))
 ps_phylum_pre_surgery <- readRDS(
@@ -164,101 +149,46 @@ ps_phylum_pre_surgery <- readRDS(
 
 nsti_data <- read_excel(here("Datasets", "nsti_final.xlsx"))
 
-
 ps_picrust_basal <- readRDS(
   here("Datasets", "ps_picrust_basal.rds"))
-ancombc_picrust_basal <- readRDS(
-  here("Datasets", "ancombc_picrust_basal.rds"))
 ancombc_picrust_basal_adjSex <- readRDS(
   here("Datasets", "ancombc_picrust_basal_adjSex.rds"))
-ancombc_df_picrust_basal <- readRDS(
-  here("Datasets", "ancombc_df_picrust_basal.rds"))
-ancombc_picrust_df_basal_adjSex <- readRDS(
-  here("Datasets", "ancombc_picrust_df_basal_adjSex.rds"))
 
 ps_picrust_pre_surgery <- readRDS(
   here("Datasets", "ps_picrust_pre_surgery.rds"))
-ancombc_picrust_pre_surgery <- readRDS(
-  here("Datasets", "ancombc_picrust_pre_surgery.rds"))
 ancombc_picrust_pre_surgery_adjSex <- readRDS(
   here("Datasets", "ancombc_picrust_pre_surgery_adjSex.rds"))
-ancombc_df_picrust_pre_surgery <- readRDS(
-  here("Datasets", "ancombc_df_picrust_pre_surgery.rds"))
-ancombc_picrust_df_pre_surgery_adjSex <- readRDS(
-  here("Datasets", "ancombc_picrust_df_pre_surgery_adjSex.rds"))
-
 
 ps_kegg_basal <- readRDS(
   here("Datasets", "ps_kegg_basal.rds"))
-ancombc_kegg_basal <- readRDS(
-  here("Datasets", "ancombc_kegg_basal.rds"))
 ancombc_kegg_basal_adjSex <- readRDS(
   here("Datasets", "ancombc_kegg_basal_adjSex.rds"))
-ancombc_df_kegg_basal <- readRDS(
-  here("Datasets", "ancombc_df_kegg_basal.rds"))
-ancombc_kegg_df_basal_adjSex <- readRDS(
-  here("Datasets", "ancombc_kegg_df_basal_adjSex.rds"))
 
 ps_kegg_pre_surgery <- readRDS(
   here("Datasets", "ps_kegg_pre_surgery.rds"))
-ancombc_kegg_pre_surgery <- readRDS(
-  here("Datasets", "ancombc_kegg_pre_surgery.rds"))
 ancombc_kegg_pre_surgery_adjSex <- readRDS(
   here("Datasets", "ancombc_kegg_pre_surgery_adjSex.rds"))
-ancombc_df_kegg_pre_surgery <- readRDS(
-  here("Datasets", "ancombc_df_kegg_pre_surgery.rds"))
-ancombc_kegg_df_pre_surgery_adjSex <- readRDS(
-  here("Datasets", "ancombc_kegg_df_pre_surgery_adjSex.rds"))
-
 
 ps_kegg_basal_level2 <- readRDS(
   here("Datasets", "ps_kegg_basal_level2.rds"))
-ancombc_kegg_basal_level2 <- readRDS(
-  here("Datasets", "ancombc_kegg_basal_level2.rds"))
 ancombc_kegg_basal_level2_adjSex <- readRDS(
   here("Datasets", "ancombc_kegg_basal_level2_adjSex.rds"))
-ancombc_df_kegg_basal_level2 <- readRDS(
-  here("Datasets", "ancombc_df_kegg_basal_level2.rds"))
-ancombc_df_kegg_basal_level2_adjSex <- readRDS(
-  here("Datasets", "ancombc_df_kegg_basal_level2_adjSex.rds"))
-
 
 ps_kegg_pre_surgery_level2 <- readRDS(
   here("Datasets", "ps_kegg_pre_surgery_level2.rds"))
-ancombc_kegg_pre_surgery_level2 <- readRDS(
-  here("Datasets", "ancombc_kegg_pre_surgery_level2.rds"))
-ancombc_df_kegg_pre_surgery_level2 <- readRDS(
-  here("Datasets", "ancombc_df_kegg_pre_surgery_level2.rds"))
 ancombc_kegg_pre_surgery_level2_adjSex <- readRDS(
   here("Datasets", "ancombc_kegg_pre_surgery_level2_adjSex.rds"))
-ancombc_df_kegg_pre_surgery_level2_adjSex <- readRDS(
-  here("Datasets", "ancombc_df_kegg_pre_surgery_level2_adjSex.rds"))
-
 
 ps_kegg_basal_level3 <- readRDS(
   here("Datasets", "ps_kegg_basal_level3.rds"))
-ancombc_kegg_basal_level3 <- readRDS(
-  here("Datasets", "ancombc_kegg_basal_level3.rds"))
-ancombc_df_kegg_basal_level3 <- readRDS(
-  here("Datasets", "ancombc_df_kegg_basal_level3.rds"))
 ancombc_kegg_basal_level3_adjSex <- readRDS(
   here("Datasets", "ancombc_kegg_basal_level3_adjSex.rds"))
-ancombc_df_kegg_basal_level3_adjSex <- readRDS(
-  here("Datasets", "ancombc_df_kegg_basal_level3_adjSex.rds"))
-
 
 ps_kegg_pre_surgery_level3 <- readRDS(
   here("Datasets", "ps_kegg_pre_surgery_level3.rds"))
-ancombc_kegg_pre_surgery_level3 <- readRDS(
-  here("Datasets", "ancombc_kegg_pre_surgery_level3.rds"))
-ancombc_df_kegg_pre_surgery_level3 <- readRDS(
-  here("Datasets", "ancombc_df_kegg_pre_surgery_level3.rds"))
 ancombc_kegg_pre_surgery_level3_adjSex <- readRDS(
   here("Datasets", "ancombc_kegg_pre_surgery_level3_adjSex.rds"))
-ancombc_df_kegg_pre_surgery_level3_adjSex <- readRDS(
-  here("Datasets", "ancombc_df_kegg_pre_surgery_level3_adjSex.rds"))
 ```
-
 
 # Flowchart participants
 
@@ -3463,7 +3393,13 @@ plot_beta_diversity_jaccard_matrix_R_family_paired | plot_beta_diversity_bray_cu
 
 ## 4.Core microbiome analysis
 
-Core microbiome features are identified as taxa present in \>=70% of samples and its relative abundance is \>=0.1%.
+Core microbiome features are identified as taxa present in \>=70% of samples of a group with a relative abundance \>=0.1%. Each taxon is classified according to its Core Status:
+
+- **Shared Core**: taxon that meets the core criteria in both Good and Bad responders.
+- **Core in Good only**: taxon that meets the core criteria in Good responders, and is found in 30-70% of Bad responders. It is not exclusive to Good responders, as it is also present in the other group.
+- **Core in Bad only**: taxon that meets the core criteria in Bad responders, and is found in 30-70% of Good responders. It is not exclusive to Bad responders, as it is also present in the other group.
+- **Good Responders Exclusive**: taxon that meets the core criteria in Good responders, and is found in \<30% of Bad responders.
+- **Bad Responders Exclusive**: taxon that meets the core criteria in Bad responders, and is found in \<30% of Good responders.
 
 ### Specie
 
@@ -3476,7 +3412,7 @@ core_table_specie_basal <- core_microbiome(ps_specie_basal, prevalence_filter = 
 
 core_table_specie_basal %>%
   select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at species level. Basal") %>%
+  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.1: Core microbiome membership at species level. Basal") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
 
 plot_core_microbiome(ps_specie_basal, title = "Bacterial Core Structure - Species Level Basal")
@@ -3491,25 +3427,10 @@ core_table_specie_pre_surgery <- core_microbiome(ps_specie_pre_surgery, prevalen
 
 core_table_specie_pre_surgery %>%
   select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at species level. Pre-surgery") %>%
+  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.2: Core microbiome membership at species level. Pre-surgery") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
 
 plot_core_microbiome(ps_specie_pre_surgery, title = "Bacterial Core Structure - Species Level Pre-Surgery")
-```
-
-#### Specie paired
-
-```{r}
-#| label: core-microbiome-analysis-specie-paired
-
-core_table_specie_paired <- core_microbiome(ps_specie_paired, prevalence_filter = 0.70, abundance_filter = 0.001)
-
-core_table_specie_paired %>%
-  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at species level. Paired") %>%
-  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
-
-plot_core_microbiome(ps_specie_paired, title = "Bacterial Core Structure - Species Level Paired")
 ```
 
 ### Genus
@@ -3523,7 +3444,7 @@ core_table_genus_basal <- core_microbiome(ps_genus_basal, prevalence_filter = 0.
 
 core_table_genus_basal %>%
   select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at genus level. Basal") %>%
+  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.3: Core microbiome membership at genus level. Basal") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
 
 plot_core_microbiome(ps_genus_basal, title = "Bacterial Core Structure - Genus Level Basal")
@@ -3538,25 +3459,10 @@ core_table_genus_pre_surgery <- core_microbiome(ps_genus_pre_surgery, prevalence
 
 core_table_genus_pre_surgery %>%
   select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at genus level. Pre-surgery") %>%
+  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.4: Core microbiome membership at genus level. Pre-surgery") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
 
 plot_core_microbiome(ps_genus_pre_surgery, title = "Bacterial Core Structure - Genus Level Pre-Surgery")
-```
-
-#### Genus paired
-
-```{r}
-#| label: core-microbiome-analysis-genus-paired
-
-core_table_genus_paired <- core_microbiome(ps_genus_paired, prevalence_filter = 0.70, abundance_filter = 0.001)
-
-core_table_genus_paired %>%
-  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at genus level. Paired") %>%
-  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
-
-plot_core_microbiome(ps_genus_paired, title = "Bacterial Core Structure - Genus Level Paired")
 ```
 
 ### Family
@@ -3570,7 +3476,7 @@ core_table_family_basal <- core_microbiome(ps_family_basal, prevalence_filter = 
 
 core_table_family_basal %>%
   select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at family level. Basal") %>%
+  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.5: Core microbiome membership at family level. Basal") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
 
 plot_core_microbiome(ps_family_basal, title = "Bacterial Core Structure - Family Level Basal")
@@ -3585,25 +3491,10 @@ core_table_family_pre_surgery <- core_microbiome(ps_family_pre_surgery, prevalen
 
 core_table_family_pre_surgery %>%
   select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at family level. Pre-surgery") %>%
+  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.6: Core microbiome membership at family level. Pre-surgery") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
 
 plot_core_microbiome(ps_family_pre_surgery, title = "Bacterial Core Structure - Family Level Pre-Surgery")
-```
-
-#### Family paired
-
-```{r}
-#| label: core-microbiome-analysis-family-paired
-
-core_table_family_paired <- core_microbiome(ps_family_paired, prevalence_filter = 0.70, abundance_filter = 0.001)
-
-core_table_family_paired %>%
-  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 6.2: Core microbiome membership at family level. Paired") %>%
-  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
-
-plot_core_microbiome(ps_family_paired, title = "Bacterial Core Structure - Family Level Paired")
 ```
 
 ## 5.Dysbiosis analysis
