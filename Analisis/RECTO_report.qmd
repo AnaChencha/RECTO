@@ -250,14 +250,15 @@ boot_ci(CP, optimal_cutpoint, in_bag = FALSE, alpha = 0.05)
 plot(CP)
 ```
 
-2.  Basal CEA adjusted by smoking status (smoker, non-smoker, ex-smoker). From the model equation, a value is calculated to serve as cut-off point. Formulae: 1.46107778 + CEA_1 \* -0.44296988 + \[non-smoker \* -0.04757131\] \| \[ex-smoker \* -1.42353483\]
+2.  Basal CEA adjusted by smoking status (smoker, non-smoker, ex-smoker). CEA was log-transformed, log(CEA + 1), because of its skewed distribution. From the model equation, a value is calculated to serve as cut-off point. Formulae: 3.22476447 + log(CEA_1 + 1) \* -2.40152589 + \[non-smoker \* 0.11212432\] \| \[ex-smoker \* -1.60000761\]
 
 ```{r}
 #| label: ROC-Curve-CEA-Basal-Smoking-adjusted
 
 recto_DB$response <- as.factor(recto_DB$response)
+recto_DB$log_CEA_1 <- log(recto_DB$CEA_1 + 1)
 
-modelo <- glm(response ~ CEA_1 + tabaco, data = recto_DB, family = "binomial")
+modelo <- glm(response ~ log_CEA_1 + tabaco, data = recto_DB, family = "binomial")
 
 coef(modelo)
 
@@ -4193,7 +4194,7 @@ Adding basal KLRG1-CD28+ to basal CEA significantly improved the model (LR test 
 
 **Treatment scheme.** The treatment scheme differs between groups: 89% of Good responders received the RAPIDO scheme, compared with 56% of Bad responders (p = 0.029). This is an important confounder for the rest of the variables, especially for those measured after the start of treatment.
 
-**Basal CEA.** Basal CEA was lower in Good responders (median 2 vs 4 ng/mL, p = 0.006), with an AUC of 0.73 (95% CI 0.53–0.91). The optimal cut-off point (≤ 2 ng/mL) had a sensitivity of 61% and a specificity of 74% to identify Good responders, but its 95% CI was very wide (1–8 ng/mL). Including the smoking status in the model increased the AUC to 0.81 (95% CI 0.63–0.96), with a sensitivity of 82% and a specificity of 66%, although with a small sample size in each smoking category. The optimal cut-off point of this model (linear predictor −0.80, equivalent to a predicted probability of Good response of 31%) was also unstable (95% CI −2.13 to 0.58, i.e. a probability of 11% to 64%). Therefore, although basal CEA is associated with the response, neither the model nor the cut-off point are stable enough to be used for classification without validation in a larger cohort. CEA after neoadjuvant therapy did not differ between groups.
+**Basal CEA.** Basal CEA was lower in Good responders (median 2 vs 4 ng/mL, p = 0.006), with an AUC of 0.73 (95% CI 0.53–0.91). The optimal cut-off point (≤ 2 ng/mL) had a sensitivity of 61% and a specificity of 74% to identify Good responders, but its 95% CI was very wide (1–8 ng/mL). Including the smoking status in the model (with log(CEA + 1)) increased the AUC to 0.82 (95% CI 0.65–0.97), with a sensitivity of 76% and a specificity of 74%, although with a small sample size in each smoking category. The optimal cut-off point of this model (linear predictor −0.53, equivalent to a predicted probability of Good response of 37%) was also unstable (95% CI −1.94 to 0.59, i.e. a probability of 13% to 64%). Therefore, although basal CEA is associated with the response, neither the model nor the cut-off point are stable enough to be used for classification without validation in a larger cohort. CEA after neoadjuvant therapy did not differ between groups.
 
 **Other variables.** Basal glucose was lower in Good responders (median 85 vs 93 mg/dL, p = 0.020). The rest of the clinical and tumour characteristics at diagnosis (TNM, EMVI, MMR status, sex, BMI, blood counts, NLR) did not differ between groups.
 
