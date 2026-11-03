@@ -42,6 +42,8 @@ citometry_wide <- read_xlsx(
   here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
 cytometry_long <- read_xlsx(
   here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
+cytometry_changes <- read_xlsx(
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_changes", col_names = TRUE)
 
 corr_matrix_basal <- readRDS(
   here("Datasets", "corr_matrix_basal.rds")) 
@@ -209,7 +211,7 @@ Based on this classification, the "Good response" group includes a total of 18 p
 Table_general <- recto_DB %>% 
   drop_na(response) %>% 
   select(Response = response, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema2, `Chemotherapy administered` = QTesquema, 
-    MMRp, `Tumour differentiation grade` = grado_diferenciacion, TNM_cT, TNM_cN, TNM_cM, `Tumour location` = localizacion, `Involved margin` = margen_afectacion,     EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Glucose_2 = glucosa_2, Cholesterol_1 = colesterol_1, Cholesterol_2 = colesterol_2, LDL_1,   LDL_2, HDL_1, HDL_2, `Cholesterol/HDL ratio 1` = relcolesterol_HDL_1, `Cholesterol/HDL ratio 2` = relcolesterol_HDL_2, Triglycerides_1 = trigliceridos_1, Triglycerides_2 = trigliceridos_2, Albumin_1 = albumina_1, Albumin_2 = albumina_2, Neutrophils_1 = neutrofilos_1, Neutrophils_2 = neutrofilos_2, Lymphocytes_1 = linfocitos_1, Lymphocytes_2 = linfocitos_2, Platelets_1 = plaquetas_1, Platelets_2 = plaquetas_2, NLR_1, NLR_2, CEA_1, CEA_2) %>% 
+    MMRp, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, `Tumour location` = localizacion, `Involved margin` = margen_afectacion,     EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Glucose_2 = glucosa_2, Cholesterol_1 = colesterol_1, Cholesterol_2 = colesterol_2, LDL_1,   LDL_2, HDL_1, HDL_2, `Cholesterol/HDL ratio 1` = relcolesterol_HDL_1, `Cholesterol/HDL ratio 2` = relcolesterol_HDL_2, Triglycerides_1 = trigliceridos_1, Triglycerides_2 = trigliceridos_2, Albumin_1 = albumina_1, Albumin_2 = albumina_2, Neutrophils_1 = neutrofilos_1, Neutrophils_2 = neutrofilos_2, Lymphocytes_1 = linfocitos_1, Lymphocytes_2 = linfocitos_2, Platelets_1 = plaquetas_1, Platelets_2 = plaquetas_2, NLR_1, NLR_2, CEA_1, CEA_2) %>% 
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
@@ -586,7 +588,7 @@ B <- cytometry_plot(
   cells     = "klrg1neg_cd28pos", 
   per       = "per", 
   title     = "Raw data", 
-  y_lab     = "pre-NAT %KLGR1-CD28+ \n(from single viable cells)",
+  y_lab     = "Basal %KLGR1-CD28+ \n(from single viable cells)",
   add_stats = TRUE)
 
 ggarrange(A, B,
@@ -596,7 +598,7 @@ ggarrange(A, B,
 
 ### Post-NAT
 
-In the post-NAT sample, an unadjusted Wilcoxon signed-rank test and a sex-adjusted quantile regression were performed. Additionally, we evaluated multi-variable models adjusting for both 'sex + baseline value' and 'sex + treatment scheme'. Ultimately, adjusting for the baseline value did not provide any additional descriptive value, and adjusting for treatment was mathematically unfeasible because nearly all patients in the 'Good response' group underwent the RAPIDO protocol. Consequently, comparisons were conducted using two different approaches: first, analyzing the entire cohort across all treatment groups, and second, restricting the analysis exclusively to patients who received the RAPIDO protocol. This secondary analysis was necessary because oncological treatment per se significantly affects immune populations; therefore, pooling multiple heterogeneous treatment schemes could introduce a relevant confounding factor.
+In the post-NAT sample, an unadjusted Wilcoxon rank-sum test and a sex-adjusted quantile regression were performed. Additionally, we evaluated multi-variable models adjusting for both 'sex + baseline value' and 'sex + treatment scheme'. Ultimately, adjusting for the baseline value did not provide any additional descriptive value, and adjusting for treatment was mathematically unfeasible because nearly all patients in the 'Good response' group underwent the RAPIDO protocol. Consequently, comparisons were conducted using two different approaches: first, analyzing the entire cohort across all treatment groups, and second, restricting the analysis exclusively to patients who received the RAPIDO protocol. This secondary analysis was necessary because oncological treatment per se significantly affects immune populations; therefore, pooling multiple heterogeneous treatment schemes could introduce a relevant confounding factor.
 
 **ALL TREATMENT SCHEMES**
 
@@ -774,7 +776,7 @@ ggarrange(A, B, C, D,
 
 **PATIENTS WITH RAPIDO SCHEME**
 
-The same approach was applied, but restricting the analysis exclusively to patients undergoing the RAPIDO protocol. Statistically significant differences or trends were identified among patients following the RAPIDO scheme between 'Poor responders' and 'Good responders' when using both the unadjusted percentages (based on raw data) and the sex-adjusted percentages. Conversely, no significant differences or trends were observed in the quantile regression analysis adjusted for both sex and baseline percentage. The table below presents the immune populations that exhibited the most substantial changes.
+The same approach was applied, but restricting the analysis exclusively to patients undergoing the RAPIDO protocol. Statistically significant differences or trends were identified among patients following the RAPIDO scheme between 'Bad responders' and 'Good responders' when using both the unadjusted percentages (based on raw data) and the sex-adjusted percentages. Conversely, no significant differences or trends were observed in the quantile regression analysis adjusted for both sex and baseline percentage. The table below presents the immune populations that exhibited the most substantial changes.
 
 ```{r}
 #| label: Cytometry-populations-significantly-different-postNAT-RAPIDO
@@ -917,7 +919,7 @@ B <- cytometry_plot(
 C <- cytometry_plot(
   df    = Adjusted_PT_RAPIDO,
   cells = "cd11bpos_cd14pos_cd33pos_hladrneg",
-  per   = "per",
+  per   = "per_adj",
   title = "Distribution adjusted by sex (p = 0.07)",
   y_lab = "Post-NAT %CD11+CD14+CD33+ \nHLDR-")
 
@@ -1392,9 +1394,165 @@ H <- citometry_wide %>%
         panel.border = element_rect(colour = "white",), 
         strip.text.x = element_blank())
 
-ggarrange(A, B, C, D, E, G, H, 
+ggarrange(A, B, C, D, E, G, H,
           labels = c("A", "B", "C", "D", "E", "F", "G"),
           ncol = 2, nrow = 4, common.legend = TRUE, legend = "top")
+```
+
+### Changes Basal vs Post-NAT
+
+The previous analyses evaluate whether each population changes from basal to post-NAT within each response group. In this section, the change itself is compared between Good and Bad responders, that is, whether the change of a population during the neoadjuvant therapy is different between both groups. Only patients with both samples (basal and post-NAT) were included: 48 patients (15 Good and 33 Bad responders), although the number varies between populations.
+
+The change was calculated for each patient and population as the **log2 ratio**: log2(Post-NAT % / Basal %). A value of 0 indicates no change, +1 indicates that the percentage doubles and -1 that it decreases by half. The log2 ratio was used instead of the absolute difference (Post-NAT % - Basal %) for the following reasons:
+
+-   The populations are measured on very different scales (from less than 1% to more than 60%), and the absolute difference depends on the basal level: patients with higher basal percentages show larger absolute changes. In most populations the absolute difference was negatively correlated with the basal value (Spearman rho down to -0.79). The log2 ratio measures proportional changes, which are comparable between patients and populations with different basal levels.
+-   The relative change ((Post-NAT - Basal) / Basal x 100) is asymmetric: it is limited to -100% when the population decreases, but it has no upper limit when it increases, and it reaches very high values when the basal percentage is small. The log2 ratio is symmetric (doubling and halving have the same magnitude, +1 and -1). In the Wilcoxon test, the relative change and the log2 ratio give the same result, because both order the patients in the same way.
+
+As in the basal and post-NAT samples, the log2 ratio was compared between Good and Bad responders with a Wilcoxon rank-sum test (unadjusted) and with a quantile regression adjusted by sex (log2 ratio ~ response + sex, median). Additionally, a quantile regression adjusted by sex and basal value was performed: log2(Post-NAT %) ~ response + sex + log2(Basal %). This model is equivalent to adjusting the log2 ratio by the basal value (the coefficient and p-value of response are identical), but it is easier to interpret. The log2 ratio assumes that the post-NAT value follows the basal value in a 1:1 proportion, whereas this model estimates that relationship. When a population differs between response groups at basal, part of the difference in the change can be due to **regression to the mean**: patients with high basal values tend to decrease and patients with low basal values tend to increase, even without any effect of the treatment. Both approaches answer different questions: the log2 ratio evaluates whether the change is different between Good and Bad responders, and the model adjusted by basal value evaluates whether patients starting from the same basal level reach different post-NAT levels. Because response groups are not randomised and some populations differ at basal, both results are shown.
+
+P-values were adjusted for multiple comparisons with the Benjamini-Hochberg method (p.adjust). Only populations with p-value \< 0.05 in any of the approaches are shown.
+
+```{r}
+#| label: Cytometry-populations-changes-basal-postNAT
+
+changes_BvsPT <- cytometry_changes %>%
+  drop_na(response) %>%
+  mutate(response = factor(response, levels = c("Bad response", "Good response")),
+         sexo = factor(sexo, levels = c("Male", "Female")))
+
+citometria_cambios_BvsPT <- changes_BvsPT %>%
+  nest(data = -Cells) %>%
+  mutate(test = purrr::map(.x=data, ~wilcox.test(log2_ratio~response, data=.x) %>% tidy))%>%
+  unnest(test) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  dplyr::filter(p.value < 0.05) %>%
+  select(Cells, p.value, p.adjust) %>%
+  arrange(p.value) %>%
+  mutate(moment = "log2_ratio") %>%
+  relocate(moment)
+
+set.seed(123)
+citometria_cambios_BvsPT_ajuste_regquant <- changes_BvsPT %>%
+  nest(data = -Cells) %>%
+  mutate(
+    test = purrr::map(
+      data,
+      ~ {modelo <- rq(log2_ratio ~ response + sexo, data = .x, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000)})) %>%
+  unnest(test) %>%
+  filter(term %in% c("responseGood response", "sexoFemale")) %>%
+  mutate(
+    coef_name = case_when(
+      term == "responseGood response" ~ "response",
+      term == "sexoFemale" ~ "sexo"))%>%
+  select(Cells, coef_name, estimate, p.value) %>%
+  pivot_wider(
+    names_from = coef_name,
+    values_from = c(estimate, p.value),
+    names_sep = "_") %>%
+  mutate(
+    p.adjust = p.adjust(p.value_response, method = "BH"),
+    moment = "log2_ratio_adj_sexo_regcuant") %>%
+  filter(p.value_response < 0.05) %>%
+  arrange(p.value_response) %>%
+  relocate(moment)
+
+citometria_cambios_BvsPT_ajuste_regquant_b <- citometria_cambios_BvsPT_ajuste_regquant %>%
+  select(moment, Cells, p.value_response, p.adjust) %>%
+  rename(p.value = p.value_response)
+
+#Adjusting by sex and basal moment
+set.seed(123)
+citometria_cambios_BvsPT_ajuste_regquant_2 <- changes_BvsPT %>%
+  nest(data = -Cells) %>%
+  mutate(
+    test = purrr::map(
+      data,
+      ~ {modelo <- rq(log2(Post_NAT) ~ response + sexo + log2(Basal), data = .x, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000)})) %>%
+  unnest(test) %>%
+  filter(term %in% c("responseGood response", "sexoFemale", "log2(Basal)")) %>%
+  mutate(
+    coef_name = case_when(
+      term == "responseGood response" ~ "response",
+      term == "sexoFemale" ~ "sexo",
+      term == "log2(Basal)" ~ "basal"))%>%
+  select(Cells, coef_name, estimate, p.value) %>%
+  pivot_wider(
+    names_from = coef_name,
+    values_from = c(estimate, p.value),
+    names_sep = "_") %>%
+  mutate(
+    p.adjust = p.adjust(p.value_response, method = "BH"),
+    moment = "log2_PostNAT_adj_sexo_log2Basal_regcuant") %>%
+  filter(p.value_response < 0.05) %>%
+  arrange(p.value_response) %>%
+  relocate(moment)
+
+citometria_cambios_BvsPT_ajuste_regquant_2_b <- citometria_cambios_BvsPT_ajuste_regquant_2 %>%
+  select(moment, Cells, p.value_response, p.adjust) %>%
+  rename(p.value = p.value_response)
+
+citometria_cambios_BvsPT <- rbind(citometria_cambios_BvsPT, citometria_cambios_BvsPT_ajuste_regquant_b)
+citometria_cambios_BvsPT <- rbind(citometria_cambios_BvsPT, citometria_cambios_BvsPT_ajuste_regquant_2_b)
+citometria_cambios_BvsPT
+
+
+Adjusted_changes_BvsPT <- changes_BvsPT %>%
+  inner_join(citometria_cambios_BvsPT_ajuste_regquant, by = "Cells") %>%
+  mutate(
+    log2_ratio_adj = log2_ratio - if_else(sexo == "Female",
+                                          estimate_sexo,
+                                          0))
+
+```
+
+Two populations showed different changes between Good and Bad responders in the unadjusted analysis. **CD11b+PDL1+** decreased in Good responders (median log2 ratio -0.57) and increased in Bad responders (median 1.12), and the difference remained significant after adjusting by sex. **KLRG1-CD28+** remained stable in Good responders (median 0.02) and decreased in Bad responders (median -0.35), but the difference was not significant after adjusting by sex. None of the populations was significant after adjusting for multiple comparisons.
+
+In the model adjusted by sex and basal value, none of the populations showed significant differences between Good and Bad responders. In both populations, the basal percentages were different between response groups: Good responders had lower basal KLRG1-CD28+ (median 2.20% vs 3.69%, p = 0.006) and higher basal CD11b+PDL1+ (median 1.62% vs 0.52%, p = 0.08). Therefore, the differences observed in the change are mainly explained by the basal level (regression to the mean) and not by a different effect of the treatment in each response group.
+
+#### Graphs: Changes Basal vs Post-NAT
+
+```{r}
+#| label: Cytometry-populations-changes-basal-postNAT-plot
+#| fig-cap: Cytometry markers with different changes (log2 ratio Post-NAT/Basal) between Good and Bad responders. A value of 0 indicates no change, +1 that the percentage doubles and -1 that it decreases by half.
+#| fig-width: 11
+#| fig-height: 11
+
+A <- cytometry_plot(
+  df        = changes_BvsPT,
+  cells     = "cd11pos_pdl1pos",
+  per       = "log2_ratio",
+  title     = "Raw data",
+  y_lab     = "log2(Post-NAT/Basal) %CD11b+PDL1+",
+  add_stats = TRUE) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
+
+B <- cytometry_plot(
+  df    = Adjusted_changes_BvsPT,
+  cells = "cd11pos_pdl1pos",
+  per   = "log2_ratio_adj",
+  title = paste0("Adjusted data (p-value model = ",
+                 round(citometria_cambios_BvsPT_ajuste_regquant$p.value_response[citometria_cambios_BvsPT_ajuste_regquant$Cells == "cd11pos_pdl1pos"], 3), ")"),
+  y_lab = "log2(Post-NAT/Basal) %CD11b+PDL1+ \n(distribution of adjusted data by sex)") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
+
+C <- cytometry_plot(
+  df        = changes_BvsPT,
+  cells     = "klrg1neg_cd28pos",
+  per       = "log2_ratio",
+  title     = "Raw data",
+  y_lab     = "log2(Post-NAT/Basal) %KLRG1-CD28+",
+  add_stats = TRUE) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
+
+ggarrange(A, B, C,
+          labels = c("A", "B", "C"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
 ```
 
 ## Dynamics
@@ -2638,7 +2796,9 @@ Tabla_tp53_PT
 
 # Microbiota
 
-Microbiota analysis is performed for: basal samples, pre-surgery samples and basal vs pre-surgery samples.
+Microbiota analysis is performed for: basal samples, pre-surgery samples and basal vs pre-surgery samples. At basal, 50 samples were analysed: 13 Good responders (10 male and 3 female) and 37 Bad responders (26 male and 11 female). At pre-surgery, 53 samples were analysed: 15 Good responders (13 male and 2 female) and 38 Bad responders (26 male and 12 female). In the paired analysis, 47 patients had both samples: 12 Good responders (10 male and 2 female) and 35 Bad responders (25 male and 10 female). 
+
+**Considering only the patients treated with the RAPIDO scheme**, we have 33 basal samples: 13 Good responders (10 male and 3 female) and 20 Bad responders (10 male and 10 female); 34 pre-surgery samples: 14 Good responders (12 male and 2 female) and 20 Bad responders (10 male and 10 female); and 30 patients had both samples: 12 Good responders (10 male and 2 female) and 18 Bad responders (9 male and 9 female).
 
 ## 1.Alpha rarefaction curves
 
@@ -3581,7 +3741,7 @@ Because sampling zeros are mixed with real, the programme cannot use a **presenc
 
 We observed difference in the abundance of some bacteria between sexes. Accordingly, the comparisons between response groups at basal and pre-surgery were adjusted by sex. 
 
-**Paired analyses**: in the paired analyses (basal vs pre-surgery, with patient as random effect), the interaction between moment and response is evaluated, that is, whether the change of a taxon from basal to pre-surgery differs between Good and Bad responders. In this case, the LFC does not indicate in which group the taxon is more abundant, but how much more it changes in one group than in the other: a positive LFC indicates a greater increase (or a smaller decrease) in Good responders, and a negative LFC a greater increase (or a smaller decrease) in Bad responders. Paired analyses were not adjusted by sex due to the sample size: 46 patients had both samples (34 Bad and 12 Good responders), and only 2 Good responders were female. Moreover, given the limited number of Good responders, the interaction analysis only has power to detect large differences, so the absence of significant interactions does not exclude differences between response groups.
+**Paired analyses**: in the paired analyses (basal vs pre-surgery, with patient as random effect), the interaction between moment and response is evaluated, that is, whether the change of a taxon from basal to pre-surgery differs between Good and Bad responders. In this case, the LFC does not indicate in which group the taxon is more abundant, but how much more it changes in one group than in the other: a positive LFC indicates a greater increase (or a smaller decrease) in Good responders, and a negative LFC a greater increase (or a smaller decrease) in Bad responders. Paired analyses were not adjusted by sex due to the sample size: 47 patients had both samples (35 Bad and 12 Good responders), and only 2 Good responders were female. Moreover, given the limited number of Good responders, the interaction analysis only has power to detect large differences, so the absence of significant interactions does not exclude differences between response groups.
 
 **Boxplots of the significant taxa**: for each taxon identified as differentially abundant by ANCOMBC2, the relative abundance (%) is plotted for every sample, calculated as the reads of the taxon divided by the total reads of the sample. All samples are included, also those in which the taxon was not detected (relative abundance = 0). Above each box, the prevalence of the taxon in each group is shown: number of samples in which the taxon is present / total number of samples of the group (%).\
 The y axis uses a **pseudo-logarithmic scale** (pseudo-log). A logarithmic scale is useful for microbiome data, because relative abundances range over several orders of magnitude (from 0.001% to more than 10%), but it cannot represent zeros (log(0) is not defined). The pseudo-log transformation (asinh(x / 2σ) / ln(10)) behaves as a log10 scale for values much greater than σ and as a linear scale close to 0, so zeros are displayed at the bottom of the axis. We used σ = 0.001%, which approximately corresponds to a single read in a sample of 100,000 reads. No pseudocount is added to the data: only the axis is transformed.\
@@ -4216,6 +4376,8 @@ Good responders showed a trend towards a higher CD8+ density (median 763 vs 493 
 
 **Post-NAT.** No population showed significant differences in the whole cohort; CD11+PD-L1+ cells were lower in Good responders only after adjustment by sex (p = 0.018). In patients with the RAPIDO scheme, CD3+TCRgd+ cells were higher in Good responders (p = 0.045).
 
+**Changes Basal vs Post-NAT.** The change of each population (log2 ratio Post-NAT/Basal) differed between response groups in CD11b+PDL1+ (decreased in Good and increased in Bad responders, p = 0.010; adjusted by sex p = 0.035) and in KLRG1-CD28+ (stable in Good and decreased in Bad responders, p = 0.014; not significant after adjustment by sex). However, none of these differences remained after adjusting by sex and basal value, and both populations already differed between groups at basal. Therefore, the differences in the change are mainly explained by the basal level (regression to the mean), and the change during treatment does not add information to the basal value of KLRG1-CD28+.
+
 **Dynamics.** Treatment changed many more populations in Bad responders (10 populations, mainly myeloid: low-density neutrophils, CD11+PD-L1+) than in Good responders (CD8+CD4- and KLRG1+CD28-). This suggests a different systemic immune response to treatment, although the groups also differ in the treatment scheme.
 
 ## ctDNA
@@ -4248,6 +4410,6 @@ ctDNA did not differ between response groups, neither in the detection of varian
 
 # Limitations
 
-Most of the limitations of this study are related to its **sample size**, particularly the small number of Good responders (13 at basal, 15 at pre-surgery and 12 in the paired analysis, compared with 34–38 Bad responders) and of women. This reduces the statistical power, which explains the trends that do not reach significance and the fact that none of the differentially abundant taxa passed the ANCOM-BC2 sensitivity analysis. It also limits the adjustment for other covariates (only sex was included, and the paired analyses could not be adjusted). In addition, no validation cohort is available.
+Most of the limitations of this study are related to its **sample size**, particularly the small number of Good responders (13 at basal, 15 at pre-surgery and 12 in the paired analysis, compared with 35–38 Bad responders) and of women. This reduces the statistical power, which explains the trends that do not reach significance and the fact that none of the differentially abundant taxa passed the ANCOM-BC2 sensitivity analysis. It also limits the adjustment for other covariates (only sex was included, and the paired analyses could not be adjusted). In addition, no validation cohort is available.
 
 Other limitations of the microbiota analysis are inherent to 16S rRNA sequencing: the taxonomic resolution is limited at species level, and functional profiles are predicted rather than measured. Moreover, around 20% of the reads were not represented in the PICRUSt2 predictions.

@@ -490,6 +490,19 @@ cytometry_dataset_wide <- cytometry_dataset %>%
   select(-Num_cells) %>% 
   pivot_wider(names_from = c(Cells, moment), values_from = per)
 
+##Changes Post_NAT - Basal ----
+
+cytometry_changes <- cytometry_dataset %>%
+  filter(moment != "Fin_RT") %>%
+  select(-Num_cells) %>%
+  pivot_wider(names_from = moment, values_from = per) %>%
+  drop_na(Basal, Post_NAT) %>%
+  relocate(Basal, .before = Post_NAT) %>%
+  mutate(change = Post_NAT - Basal,                    #diferencia en puntos de %
+         change_rel = ((Post_NAT - Basal)/Basal)*100,  #cambio relativo (%) respecto al basal
+         log2_ratio = log2(Post_NAT/Basal)) %>%  #cambio proporcional simétrico (+1 = duplica, -1 = la mitad)
+  arrange(Cells, codigo_BB)
+
 
 
 #Correlations:TILs vs CIC----
@@ -548,7 +561,8 @@ CIC_NAT <- citometry_wide %>%
 
 
 
-writexl::write_xlsx(list("cytometry_dataset" = cytometry_dataset, "cytometry_dataset_wide" = cytometry_dataset_wide),
+writexl::write_xlsx(list("cytometry_dataset" = cytometry_dataset, "cytometry_dataset_wide" = cytometry_dataset_wide,
+                         "cytometry_changes" = cytometry_changes),
                     here("Datasets", "RECTO_cytometry.xlsx"))
 
 saveRDS(corr_matrix_basal, here("Datasets", "corr_matrix_basal.rds"))
