@@ -533,9 +533,9 @@ corr_matrix_NAT <- corr_matrix %>%
 
 ##Lists correlations------
 
-lista_final_basal <-  tabla_correlaciones_basal %>% 
-  reframe(categorias = unique(c(Variable_1, Variable_2))) %>% 
-  pull(categorias) 
+# lista_final_basal <-  tabla_correlaciones_basal %>% 
+#   reframe(categorias = unique(c(Variable_1, Variable_2))) %>% 
+#   pull(categorias) 
 
 
 tils_lista <- recto_tils %>% 
