@@ -20,6 +20,7 @@ library(dplyr)
 library(data.table)
 library(writexl)
 library(here)
+library(lubridate)
 
 #Cargar archivos -----------
 Recto <- read_xlsx(
@@ -30,7 +31,6 @@ Volumen_RM <- read_xlsx(
 
 tils <- read_xlsx(
   here("Docs", "Grupos_Comparativa_densidad.xlsx"))
-
 
 #Excluidos desde el incio: BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
 
@@ -44,32 +44,49 @@ recto <- Recto %>%
               "invasion_lifovascular", "invasion_perineural", "TNM_ypT", "TNM_ypN", "TNM_ypM", "adyuvancia",
               "NLR1_cat", "NLR_2_cat"), as.factor) %>% 
   mutate_at(vars(fecha_nacimiento, fecha_diagnostico, fecha_sangrepostneo,
-                 fecha_ww, ult_seguim_recaida), as.Date, format = "%Y%m%d") %>% 
+                 fecha_ww, ult_seguimiento, fecha_rec_local,
+                 fecha_rec_sist), as.Date, format = "%Y%m%d") %>% 
   mutate_at(c("NHC"), as.character) %>% 
   mutate(CEA_1 = case_when(
     CEA_1 == "<0,5" ~ "0.25",
     TRUE ~ CEA_1),
     CEA_1 = as.numeric(CEA_1), 
     
-    #BT606, BT952 inicialmente W&W pero tuvieron cirugía por recaída y Bad response, tienen mandard
-    #BT1244 sospecha de recaída, tiene la cirugía y tiene mandard I
+    #Crear las columnas de tipo de recaida y recaida si o no
+    relapse_type = case_when(
+      recaida_local == "1.si" & recaida_sistemica == "2.no" ~ "local",
+      recaida_local == "2.no" & recaida_sistemica == "1.si" ~ "systemic",
+      recaida_local == "1.si" & recaida_sistemica == "1.si" ~ "both"),
+    relapse = case_when(
+      is.na(relapse_type) ~ "no",
+      .default = "yes")
+  ) %>% 
+  
+  #Generar los grupos "Bad reponse" y "Good response"
+  #BT606, BT952 inicialmente W&W pero tuvieron cirugía por recaída y Bad response, tienen mandard
+  #BT1244 sospecha de recaída, tiene la cirugía y tiene mandard I
+  #hemos vuelto a incluir aquellos que han tenido 1 o 2 ciclos "BT617", "BT1013", "BT1385"
+  mutate(
     response = case_when(
       mandard == "1.I" ~ "Good response",
       mandard == "2.II" ~ "Bad response",
       mandard == "3.III" ~ "Bad response",
       mandard == "4.IV" ~ "Bad response",
-      mandard == "5.V" ~ "Bad response",
-      codigo_BB == "BT1150" ~ "Bad response", #No se operó por no respuesta
-      codigo_BB == "BT582" |  
-        codigo_BB == "BT893" | 
-        codigo_BB == "BT1047" | 
-        codigo_BB == "BT1086" |
-        codigo_BB == "BT1234" |
-        codigo_BB == "BT1253" | 
-        codigo_BB == "BT1325" ~ "Good response", #Pacientes que siguen en respuesta al menos con 1 año de seguimiento
-      codigo_BB == "BT1298" ~ "Bad response", #Pacientes con recaída
-      TRUE ~ mandard
-    ), #hemos vuelto a incluir aquellos que han tenido 1 o 2 ciclos "BT617", "BT1013", "BT1385"
+      mandard == "5.V" ~ "Bad response"),
+    response = case_when(
+      relapse == "yes" & ILE_WW >= 12 ~ "Bad response",
+      relapse == "no" & ILE_WW >= 12 ~ "Good response",
+      TRUE ~ response),
+    
+    #Además en el grupo de Bad response se incluye al BT1150 por márgenes afectos tras TNT
+    response = case_when(
+      codigo_BB == "BT1150" ~ "Bad response",
+      TRUE ~ response
+    )
+  ) %>% 
+  
+  #recodificación otras variables
+  mutate(
     respuesta_RM = case_when(
       respuesta_RM == "1.parcial" ~ "Partial",
       respuesta_RM == "2.completa-casi completa" ~ "Near-complete",
@@ -164,8 +181,50 @@ recto <- Recto %>%
       sexo, levels = c("Male", "Female"))
   ) %>% 
   relocate(response, .after = mandard) %>% 
-  select(-IHC_CD3, -IHC_CD8, -...91)
-
+  select(-IHC_CD3, -IHC_CD8, -...95) %>% 
+  
+  #recodificar MMRp por dMMR
+  
+  mutate(
+    dMMR = case_when(
+      MMRp == "1.si" ~ "no", 
+      MMRp == "0.no especificada" ~ "not especified"
+    )
+  ) %>% 
+  
+  #Juntar TNM T y N
+  
+  mutate(
+    TN = paste(
+      TNM_cT, TNM_cN, sep = ""
+    )
+  ) %>% 
+  
+  #Calular el tiempo de seguimiento, lo he hecho desde la fecha post-nat porque es la que tenemos, pero en los 
+  #que se perdió la segunda muestra no está, lo mejor sería tener la fecha fin de la neoadyuvancia
+  mutate(
+    follow_up = interval(fecha_sangrepostneo, ult_seguimiento) / months(1)
+  )   %>% 
+  
+  #He dicotomizados CEA_1 como normal y alto, en no fumadores high >3 y en fumadores high >= 5 -- no tengo las referencias oficiales
+  mutate(
+    CEA_1_dic = case_when(
+      tabaco == "1.si" & CEA_1 >= 5 ~ "high",
+      tabaco != "1.si" & CEA_1 > 3 ~ "high",
+      tabaco == "1.si" & CEA_1 < 5 ~ "normal",
+      TRUE ~ "normal"
+    )
+  ) %>% 
+  
+  #reclasificacion tumor TN
+  mutate(
+    TN_size = (case_when(
+      TNM_cT == "T4" ~ "big",
+      TNM_cT == "T2" | TNM_cT == "T3" & TNM_cN == "N0" | TNM_cN == "N1" ~ "small",
+      TNM_cN == "N2" ~ "big" 
+    ))
+  )
+  
 
 tils_DB <- tils %>% 
   select(NHC, BIOPSIA, starts_with("cd")) 
@@ -228,10 +287,7 @@ recto_DB <- recto_DB %>%
     )
   )
 
-View(recto_DB[c("codigo_BB", "response")])
 #Dataset RECTO-----
 writexl::write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))
 
 
-recto_DB <- read_xlsx(
-  here("Datasets", "Recto_DB.xlsx"), col_names = TRUE)

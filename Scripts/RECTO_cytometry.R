@@ -97,10 +97,10 @@ panel1_viablecells <- panel1_cells %>%
   select(codigo_BB, moment, Cells, Num_cells) %>% 
   pivot_wider(names_from = c(Cells, moment), values_from = Num_cells)
 
-panel1_LDN <- panel1_cells %>% 
-  filter(Cells == "LDN") %>% 
-  select(codigo_BB, moment, Cells, Num_cells) %>% 
-  pivot_wider(names_from = c(Cells, moment), values_from = Num_cells)
+# panel1_LDN <- panel1_cells %>% 
+#   filter(Cells == "LDN") %>% 
+#   select(codigo_BB, moment, Cells, Num_cells) %>% 
+#   pivot_wider(names_from = c(Cells, moment), values_from = Num_cells)
 
 
 #Para ver si hay duplicados
@@ -114,9 +114,9 @@ panel1_LDN <- panel1_cells %>%
 #select(-n) %>% 
 #inner_join(panel1_cells, by = c("codigo_BB", "Cells", "moment"))
 
-panel1_cells_long_LDN <- panel1_cells %>% 
+panel1_cells_long <- panel1_cells %>% 
   select(-origen_archivo, -Statistic) %>% 
-  filter(Cells == "LDN") %>% 
+  filter(!(Cells %in% c("viable_cells", "LDN_cd10neg", "LDN_cxcr2neg_cxcr4pos", "LDN_cxcr2pos_cxcr4pos"))) %>% 
   left_join(panel1_viablecells, by = "codigo_BB") %>% 
   mutate(per = case_when(
     moment == "Basal" ~ (Num_cells/viable_cells_Basal)*100,
@@ -126,21 +126,21 @@ panel1_cells_long_LDN <- panel1_cells %>%
   select(-
            starts_with("viable"))
 
-panel1_cells_long_others <- panel1_cells %>% 
-  select(-origen_archivo, -Statistic) %>% 
-  filter(!(Cells %in% c("viable_cells", "LDN", "LDN_cd10neg", "LDN_cxcr2neg_cxcr4pos", "LDN_cxcr2pos_cxcr4pos"))) %>% 
-  left_join(panel1_LDN, by = "codigo_BB") %>% 
-  group_by(Cells) %>% 
-  mutate(per = case_when(
-    moment == "Basal" ~ (Num_cells/LDN_Basal)*100,
-    moment == "Fin_RT" ~ (Num_cells/LDN_Fin_RT)*100,
-    moment == "Post_NAT" ~ (Num_cells/LDN_Post_NAT)*100
-  )) %>% 
-  select(-
-           starts_with("LDN"))
-
-panel1_cells_long <- panel1_cells_long_LDN %>% 
-  bind_rows(panel1_cells_long_others)
+# panel1_cells_long_others <- panel1_cells %>% 
+#   select(-origen_archivo, -Statistic) %>% 
+#   filter(!(Cells %in% c("viable_cells", "LDN", "LDN_cd10neg", "LDN_cxcr2neg_cxcr4pos", "LDN_cxcr2pos_cxcr4pos"))) %>% 
+#   left_join(panel1_LDN, by = "codigo_BB") %>% 
+#   group_by(Cells) %>% 
+#   mutate(per = case_when(
+#     moment == "Basal" ~ (Num_cells/LDN_Basal)*100,
+#     moment == "Fin_RT" ~ (Num_cells/LDN_Fin_RT)*100,
+#     moment == "Post_NAT" ~ (Num_cells/LDN_Post_NAT)*100
+#   )) %>% 
+#   select(-
+#            starts_with("LDN"))
+# 
+# panel1_cells_long <- panel1_cells_long_LDN %>% 
+#   bind_rows(panel1_cells_long_others)
 
 
 
@@ -247,10 +247,10 @@ panel2_cells_long <- panel2_cells %>%
   select(-
            starts_with("viable"))
 
-panel2_cells_wide <- panel2_cells_long %>% 
-  arrange(Cells, moment, codigo_BB) %>% 
-  select(-Num_cells) %>% 
-  pivot_wider(names_from = c(Cells, moment), values_from = per)
+# panel2_cells_wide <- panel2_cells_long %>% 
+#   arrange(Cells, moment, codigo_BB) %>% 
+#   select(-Num_cells) %>% 
+#   pivot_wider(names_from = c(Cells, moment), values_from = per)
 
 
 #Panel 3 ----
@@ -332,14 +332,14 @@ panel3_viablecells <- panel3_cells %>%
   select(codigo_BB, moment, Cells, Num_cells) %>% 
   pivot_wider(names_from = c(Cells, moment), values_from = Num_cells)
 
-panel3_LDN <- panel3_cells %>% 
-  filter(Cells == "P3_LDN") %>% 
-  select(codigo_BB, moment, Cells, Num_cells) %>% 
-  pivot_wider(names_from = c(Cells, moment), values_from = Num_cells)
+# panel3_LDN <- panel3_cells %>% 
+#   filter(Cells == "P3_LDN") %>% 
+#   select(codigo_BB, moment, Cells, Num_cells) %>% 
+#   pivot_wider(names_from = c(Cells, moment), values_from = Num_cells)
 
-panel3_cells_long_viable <- panel3_cells %>% 
+panel3_cells_long <- panel3_cells %>% 
   select(-origen_archivo, -Statistic) %>% 
-  filter(!(Cells %in% c("viable_cells", "P3_cd45pos", "P3_LDN", "P3_LDN_cd11bneg", "LDN_cd33dim_hladrneg")))  %>% 
+  filter(!(Cells %in% c("viable_cells", "P3_cd45pos", "P3_LDN")))  %>% 
   left_join(panel3_viablecells, by = "codigo_BB") %>% 
   mutate(per = case_when(
     moment == "Basal" ~ (Num_cells/viable_cells_Basal)*100,
@@ -349,21 +349,21 @@ panel3_cells_long_viable <- panel3_cells %>%
   select(-
            starts_with("viable"))
 
-panel1_cells_long_LDN <- panel3_cells %>% 
-  select(-origen_archivo, -Statistic) %>% 
-  filter(Cells %in% c("P3_LDN_cd11bneg", "LDN_cd33dim_hladrneg")) %>% 
-  left_join(panel3_LDN, by = "codigo_BB") %>% 
-  group_by(Cells) %>% 
-  mutate(per = case_when(
-    moment == "Basal" ~ (Num_cells/P3_LDN_Basal)*100,
-    moment == "Fin_RT" ~ (Num_cells/P3_LDN_Fin_RT)*100,
-    moment == "Post_NAT" ~ (Num_cells/P3_LDN_Post_NAT)*100
-  )) %>% 
-  select(-
-           starts_with("P3_LDN"))
+# panel1_cells_long_LDN <- panel3_cells %>% 
+#   select(-origen_archivo, -Statistic) %>% 
+#   filter(Cells %in% c("P3_LDN_cd11bneg", "LDN_cd33dim_hladrneg")) %>% 
+#   left_join(panel3_LDN, by = "codigo_BB") %>% 
+#   group_by(Cells) %>% 
+#   mutate(per = case_when(
+#     moment == "Basal" ~ (Num_cells/P3_LDN_Basal)*100,
+#     moment == "Fin_RT" ~ (Num_cells/P3_LDN_Fin_RT)*100,
+#     moment == "Post_NAT" ~ (Num_cells/P3_LDN_Post_NAT)*100
+#   )) %>% 
+#   select(-
+#            starts_with("P3_LDN"))
 
-panel3_cells_long <- panel3_cells_long_viable %>% 
-  bind_rows(panel1_cells_long_LDN)
+# panel3_cells_long <- panel3_cells_long_viable %>% 
+#   bind_rows(panel1_cells_long_LDN)
 
 
 
