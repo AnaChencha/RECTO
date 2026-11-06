@@ -62,25 +62,25 @@ recto <- Recto %>%
       .default = "yes")
   ) %>% 
   
-  #Generar los grupos "Bad reponse" y "Good response"
+  #Generar los grupos "Non-responders" y "Responders"
   #BT606, BT952 inicialmente W&W pero tuvieron cirugía por recaída y Bad response, tienen mandard
   #BT1244 sospecha de recaída, tiene la cirugía y tiene mandard I
   #hemos vuelto a incluir aquellos que han tenido 1 o 2 ciclos "BT617", "BT1013", "BT1385"
   mutate(
     response = case_when(
-      mandard == "1.I" ~ "Good response",
-      mandard == "2.II" ~ "Bad response",
-      mandard == "3.III" ~ "Bad response",
-      mandard == "4.IV" ~ "Bad response",
-      mandard == "5.V" ~ "Bad response"),
+      mandard == "1.I" ~ "Responders",
+      mandard == "2.II" ~ "Non-responders",
+      mandard == "3.III" ~ "Non-responders",
+      mandard == "4.IV" ~ "Non-responders",
+      mandard == "5.V" ~ "Non-responders"),
     response = case_when(
-      relapse == "yes" & ILE_WW >= 12 ~ "Bad response",
-      relapse == "no" & ILE_WW >= 12 ~ "Good response",
+      relapse == "yes" & ILE_WW >= 12 ~ "Non-responders",
+      relapse == "no" & ILE_WW >= 12 ~ "Responders",
       TRUE ~ response),
     
-    #Además en el grupo de Bad response se incluye al BT1150 por márgenes afectos tras TNT
+    #Además en el grupo de Non-responders se incluye al BT1150 por márgenes afectos tras TNT
     response = case_when(
-      codigo_BB == "BT1150" ~ "Bad response",
+      codigo_BB == "BT1150" ~ "Non-responders",
       TRUE ~ response
     )
   ) %>% 
@@ -106,7 +106,7 @@ recto <- Recto %>%
       TRUE ~ esquema
     ),
     response = factor(
-      response, levels = c("Bad response", "Good response")
+      response, levels = c("Non-responders", "Responders")
     ), 
     respuesta_RM = factor(
       respuesta_RM, levels = c("Complete", "Near-complete", "Partial")
@@ -289,7 +289,3 @@ recto_DB <- recto_DB %>%
 
 #Dataset RECTO-----
 writexl::write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))
-
-recto_DB <- read_xlsx(
-  here("Datasets", "Recto_DB.xlsx"), col_names = TRUE)
-
