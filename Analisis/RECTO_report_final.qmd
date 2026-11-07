@@ -1539,11 +1539,11 @@ The phylogenetic tree describes how the ASVs are related, which is a mandatory p
 ```{r}
 #| fig-width: 10
 #| label: Phylogenetic-tree-phylum-basal-pre-surgery
-#| fig-cap: "Phylogenetic tree (cladogram) of species detected in baseline (left) and pre-surgery (right) samples, with branches coloured by phylum (the six most frequent phyla; the rest grouped as Other). Branch lengths are not proportional to evolutionary distance."
-phylogenetic_tree_no_colors_specie_basal <- tree_no_colors(ps_specie_basal, title = "Basal")
-phylogenetic_tree_no_colors_specie_pre_surgery <- tree_no_colors(ps_specie_pre_surgery, title = "Pre-surgery")
+#| fig-cap: "Phylogenetic tree (cladogram) of genera detected in baseline (left) and pre-surgery (right) samples, with branches coloured by phylum (the six most frequent phyla; the rest grouped as Other). Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_no_colors_genus_basal <- tree_no_colors(ps_genus_basal, title = "Basal")
+phylogenetic_tree_no_colors_genus_pre_surgery <- tree_no_colors(ps_genus_pre_surgery, title = "Pre-surgery")
 
-(phylogenetic_tree_no_colors_specie_basal | phylogenetic_tree_no_colors_specie_pre_surgery) +
+(phylogenetic_tree_no_colors_genus_basal | phylogenetic_tree_no_colors_genus_pre_surgery) +
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
@@ -1615,7 +1615,7 @@ From the rooted tree obtained, two metrics can be calculate:\
 
 In the paired analyses (basal vs pre-surgery), Faith's PD is compared with the paired Wilcoxon test within each response group; no sex adjustment is applied, as sex is constant within each patient. For UniFrac, the global effect of treatment is assessed with a paired PERMANOVA (basal vs pre-surgery, permutations restricted within patient). In addition, the UniFrac distance between the basal and pre-surgery samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Responders and Non-responders using the Wilcoxon test and quantile regression on the median adjusted by sex.
 
-Igor sent us QIIME2 results regarding weighted and unweighted UniFrac for the ASVs matrices. Therefore, we present these results for the ASVs level as well as the comparison with UniFrac Diversity calculated with R Studio. For specie, genus and family, only R Studio results are presented.
+Igor sent us QIIME2 results regarding weighted and unweighted UniFrac for the ASVs matrices. Therefore, we present these results for the ASVs level as well as the comparison with UniFrac Diversity calculated with R Studio. For genus and family, only R Studio results are presented.
 
 ### Genus
 
