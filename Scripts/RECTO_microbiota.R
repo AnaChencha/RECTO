@@ -1036,3 +1036,299 @@ ancombc_df_kegg_pre_surgery_level3 <- process_ancombc_kegg(ancombc_kegg_pre_surg
 ancombc_df_kegg_pre_surgery_level3_adjSex <- process_ancombc_kegg(ancombc_kegg_pre_surgery_level3_adjSex, ps_kegg_pre_surgery_level3, desc_rank = "Class")
 saveRDS(ancombc_df_kegg_pre_surgery_level3, here("Datasets", "ancombc_df_kegg_pre_surgery_level3.rds"))
 saveRDS(ancombc_df_kegg_pre_surgery_level3_adjSex, here("Datasets", "ancombc_df_kegg_pre_surgery_level3_adjSex.rds"))
+
+
+#Subanalysis RAPIDO----
+#NOTA: subanálisis solo con los pacientes con esquema2 == "RAPIDO". Se parte de los objetos phyloseq ya generados
+#(tienen esquema2 en el sample_data). Antes de ejecutar esta sección hay que cargar las librerías y las funciones de
+#ANCOMBC2 (##Functions), PICRUSt2 (##Functions picrust) y KEGG (###Functions KEGG).
+#No se analizan Specie ni los pareados. Todos los modelos se hacen sin ajustar y ajustados por sexo.
+#Se eliminan los taxones/funciones sin lecturas en los pacientes RAPIDO.
+
+##Load files-----
+
+ps_ASVs_basal <- readRDS(
+  here("Datasets", "ps_ASVs_basal.rds"))
+ps_ASVs_pre_surgery <- readRDS(
+  here("Datasets", "ps_ASVs_pre_surgery.rds"))
+
+ps_genus_basal <- readRDS(
+  here("Datasets", "ps_genus_basal.rds"))
+ps_genus_pre_surgery <- readRDS(
+  here("Datasets", "ps_genus_pre_surgery.rds"))
+
+ps_family_basal <- readRDS(
+  here("Datasets", "ps_family_basal.rds"))
+ps_family_pre_surgery <- readRDS(
+  here("Datasets", "ps_family_pre_surgery.rds"))
+
+ps_phylum_basal <- readRDS(
+  here("Datasets", "ps_phylum_basal.rds"))
+ps_phylum_pre_surgery <- readRDS(
+  here("Datasets", "ps_phylum_pre_surgery.rds"))
+
+ps_picrust_basal <- readRDS(
+  here("Datasets", "ps_picrust_basal.rds"))
+ps_picrust_pre_surgery <- readRDS(
+  here("Datasets", "ps_picrust_pre_surgery.rds"))
+
+ps_kegg_basal <- readRDS(
+  here("Datasets", "ps_kegg_basal.rds"))
+ps_kegg_pre_surgery <- readRDS(
+  here("Datasets", "ps_kegg_pre_surgery.rds"))
+ps_kegg_basal_level2 <- readRDS(
+  here("Datasets", "ps_kegg_basal_level2.rds"))
+ps_kegg_pre_surgery_level2 <- readRDS(
+  here("Datasets", "ps_kegg_pre_surgery_level2.rds"))
+ps_kegg_basal_level3 <- readRDS(
+  here("Datasets", "ps_kegg_basal_level3.rds"))
+ps_kegg_pre_surgery_level3 <- readRDS(
+  here("Datasets", "ps_kegg_pre_surgery_level3.rds"))
+
+##Phyloseq objects RAPIDO----
+
+###ASVs----
+ps_ASVs_basal_RAPIDO <- subset_samples(ps_ASVs_basal, esquema2 == "RAPIDO")
+ps_ASVs_basal_RAPIDO <- prune_taxa(taxa_sums(ps_ASVs_basal_RAPIDO) > 0, ps_ASVs_basal_RAPIDO)
+saveRDS(ps_ASVs_basal_RAPIDO, file = here("Datasets", "ps_ASVs_basal_RAPIDO.rds"))
+
+ps_ASVs_pre_surgery_RAPIDO <- subset_samples(ps_ASVs_pre_surgery, esquema2 == "RAPIDO")
+ps_ASVs_pre_surgery_RAPIDO <- prune_taxa(taxa_sums(ps_ASVs_pre_surgery_RAPIDO) > 0, ps_ASVs_pre_surgery_RAPIDO)
+saveRDS(ps_ASVs_pre_surgery_RAPIDO, file = here("Datasets", "ps_ASVs_pre_surgery_RAPIDO.rds"))
+
+###Genus----
+ps_genus_basal_RAPIDO <- subset_samples(ps_genus_basal, esquema2 == "RAPIDO")
+ps_genus_basal_RAPIDO <- prune_taxa(taxa_sums(ps_genus_basal_RAPIDO) > 0, ps_genus_basal_RAPIDO)
+saveRDS(ps_genus_basal_RAPIDO, file = here("Datasets", "ps_genus_basal_RAPIDO.rds"))
+
+ps_genus_pre_surgery_RAPIDO <- subset_samples(ps_genus_pre_surgery, esquema2 == "RAPIDO")
+ps_genus_pre_surgery_RAPIDO <- prune_taxa(taxa_sums(ps_genus_pre_surgery_RAPIDO) > 0, ps_genus_pre_surgery_RAPIDO)
+saveRDS(ps_genus_pre_surgery_RAPIDO, file = here("Datasets", "ps_genus_pre_surgery_RAPIDO.rds"))
+
+###Family----
+ps_family_basal_RAPIDO <- subset_samples(ps_family_basal, esquema2 == "RAPIDO")
+ps_family_basal_RAPIDO <- prune_taxa(taxa_sums(ps_family_basal_RAPIDO) > 0, ps_family_basal_RAPIDO)
+saveRDS(ps_family_basal_RAPIDO, file = here("Datasets", "ps_family_basal_RAPIDO.rds"))
+
+ps_family_pre_surgery_RAPIDO <- subset_samples(ps_family_pre_surgery, esquema2 == "RAPIDO")
+ps_family_pre_surgery_RAPIDO <- prune_taxa(taxa_sums(ps_family_pre_surgery_RAPIDO) > 0, ps_family_pre_surgery_RAPIDO)
+saveRDS(ps_family_pre_surgery_RAPIDO, file = here("Datasets", "ps_family_pre_surgery_RAPIDO.rds"))
+
+###Phylum----
+ps_phylum_basal_RAPIDO <- subset_samples(ps_phylum_basal, esquema2 == "RAPIDO")
+ps_phylum_basal_RAPIDO <- prune_taxa(taxa_sums(ps_phylum_basal_RAPIDO) > 0, ps_phylum_basal_RAPIDO)
+saveRDS(ps_phylum_basal_RAPIDO, file = here("Datasets", "ps_phylum_basal_RAPIDO.rds"))
+
+ps_phylum_pre_surgery_RAPIDO <- subset_samples(ps_phylum_pre_surgery, esquema2 == "RAPIDO")
+ps_phylum_pre_surgery_RAPIDO <- prune_taxa(taxa_sums(ps_phylum_pre_surgery_RAPIDO) > 0, ps_phylum_pre_surgery_RAPIDO)
+saveRDS(ps_phylum_pre_surgery_RAPIDO, file = here("Datasets", "ps_phylum_pre_surgery_RAPIDO.rds"))
+
+###PICRUSt2 (MetaCyc)----
+ps_picrust_basal_RAPIDO <- subset_samples(ps_picrust_basal, esquema2 == "RAPIDO")
+ps_picrust_basal_RAPIDO <- prune_taxa(taxa_sums(ps_picrust_basal_RAPIDO) > 0, ps_picrust_basal_RAPIDO)
+saveRDS(ps_picrust_basal_RAPIDO, file = here("Datasets", "ps_picrust_basal_RAPIDO.rds"))
+
+ps_picrust_pre_surgery_RAPIDO <- subset_samples(ps_picrust_pre_surgery, esquema2 == "RAPIDO")
+ps_picrust_pre_surgery_RAPIDO <- prune_taxa(taxa_sums(ps_picrust_pre_surgery_RAPIDO) > 0, ps_picrust_pre_surgery_RAPIDO)
+saveRDS(ps_picrust_pre_surgery_RAPIDO, file = here("Datasets", "ps_picrust_pre_surgery_RAPIDO.rds"))
+
+###KEGG----
+ps_kegg_basal_RAPIDO <- subset_samples(ps_kegg_basal, esquema2 == "RAPIDO")
+ps_kegg_basal_RAPIDO <- prune_taxa(taxa_sums(ps_kegg_basal_RAPIDO) > 0, ps_kegg_basal_RAPIDO)
+saveRDS(ps_kegg_basal_RAPIDO, file = here("Datasets", "ps_kegg_basal_RAPIDO.rds"))
+
+ps_kegg_pre_surgery_RAPIDO <- subset_samples(ps_kegg_pre_surgery, esquema2 == "RAPIDO")
+ps_kegg_pre_surgery_RAPIDO <- prune_taxa(taxa_sums(ps_kegg_pre_surgery_RAPIDO) > 0, ps_kegg_pre_surgery_RAPIDO)
+saveRDS(ps_kegg_pre_surgery_RAPIDO, file = here("Datasets", "ps_kegg_pre_surgery_RAPIDO.rds"))
+
+ps_kegg_basal_level2_RAPIDO <- subset_samples(ps_kegg_basal_level2, esquema2 == "RAPIDO")
+ps_kegg_basal_level2_RAPIDO <- prune_taxa(taxa_sums(ps_kegg_basal_level2_RAPIDO) > 0, ps_kegg_basal_level2_RAPIDO)
+saveRDS(ps_kegg_basal_level2_RAPIDO, file = here("Datasets", "ps_kegg_basal_level2_RAPIDO.rds"))
+
+ps_kegg_pre_surgery_level2_RAPIDO <- subset_samples(ps_kegg_pre_surgery_level2, esquema2 == "RAPIDO")
+ps_kegg_pre_surgery_level2_RAPIDO <- prune_taxa(taxa_sums(ps_kegg_pre_surgery_level2_RAPIDO) > 0, ps_kegg_pre_surgery_level2_RAPIDO)
+saveRDS(ps_kegg_pre_surgery_level2_RAPIDO, file = here("Datasets", "ps_kegg_pre_surgery_level2_RAPIDO.rds"))
+
+ps_kegg_basal_level3_RAPIDO <- subset_samples(ps_kegg_basal_level3, esquema2 == "RAPIDO")
+ps_kegg_basal_level3_RAPIDO <- prune_taxa(taxa_sums(ps_kegg_basal_level3_RAPIDO) > 0, ps_kegg_basal_level3_RAPIDO)
+saveRDS(ps_kegg_basal_level3_RAPIDO, file = here("Datasets", "ps_kegg_basal_level3_RAPIDO.rds"))
+
+ps_kegg_pre_surgery_level3_RAPIDO <- subset_samples(ps_kegg_pre_surgery_level3, esquema2 == "RAPIDO")
+ps_kegg_pre_surgery_level3_RAPIDO <- prune_taxa(taxa_sums(ps_kegg_pre_surgery_level3_RAPIDO) > 0, ps_kegg_pre_surgery_level3_RAPIDO)
+saveRDS(ps_kegg_pre_surgery_level3_RAPIDO, file = here("Datasets", "ps_kegg_pre_surgery_level3_RAPIDO.rds"))
+
+##ANCOMBC2 RAPIDO----
+#Ajustado por sexo (sin sufijo, como en el análisis general) y sin ajustar (_unadj)
+
+###Genus----
+
+ancombc2_genus_basal_RAPIDO <- run_ancombc2(ps_genus_basal_RAPIDO, "response + Sex", "response")
+ancombc2_df_genus_basal_RAPIDO <- process_ancombc2(ancombc2_genus_basal_RAPIDO, ps_genus_basal_RAPIDO)
+saveRDS(ancombc2_df_genus_basal_RAPIDO, file = here("Datasets", "ancombc2_df_genus_basal_RAPIDO.rds"))
+saveRDS(ancombc2_genus_basal_RAPIDO, file = here("Datasets", "ancombc2_genus_basal_RAPIDO.rds"))
+
+ancombc2_genus_basal_unadj_RAPIDO <- run_ancombc2(ps_genus_basal_RAPIDO, "response", "response")
+ancombc2_df_genus_basal_unadj_RAPIDO <- process_ancombc2(ancombc2_genus_basal_unadj_RAPIDO, ps_genus_basal_RAPIDO)
+saveRDS(ancombc2_df_genus_basal_unadj_RAPIDO, file = here("Datasets", "ancombc2_df_genus_basal_unadj_RAPIDO.rds"))
+saveRDS(ancombc2_genus_basal_unadj_RAPIDO, file = here("Datasets", "ancombc2_genus_basal_unadj_RAPIDO.rds"))
+
+ancombc2_genus_pre_surgery_RAPIDO <- run_ancombc2(ps_genus_pre_surgery_RAPIDO, "response + Sex", "response")
+ancombc2_df_genus_pre_surgery_RAPIDO <- process_ancombc2(ancombc2_genus_pre_surgery_RAPIDO, ps_genus_pre_surgery_RAPIDO)
+saveRDS(ancombc2_df_genus_pre_surgery_RAPIDO, file = here("Datasets", "ancombc2_df_genus_pre_surgery_RAPIDO.rds"))
+saveRDS(ancombc2_genus_pre_surgery_RAPIDO, file = here("Datasets", "ancombc2_genus_pre_surgery_RAPIDO.rds"))
+
+ancombc2_genus_pre_surgery_unadj_RAPIDO <- run_ancombc2(ps_genus_pre_surgery_RAPIDO, "response", "response")
+ancombc2_df_genus_pre_surgery_unadj_RAPIDO <- process_ancombc2(ancombc2_genus_pre_surgery_unadj_RAPIDO, ps_genus_pre_surgery_RAPIDO)
+saveRDS(ancombc2_df_genus_pre_surgery_unadj_RAPIDO, file = here("Datasets", "ancombc2_df_genus_pre_surgery_unadj_RAPIDO.rds"))
+saveRDS(ancombc2_genus_pre_surgery_unadj_RAPIDO, file = here("Datasets", "ancombc2_genus_pre_surgery_unadj_RAPIDO.rds"))
+
+###Family----
+
+ancombc2_family_basal_RAPIDO <- run_ancombc2(ps_family_basal_RAPIDO, "response + Sex", "response")
+ancombc2_df_family_basal_RAPIDO <- process_ancombc2(ancombc2_family_basal_RAPIDO, ps_family_basal_RAPIDO)
+saveRDS(ancombc2_df_family_basal_RAPIDO, file = here("Datasets", "ancombc2_df_family_basal_RAPIDO.rds"))
+saveRDS(ancombc2_family_basal_RAPIDO, file = here("Datasets", "ancombc2_family_basal_RAPIDO.rds"))
+
+ancombc2_family_basal_unadj_RAPIDO <- run_ancombc2(ps_family_basal_RAPIDO, "response", "response")
+ancombc2_df_family_basal_unadj_RAPIDO <- process_ancombc2(ancombc2_family_basal_unadj_RAPIDO, ps_family_basal_RAPIDO)
+saveRDS(ancombc2_df_family_basal_unadj_RAPIDO, file = here("Datasets", "ancombc2_df_family_basal_unadj_RAPIDO.rds"))
+saveRDS(ancombc2_family_basal_unadj_RAPIDO, file = here("Datasets", "ancombc2_family_basal_unadj_RAPIDO.rds"))
+
+ancombc2_family_pre_surgery_RAPIDO <- run_ancombc2(ps_family_pre_surgery_RAPIDO, "response + Sex", "response")
+ancombc2_df_family_pre_surgery_RAPIDO <- process_ancombc2(ancombc2_family_pre_surgery_RAPIDO, ps_family_pre_surgery_RAPIDO)
+saveRDS(ancombc2_df_family_pre_surgery_RAPIDO, file = here("Datasets", "ancombc2_df_family_pre_surgery_RAPIDO.rds"))
+saveRDS(ancombc2_family_pre_surgery_RAPIDO, file = here("Datasets", "ancombc2_family_pre_surgery_RAPIDO.rds"))
+
+ancombc2_family_pre_surgery_unadj_RAPIDO <- run_ancombc2(ps_family_pre_surgery_RAPIDO, "response", "response")
+ancombc2_df_family_pre_surgery_unadj_RAPIDO <- process_ancombc2(ancombc2_family_pre_surgery_unadj_RAPIDO, ps_family_pre_surgery_RAPIDO)
+saveRDS(ancombc2_df_family_pre_surgery_unadj_RAPIDO, file = here("Datasets", "ancombc2_df_family_pre_surgery_unadj_RAPIDO.rds"))
+saveRDS(ancombc2_family_pre_surgery_unadj_RAPIDO, file = here("Datasets", "ancombc2_family_pre_surgery_unadj_RAPIDO.rds"))
+
+###Phylum----
+
+ancombc2_phylum_basal_RAPIDO <- run_ancombc2(ps_phylum_basal_RAPIDO, "response + Sex", "response")
+ancombc2_df_phylum_basal_RAPIDO <- process_ancombc2(ancombc2_phylum_basal_RAPIDO, ps_phylum_basal_RAPIDO)
+saveRDS(ancombc2_df_phylum_basal_RAPIDO, file = here("Datasets", "ancombc2_df_phylum_basal_RAPIDO.rds"))
+saveRDS(ancombc2_phylum_basal_RAPIDO, file = here("Datasets", "ancombc2_phylum_basal_RAPIDO.rds"))
+
+ancombc2_phylum_basal_unadj_RAPIDO <- run_ancombc2(ps_phylum_basal_RAPIDO, "response", "response")
+ancombc2_df_phylum_basal_unadj_RAPIDO <- process_ancombc2(ancombc2_phylum_basal_unadj_RAPIDO, ps_phylum_basal_RAPIDO)
+saveRDS(ancombc2_df_phylum_basal_unadj_RAPIDO, file = here("Datasets", "ancombc2_df_phylum_basal_unadj_RAPIDO.rds"))
+saveRDS(ancombc2_phylum_basal_unadj_RAPIDO, file = here("Datasets", "ancombc2_phylum_basal_unadj_RAPIDO.rds"))
+
+ancombc2_phylum_pre_surgery_RAPIDO <- run_ancombc2(ps_phylum_pre_surgery_RAPIDO, "response + Sex", "response")
+ancombc2_df_phylum_pre_surgery_RAPIDO <- process_ancombc2(ancombc2_phylum_pre_surgery_RAPIDO, ps_phylum_pre_surgery_RAPIDO)
+saveRDS(ancombc2_df_phylum_pre_surgery_RAPIDO, file = here("Datasets", "ancombc2_df_phylum_pre_surgery_RAPIDO.rds"))
+saveRDS(ancombc2_phylum_pre_surgery_RAPIDO, file = here("Datasets", "ancombc2_phylum_pre_surgery_RAPIDO.rds"))
+
+ancombc2_phylum_pre_surgery_unadj_RAPIDO <- run_ancombc2(ps_phylum_pre_surgery_RAPIDO, "response", "response")
+ancombc2_df_phylum_pre_surgery_unadj_RAPIDO <- process_ancombc2(ancombc2_phylum_pre_surgery_unadj_RAPIDO, ps_phylum_pre_surgery_RAPIDO)
+saveRDS(ancombc2_df_phylum_pre_surgery_unadj_RAPIDO, file = here("Datasets", "ancombc2_df_phylum_pre_surgery_unadj_RAPIDO.rds"))
+saveRDS(ancombc2_phylum_pre_surgery_unadj_RAPIDO, file = here("Datasets", "ancombc2_phylum_pre_surgery_unadj_RAPIDO.rds"))
+
+##PICRUSt2 RAPIDO----
+#Sin ajustar (sin sufijo) y ajustado por sexo (_adjSex), como en el análisis general
+
+###Basal--------
+
+ancombc_picrust_basal_RAPIDO <- run_ancombc_picrust(ps_picrust_basal_RAPIDO)
+ancombc_picrust_basal_adjSex_RAPIDO <- run_ancombc_picrust(ps_picrust_basal_RAPIDO, "response + Sex")
+saveRDS(ancombc_picrust_basal_RAPIDO, here("Datasets", "ancombc_picrust_basal_RAPIDO.rds"))
+saveRDS(ancombc_picrust_basal_adjSex_RAPIDO, here("Datasets", "ancombc_picrust_basal_adjSex_RAPIDO.rds"))
+
+ancombc_picrust_df_basal_RAPIDO <- process_ancombc_picrust(ancombc_picrust_basal_RAPIDO, ps_picrust_basal_RAPIDO)
+ancombc_picrust_df_basal_adjSex_RAPIDO <- process_ancombc_picrust(ancombc_picrust_basal_adjSex_RAPIDO, ps_picrust_basal_RAPIDO)
+saveRDS(ancombc_picrust_df_basal_RAPIDO, here("Datasets", "ancombc_df_picrust_basal_RAPIDO.rds"))
+saveRDS(ancombc_picrust_df_basal_adjSex_RAPIDO, here("Datasets", "ancombc_picrust_df_basal_adjSex_RAPIDO.rds"))
+
+###Pre-surgery-------
+
+ancombc_picrust_pre_surgery_RAPIDO <- run_ancombc_picrust(ps_picrust_pre_surgery_RAPIDO)
+ancombc_picrust_pre_surgery_adjSex_RAPIDO <- run_ancombc_picrust(ps_picrust_pre_surgery_RAPIDO, "response + Sex")
+saveRDS(ancombc_picrust_pre_surgery_RAPIDO, here("Datasets", "ancombc_picrust_pre_surgery_RAPIDO.rds"))
+saveRDS(ancombc_picrust_pre_surgery_adjSex_RAPIDO, here("Datasets", "ancombc_picrust_pre_surgery_adjSex_RAPIDO.rds"))
+
+ancombc_picrust_df_pre_surgery_RAPIDO <- process_ancombc_picrust(ancombc_picrust_pre_surgery_RAPIDO, ps_picrust_pre_surgery_RAPIDO)
+ancombc_picrust_df_pre_surgery_adjSex_RAPIDO <- process_ancombc_picrust(ancombc_picrust_pre_surgery_adjSex_RAPIDO, ps_picrust_pre_surgery_RAPIDO)
+saveRDS(ancombc_picrust_df_pre_surgery_RAPIDO, here("Datasets", "ancombc_df_picrust_pre_surgery_RAPIDO.rds"))
+saveRDS(ancombc_picrust_df_pre_surgery_adjSex_RAPIDO, here("Datasets", "ancombc_picrust_df_pre_surgery_adjSex_RAPIDO.rds"))
+
+##KEGG KO RAPIDO----
+
+###Level1: Metabolism------
+
+####Basal------
+
+ancombc_kegg_basal_RAPIDO <- run_ancombc_picrust(ps_kegg_basal_RAPIDO)
+ancombc_kegg_basal_adjSex_RAPIDO <- run_ancombc_picrust(ps_kegg_basal_RAPIDO, "response + Sex")
+saveRDS(ancombc_kegg_basal_RAPIDO, here("Datasets", "ancombc_kegg_basal_RAPIDO.rds"))
+saveRDS(ancombc_kegg_basal_adjSex_RAPIDO, here("Datasets", "ancombc_kegg_basal_adjSex_RAPIDO.rds"))
+
+ancombc_kegg_df_basal_RAPIDO <- process_ancombc_kegg(ancombc_kegg_basal_RAPIDO, ps_kegg_basal_RAPIDO)
+ancombc_kegg_df_basal_adjSex_RAPIDO <- process_ancombc_kegg(ancombc_kegg_basal_adjSex_RAPIDO, ps_kegg_basal_RAPIDO)
+saveRDS(ancombc_kegg_df_basal_RAPIDO, here("Datasets", "ancombc_df_kegg_basal_RAPIDO.rds"))
+saveRDS(ancombc_kegg_df_basal_adjSex_RAPIDO, here("Datasets", "ancombc_kegg_df_basal_adjSex_RAPIDO.rds"))
+
+####Pre-surgery---------
+
+ancombc_kegg_pre_surgery_RAPIDO <- run_ancombc_picrust(ps_kegg_pre_surgery_RAPIDO)
+ancombc_kegg_pre_surgery_adjSex_RAPIDO <- run_ancombc_picrust(ps_kegg_pre_surgery_RAPIDO, "response + Sex")
+saveRDS(ancombc_kegg_pre_surgery_RAPIDO, here("Datasets", "ancombc_kegg_pre_surgery_RAPIDO.rds"))
+saveRDS(ancombc_kegg_pre_surgery_adjSex_RAPIDO, here("Datasets", "ancombc_kegg_pre_surgery_adjSex_RAPIDO.rds"))
+
+ancombc_kegg_df_pre_surgery_RAPIDO <- process_ancombc_kegg(ancombc_kegg_pre_surgery_RAPIDO, ps_kegg_pre_surgery_RAPIDO)
+ancombc_kegg_df_pre_surgery_adjSex_RAPIDO <- process_ancombc_kegg(ancombc_kegg_pre_surgery_adjSex_RAPIDO, ps_kegg_pre_surgery_RAPIDO)
+saveRDS(ancombc_kegg_df_pre_surgery_RAPIDO, here("Datasets", "ancombc_df_kegg_pre_surgery_RAPIDO.rds"))
+saveRDS(ancombc_kegg_df_pre_surgery_adjSex_RAPIDO, here("Datasets", "ancombc_kegg_df_pre_surgery_adjSex_RAPIDO.rds"))
+
+###Level2: CHO metabolism----
+
+####Basal--------
+
+ancombc_kegg_basal_level2_RAPIDO <- run_ancombc_picrust(ps_kegg_basal_level2_RAPIDO)
+ancombc_kegg_basal_level2_adjSex_RAPIDO <- run_ancombc_picrust(ps_kegg_basal_level2_RAPIDO, "response + Sex")
+saveRDS(ancombc_kegg_basal_level2_RAPIDO, here("Datasets", "ancombc_kegg_basal_level2_RAPIDO.rds"))
+saveRDS(ancombc_kegg_basal_level2_adjSex_RAPIDO, here("Datasets", "ancombc_kegg_basal_level2_adjSex_RAPIDO.rds"))
+
+ancombc_df_kegg_basal_level2_RAPIDO <- process_ancombc_kegg(ancombc_kegg_basal_level2_RAPIDO, ps_kegg_basal_level2_RAPIDO, desc_rank = "Phylum")
+ancombc_df_kegg_basal_level2_adjSex_RAPIDO <- process_ancombc_kegg(ancombc_kegg_basal_level2_adjSex_RAPIDO, ps_kegg_basal_level2_RAPIDO, desc_rank = "Phylum")
+saveRDS(ancombc_df_kegg_basal_level2_RAPIDO, here("Datasets", "ancombc_df_kegg_basal_level2_RAPIDO.rds"))
+saveRDS(ancombc_df_kegg_basal_level2_adjSex_RAPIDO, here("Datasets", "ancombc_df_kegg_basal_level2_adjSex_RAPIDO.rds"))
+
+####Pre-surgery-----
+
+ancombc_kegg_pre_surgery_level2_RAPIDO <- run_ancombc_picrust(ps_kegg_pre_surgery_level2_RAPIDO)
+ancombc_kegg_pre_surgery_level2_adjSex_RAPIDO <- run_ancombc_picrust(ps_kegg_pre_surgery_level2_RAPIDO, "response + Sex")
+saveRDS(ancombc_kegg_pre_surgery_level2_RAPIDO, here("Datasets", "ancombc_kegg_pre_surgery_level2_RAPIDO.rds"))
+saveRDS(ancombc_kegg_pre_surgery_level2_adjSex_RAPIDO, here("Datasets", "ancombc_kegg_pre_surgery_level2_adjSex_RAPIDO.rds"))
+
+ancombc_df_kegg_pre_surgery_level2_RAPIDO <- process_ancombc_kegg(ancombc_kegg_pre_surgery_level2_RAPIDO, ps_kegg_pre_surgery_level2_RAPIDO, desc_rank = "Phylum")
+ancombc_df_kegg_pre_surgery_level2_adjSex_RAPIDO <- process_ancombc_kegg(ancombc_kegg_pre_surgery_level2_adjSex_RAPIDO, ps_kegg_pre_surgery_level2_RAPIDO, desc_rank = "Phylum")
+saveRDS(ancombc_df_kegg_pre_surgery_level2_RAPIDO, here("Datasets", "ancombc_df_kegg_pre_surgery_level2_RAPIDO.rds"))
+saveRDS(ancombc_df_kegg_pre_surgery_level2_adjSex_RAPIDO, here("Datasets", "ancombc_df_kegg_pre_surgery_level2_adjSex_RAPIDO.rds"))
+
+###Level3: Glycolysis/Gluconegenesis-----
+
+####Basal------
+
+ancombc_kegg_basal_level3_RAPIDO <- run_ancombc_picrust(ps_kegg_basal_level3_RAPIDO)
+ancombc_kegg_basal_level3_adjSex_RAPIDO <- run_ancombc_picrust(ps_kegg_basal_level3_RAPIDO, "response + Sex")
+saveRDS(ancombc_kegg_basal_level3_RAPIDO, here("Datasets", "ancombc_kegg_basal_level3_RAPIDO.rds"))
+saveRDS(ancombc_kegg_basal_level3_adjSex_RAPIDO, here("Datasets", "ancombc_kegg_basal_level3_adjSex_RAPIDO.rds"))
+
+ancombc_df_kegg_basal_level3_RAPIDO <- process_ancombc_kegg(ancombc_kegg_basal_level3_RAPIDO, ps_kegg_basal_level3_RAPIDO, desc_rank = "Class")
+ancombc_df_kegg_basal_level3_adjSex_RAPIDO <- process_ancombc_kegg(ancombc_kegg_basal_level3_adjSex_RAPIDO, ps_kegg_basal_level3_RAPIDO, desc_rank = "Class")
+saveRDS(ancombc_df_kegg_basal_level3_RAPIDO, here("Datasets", "ancombc_df_kegg_basal_level3_RAPIDO.rds"))
+saveRDS(ancombc_df_kegg_basal_level3_adjSex_RAPIDO, here("Datasets", "ancombc_df_kegg_basal_level3_adjSex_RAPIDO.rds"))
+
+####Pre-surgery------
+
+ancombc_kegg_pre_surgery_level3_RAPIDO <- run_ancombc_picrust(ps_kegg_pre_surgery_level3_RAPIDO)
+ancombc_kegg_pre_surgery_level3_adjSex_RAPIDO <- run_ancombc_picrust(ps_kegg_pre_surgery_level3_RAPIDO, "response + Sex")
+saveRDS(ancombc_kegg_pre_surgery_level3_RAPIDO, here("Datasets", "ancombc_kegg_pre_surgery_level3_RAPIDO.rds"))
+saveRDS(ancombc_kegg_pre_surgery_level3_adjSex_RAPIDO, here("Datasets", "ancombc_kegg_pre_surgery_level3_adjSex_RAPIDO.rds"))
+
+ancombc_df_kegg_pre_surgery_level3_RAPIDO <- process_ancombc_kegg(ancombc_kegg_pre_surgery_level3_RAPIDO, ps_kegg_pre_surgery_level3_RAPIDO, desc_rank = "Class")
+ancombc_df_kegg_pre_surgery_level3_adjSex_RAPIDO <- process_ancombc_kegg(ancombc_kegg_pre_surgery_level3_adjSex_RAPIDO, ps_kegg_pre_surgery_level3_RAPIDO, desc_rank = "Class")
+saveRDS(ancombc_df_kegg_pre_surgery_level3_RAPIDO, here("Datasets", "ancombc_df_kegg_pre_surgery_level3_RAPIDO.rds"))
+saveRDS(ancombc_df_kegg_pre_surgery_level3_adjSex_RAPIDO, here("Datasets", "ancombc_df_kegg_pre_surgery_level3_adjSex_RAPIDO.rds"))
