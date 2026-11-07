@@ -36,6 +36,40 @@ cytometry_plot <- function(df, cells = "", per = "", title = "", y_lab = "", mom
   return(p)}
 
 
+cytometry_response_plot <- function(df, cells = "", x = "", per = "", p_labels = NULL, title = "", y_lab = ""){
+  df_plot <- df %>%
+    filter(Cells == cells) %>%
+    drop_na(response, all_of(per)) %>%
+    mutate(response = factor(response, levels = c("Non-responders", "Responders")))
+  p <- ggplot(df_plot, aes(x = .data[[x]], y = .data[[per]], fill = response)) +
+    geom_boxplot(outlier.shape = NA, color = "grey30", size = 0.4, alpha = 0.5,
+                 position = position_dodge(width = 0.8)) +
+    geom_point(aes(color = response), size = 2.5, alpha = 0.7,
+               position = position_jitterdodge(jitter.width = 0.15, dodge.width = 0.8, seed = 123)) +
+    scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
+    scale_color_manual(values = c("Responders" = "#147659", "Non-responders" = "#7C1010")) +
+    labs(title = title, x = "", y = y_lab) +
+    theme_classic() +
+    theme(
+      axis.text.x     = element_text(family = "Avenir Next", size = 14),
+      axis.text.y     = element_text(family = "Avenir Next", size = 15),
+      axis.title      = element_text(family = "Avenir Next", size = 15, face = "bold"),
+      plot.title      = element_text(family = "Avenir Next", size = 18, face = "bold"),
+      legend.text     = element_text(family = "Avenir Next", size = 13, margin = margin(r = 15)),
+      legend.title    = element_blank())
+  if (!is.null(p_labels)) {
+    y_range <- range(df_plot[[per]], na.rm = TRUE)
+    p <- p +
+      annotate("text",
+               x      = p_labels$x_pos,
+               y      = y_range[2] + 0.12 * diff(y_range),
+               label  = p_labels$label,
+               size   = 5,
+               family = "Avenir Next") +
+      scale_y_continuous(expand = expansion(mult = c(0.05, 0.2)))}
+  return(p)}
+
+
 
 #Correlations----
 

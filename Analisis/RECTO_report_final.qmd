@@ -185,6 +185,8 @@ Based on this classification, the "Responders" group includes a total of 18 pati
 
 # General table
 
+The following table describes the clinical and biochemical parameters of the participants. Biochemical parameters were only considered at baseline, before treatment, since most patients (approximately 86%) did not have blood tests available after neoadjuvant therapy.
+
 ```{r}
 #| label: tbl-General-all
 #| tbl-cap: General characteristics of all the included patients
@@ -192,20 +194,67 @@ Based on this classification, the "Responders" group includes a total of 18 pati
 Table_general <- recto_DB %>% 
   drop_na(response) %>% 
   select(Response = response, follow_up, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema2, `Chemotherapy administered` = QTesquema, 
-    dMMR, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, TN_size, `Tumour location` = localizacion, `Involved margin` = margen_afectacion, EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Albumin_1 = albumina_1, Neutrophils_1 = neutrofilos_1, Lymphocytes_1 = linfocitos_1, Platelets_1 = plaquetas_1, NLR_1, CEA_1, CEA_1_dic) %>% 
+    dMMR, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, TN, TN_size, `Tumour location` = localizacion, `Involved margin` = margen_afectacion, EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Albumin_1 = albumina_1, Neutrophils_1 = neutrofilos_1, Lymphocytes_1 = linfocitos_1, Platelets_1 = plaquetas_1, NLR_1, CEA_1, CEA_1_dic) %>% 
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Table_general
 ```
 
-## Kappa statistic - Surgery vs RMI/Endoscopy
+## Basal CEA, tumour stage and smoking status
 
-Cohen’s kappa coefficient was calculated to evaluate the level of agreement between the surgical pathological response and the response assessed by magnetic resonance imaging (MRI) or endoscopy. This analysis was restricted exclusively to patients with an available Mandard score. Patients were categorized into the 'Responders' group if they achieved a 'complete' response, while those with 'near-complete' or 'partial' responses were assigned to the 'Non-responders' group.
+Basal CEA was lower in Responders. To evaluate whether this difference could be explained by tumour burden or smoking status, quantile regression on the median of log(CEA + 1) was performed. Tumour burden was evaluated with the TN classification (TN_size: small = T1-T3 with N0-N1; big = T4 or N2) in all patients and with the basal tumour volume by MRI (cm^3^) in the patients with available data. Each factor was evaluated alone, both together, and together with response. P-values were obtained with 1,000 bootstrap samples.
 
-Overall, the level of agreement for both diagnostic tools was low compared to the post-surgical histopathological reference standard. In terms of interpretation, a kappa value up to 0.20 was considered slight, 0.21–0.40 fair, and 0.41–0.60 moderate. Additionally, the sensitivity (ability to detect true positives) and specificity (ability to detect true negatives) of both MRI and endoscopy were evaluated.
+```{r}
+#| label: quantile-regression-CEA
+#| tbl-cap: Quantile regression on the median of log(CEA basal + 1) according to TN stage, MRI tumour volume, smoking status and response
 
-**Kappa statistics: Mandard vs MRI Response and MRI sensibility and specificity**
+tau_val <- 0.5
+set.seed(123)
+
+CEA_datos <- recto_DB %>%
+  select(codigo_BB, CEA_1, response, TN_size, volumen_cm3_1, tabaco) %>%
+  drop_na(response, CEA_1) %>%
+  mutate(logCEA_1 = log1p(CEA_1),
+         volumen_cm3_1 = as.numeric(volumen_cm3_1),
+         response = factor(response, levels = c("Non-responders", "Responders")),
+         TN_size = factor(TN_size, levels = c("small", "big")),
+         tabaco = factor(tabaco, levels = c("2.no", "1.si", "3.exfumador")))
+
+CEA_ajustes <- tibble(
+  model = c("Response", "TN size", "Smoking", "TN size + smoking", "Response + TN size + smoking",
+            "MRI volume", "MRI volume + smoking", "Response + MRI volume + smoking"),
+  formula = c("logCEA_1 ~ response", "logCEA_1 ~ TN_size", "logCEA_1 ~ tabaco", "logCEA_1 ~ TN_size + tabaco",
+              "logCEA_1 ~ response + TN_size + tabaco", "logCEA_1 ~ volumen_cm3_1",
+              "logCEA_1 ~ volumen_cm3_1 + tabaco", "logCEA_1 ~ response + volumen_cm3_1 + tabaco")) %>%
+  mutate(
+    test = purrr::map(
+      formula,
+      ~ {
+        datos <- CEA_datos %>% drop_na(all_of(all.vars(as.formula(.x))))
+        modelo <- rq(as.formula(.x), data = datos, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000) %>%
+          mutate(n = nrow(datos))})) %>%
+  unnest(test) %>%
+  filter(term != "(Intercept)") %>%
+  select(model, n, term, estimate, p.value)
+CEA_ajustes
+
+```
+
+Neither the TN classification (p = 0.27), the basal tumour volume by MRI (p = 0.08) nor smoking status were significantly associated with basal CEA, and tumour volume was similar between Responders and Non-responders (median 6.0 vs 5.9 cm^3^). The lower basal CEA in Responders remained significant after adjusting for TN classification and smoking status (estimate = −0.57, p = 0.046; n = 52) and after adjusting for MRI tumour volume and smoking status (estimate = −0.77, p = 0.02; n = 39). Therefore, the difference in basal CEA between Responders and Non-responders does not seem to be explained by tumour burden or smoking status.
+
+## Kappa statistic - Response vs MRI/Endoscopy
+
+Cohen’s kappa coefficient was calculated to evaluate the level of agreement between the response group (Responders vs Non-responders) and the response assessed by magnetic resonance imaging (MRI) or endoscopy after neoadjuvant therapy. This analysis included all patients with an available response group, both those with a Mandard score and those without surgery. MRI and endoscopic assessments were categorized into the 'Responders' group if they showed a 'complete' response, while those with 'near-complete' or 'partial' responses were assigned to the 'Non-responders' group.
+
+In terms of interpretation, a kappa value up to 0.20 was considered slight, 0.21–0.40 fair, and 0.41–0.60 moderate. Additionally, the sensitivity (ability to detect true positives) and specificity (ability to detect true negatives) of both MRI and endoscopy were evaluated.
+
+The agreement between MRI and the response group was fair and statistically significant (kappa = 0.34, p = 0.01; n = 56), with a sensitivity of 0.44 (95% CI 0.20–0.70) and a specificity of 0.88 (95% CI 0.73–0.96). The agreement between endoscopy and the response group was slight and not significant (kappa = 0.13, p = 0.34; n = 53), with a sensitivity of 0.47 (95% CI 0.23–0.72) and a specificity of 0.67 (95% CI 0.49–0.81). It should be noted that patients without surgery (Watch and Wait) were classified as Responders based on a sustained clinical complete response, which is partly assessed by MRI and endoscopy; therefore, the agreement may be overestimated compared with the analysis restricted to patients with a Mandard score (MRI kappa = 0.10; endoscopy kappa = −0.05).
+
+**Kappa statistics: Response vs MRI Response and MRI sensibility and specificity**
 
 ```{r}
 #| label: kappa-index-mandard-MRI
@@ -224,7 +273,7 @@ kappa_index <- recto_DB %>%
     response = factor(response, levels = c("Responders", "Non-responders")))
 
 kappa_complete1 <- kappa_index %>% 
-  filter(!is.na(mandard), !is.na(respuesta_RM_k)) %>% 
+  filter(!is.na(respuesta_RM_k)) %>%
   select(respuesta_RM_k, response)
   
 tabla1_kappa <-  kappa_complete1 %>%
@@ -236,13 +285,13 @@ kappa2(kappa_complete1)
 epi.tests(tabla1_kappa)
 ```
 
-**Kappa statistics: Mandard vs Endoscopy Response and Endoscopy sensibility and specificity.**
+**Kappa statistics: Response vs Endoscopy Response and Endoscopy sensibility and specificity.**
 
 ```{r}
 #| label: kappa-index-mandard-endoscopy
 
 kappa_complete2 <- kappa_index %>% 
-  filter(!is.na(mandard), !is.na(respuesta_endoscopia_k)) %>% 
+  filter(!is.na(respuesta_endoscopia_k)) %>%
   select(respuesta_endoscopia_k, response)
 
 tabla2_kappa <-  kappa_complete2 %>%
@@ -320,11 +369,10 @@ resonancia_ajustes
 
 # Tumour Infiltrating Lymphocytes (TILs)
 
-For each biopsy, evaluable tumor fragments or regions of interest (ROIs) were manually selected, excluding areas of necrosis, acellular mucin, hemorrhage, processing artifacts, and non-tumoral tissue. Positive cells were quantified within the selected ROIs using QuPath software, generating a single measurement for each marker expressed as cell density (positive cells/mm²). Cell density was calculated by dividing the total number of immunoreactive cells detected within the ROIs by the total analyzed ROI area.
+For each biopsy, evaluable tumor fragments or regions of interest (ROIs) were manually selected, excluding areas of necrosis, acellular mucin, hemorrhage, processing artifacts, and non-tumoral tissue. Positive cells were quantified within the selected ROIs using QuPath software, generating a single measurement for each marker expressed as cell density (positive cells/mm²). Cell density was calculated by dividing the total number of immunoreactive cells detected within the ROIs by the total analyzed ROI area. The populations analysed were CD3+, CD4+, CD8+ and CD15+ cells.
 
 The biopsy Immunoscore (ISB) was calculated according to the methodology described by Sissy et al. (2020, 2023). Briefly, CD3+ and CD8+ cell densities were converted into percentiles, and the mean percentile value was subsequently transformed into a final percentile score representing the ISB.
 
-In addition, an immune infiltration score was developed based on CD3+, CD4+, and CD8+ cell densities. For each marker, samples were dichotomized according to the median value of the study cohort and assigned a score of 0 (≤ median) or 1 (> median). The individual scores were summed to generate a composite infiltration score ranging from 0 to 3, which was subsequently categorized as low, intermediate, or high immune infiltration.
 
 ```{r}
 #| label: tbl-TILS
@@ -332,8 +380,7 @@ In addition, an immune infiltration score was developed based on CD3+, CD4+, and
 
 Table_TILs <- recto_DB %>% 
   drop_na(response) %>% 
-  select(Response = response, `CD3 density`= cd3_density, `CD4 density` = cd4_density, `CD8 density` = cd8_density, `CD15 density` = cd15_density, ISB_category, nivel_infil_total, nivel_infil_cd3,
-         nivel_infil_cd4, nivel_infil_cd8, ratio_CD4_CD8) %>% 
+  select(Response = response, `CD3 density`= cd3_density, `CD4 density` = cd4_density, `CD8 density` = cd8_density, `CD15 density` = cd15_density, ISB_category, ratio_CD4_CD8) %>% 
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
@@ -354,54 +401,31 @@ summary(cd4_infiltration_adjusted_sex)
 
 # Cytometry
 
-The following table compares, at baseline, post-RT (only for RAPIDO scheme) and post-NAT each one of the markers between Responders and Non-responders.To evaluate potential differences between groups, we took into account the p-value, not the adjusted (q-value).
+The following table compares the percentage of each cytometry population between Responders and Non-responders at baseline and post-NAT. Comparisons were performed with quantile regression on the median adjusted by sex (per ~ response + sex). P-values were obtained with 1,000 bootstrap samples and adjusted for multiple comparisons with the Benjamini-Hochberg method within each moment (p-adjusted). The number of patients varies between populations (basal: 13–17 Responders and 27–39 Non-responders; post-NAT: 12–16 Responders and 27–35 Non-responders).
 
-## Cytometry - Table Responders vs Non-responders
+## Table Basal-Post-NAT
 
 ```{r}
 #| label: Table-cytometry
-#| tbl-cap: Basal, post-radiotherapy (RT) post-neoadjuvant therapy (post-NAT) cytometry biomarkers
-
-Table_cytometry <- citometry_wide %>% 
-  drop_na(response) %>% 
-  select(-codigo_BB) %>% 
-  rename(Sex = sexo, Response = response, Scheme = esquema2) %>%
-  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
-                                        all_dichotomous() ~ "categorical")) %>% 
-  add_p() %>% 
-  add_q()
-Table_cytometry
-  
-```
-
-### Basal
-
-In addition to comparing baseline percentage values, comparisons were performed after adjusting for sex using quantile regression. This method specifically evaluates median differences between the treatment response groups while controlling for sex.
-
-```{r}
-#| label: Cytometry-populations-significantly-different-basal
-
-citometria_significativas_basal <- cytometry_long %>%
-  filter(moment == "Basal") %>% 
-  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
-         sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
-  nest(data = -Cells) %>%
-  mutate(test = purrr::map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.1) %>%
-  select(Cells, p.value, p.adjust) %>% 
-  arrange(p.value) %>% 
-  mutate(moment = "Basal") %>% 
-  relocate(moment)
+#| tbl-cap: Basal and post-neoadjuvant therapy (post-NAT) cytometry biomarkers. Median (Q1, Q3). p-value - quantile regression on the median adjusted by sex. p-adjusted - Benjamini-Hochberg within each moment
 
 set.seed(123)
-citometria_significativas_basal_ajuste_regquant <- cytometry_long %>%
-  filter(moment == "Basal") %>%
+
+cytometry_B_PT <- cytometry_long %>%
+  filter(moment %in% c("Basal", "Post_NAT")) %>%
+  drop_na(response, per) %>%
   mutate(response = factor(response, levels = c("Non-responders", "Responders")),
-         sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
-  drop_na(response) %>% 
-  nest(data = -Cells) %>%
+         sexo = factor(sexo, levels = c("Male", "Female")))
+
+cytometry_medianas <- cytometry_B_PT %>%
+  group_by(moment, Cells, response) %>%
+  summarise(median_IQR = sprintf("%.2f (%.2f, %.2f)", median(per), quantile(per, 0.25), quantile(per, 0.75)),
+            .groups = "drop") %>%
+  pivot_wider(names_from = response, values_from = median_IQR)
+
+cytometry_regquant <- cytometry_B_PT %>%
+  nest(data = -c(moment, Cells)) %>%
+  arrange(moment, Cells) %>%
   mutate(
     test = purrr::map(
       data,
@@ -414,486 +438,91 @@ citometria_significativas_basal_ajuste_regquant <- cytometry_long %>%
   mutate(
     coef_name = case_when(
       term == "responseResponders" ~ "response",
-      term == "sexoFemale" ~ "sexo"))%>% 
-  select(Cells, coef_name, estimate, p.value) %>%
+      term == "sexoFemale" ~ "sexo"))%>%
+  select(moment, Cells, coef_name, estimate, p.value) %>%
   pivot_wider(
     names_from = coef_name,
     values_from = c(estimate, p.value),
     names_sep = "_") %>%
-  mutate(
-    p.adjust = p.adjust(p.value_response, method = "BH"),
-    moment = "Basal_adj_sexo_regcuant") %>%
-  filter(p.value_response < 0.1) %>%
-  arrange(p.value_response) %>%
-  relocate(moment)
+  group_by(moment) %>%
+  mutate(p.adjust = p.adjust(p.value_response, method = "BH")) %>%
+  ungroup()
 
+Table_cytometry <- cytometry_medianas %>%
+  left_join(cytometry_regquant %>% select(moment, Cells, p.value_response, p.adjust), by = c("moment", "Cells")) %>%
+  mutate(across(c(p.value_response, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))),
+         Cells = factor(Cells, levels = unique(cytometry_long$Cells))) %>%
+  pivot_wider(names_from = moment,
+              values_from = c(`Non-responders`, Responders, p.value_response, p.adjust),
+              names_glue = "{moment}_{.value}",
+              names_vary = "slowest") %>%
+  arrange(Cells)
 
-citometria_significativas_basal_ajuste_regquant_b <- citometria_significativas_basal_ajuste_regquant %>% 
-  select(moment, Cells, p.value_response, p.adjust) %>% 
-  rename(p.value = p.value_response)
-
-
-citometria_significativas_basal <- rbind(citometria_significativas_basal, citometria_significativas_basal_ajuste_regquant_b)
-citometria_significativas_basal
-
-
-Adjusted_basal <- cytometry_long %>% 
-  filter(moment == "Basal") %>% 
-  select(-moment) %>% 
-  drop_na(response) %>% 
-  inner_join(citometria_significativas_basal_ajuste_regquant, by = "Cells") %>% 
-  mutate(
-    per_adj = per - if_else(sexo == "Female",
-                            estimate_sexo,
-                            0))
+Table_cytometry %>%
+  knitr::kable(col.names = c("Cells", rep(c("Non-responders", "Responders", "p-value", "p-adjusted"), 2)),
+               align = "lcccccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Basal" = 4, "Post-NAT" = 4))
 
 ```
 
-#### Graphs: Basal
+At baseline, the KLRG1-CD28+ population was lower in Responders (median 2.24% vs 3.67%, p = 0.029), and in the post-NAT sample the CD11b+PDL1+ population was lower in Responders (median 1.13% vs 1.80%, p = 0.018). Neither of them was significant after adjusting for multiple comparisons (p-adjusted = 0.606 and 0.368, respectively), and no other population showed differences between response groups.
 
-To visualize the adjustment and the differences among the populations that showed the most substantial changes across any of the approaches, both the observed raw values and the adjusted values—removing the effect of sex according to the quantile regression—were plotted.
+## Changes Basal vs Post-NAT
 
-```{r}
-#| label: Cytometry-significant-populations-basal
-#| fig-cap: Cytometry markers with higher changes between Responders and Non-responders in the basal sample
-#| fig-width: 11
-#| fig-height: 7
-
-A <- cytometry_plot(
-  df    = Adjusted_basal, 
-  cells = "klrg1neg_cd28pos", 
-  per   = "per_adj", 
-  title = "Adjusted data (p-value model = 0.03)", 
-  y_lab = "Basal %KLGR1-CD28+ \n(distribution of adjusted data by sex)")
-
-B <- cytometry_plot(
-  df        = Adjusted_basal, 
-  cells     = "klrg1neg_cd28pos", 
-  per       = "per", 
-  title     = "Raw data", 
-  y_lab     = "Basal %KLGR1-CD28+ \n(from single viable cells)",
-  add_stats = TRUE)
-
-ggarrange(A, B,
-          labels = c("A", "B"),
-          ncol = 2, nrow = 1, common.legend = TRUE, legend = "top")
-```
-
-### Post-NAT
-
-In the post-NAT sample, an unadjusted Wilcoxon rank-sum test and a sex-adjusted quantile regression were performed. Additionally, we evaluated multi-variable models adjusting for both 'sex + baseline value' and 'sex + treatment scheme'. Ultimately, adjusting for the baseline value did not provide any additional descriptive value, and adjusting for treatment was mathematically unfeasible because nearly all patients in the 'Responders' group underwent the RAPIDO protocol. Consequently, comparisons were conducted using two different approaches: first, analyzing the entire cohort across all treatment groups, and second, restricting the analysis exclusively to patients who received the RAPIDO protocol. This secondary analysis was necessary because oncological treatment per se significantly affects immune populations; therefore, pooling multiple heterogeneous treatment schemes could introduce a relevant confounding factor.
-
-**ALL TREATMENT SCHEMES**
-
-When considering the entire patient cohort, no statistically significant differences were observed in the post-NAT samples. The following table displays the immune populations that reached a p-value \< 0.10 (non-significant) via either the Wilcoxon test or quantile regression. 
-
-```{r}
-#| label: Cytometry-populations-significantly-different-postNAT
-
-momento_basal <- cytometry_long %>% 
-  filter(moment == "Basal") %>% 
-  rename(Num_cells_Basal = Num_cells,
-         per_basal = per) %>% 
-  select(-moment, -response, -sexo, -esquema2)
-
-momento_PT <- cytometry_long %>%
-  filter(moment == "Post_NAT") %>% 
-  left_join(momento_basal, by = c("codigo_BB", "Cells")) %>% 
-  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
-         sexo = factor(sexo, levels = c("Male", "Female"))) 
-
-
-citometria_significativas_PT <- momento_PT %>%
-  nest(data = -Cells) %>%
-  mutate(test = purrr::map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.1) %>%
-  select(Cells, p.value, p.adjust) %>% 
-  arrange(p.value) %>% 
-  mutate (moment = "Post_NAT") %>% 
-  relocate(moment)
-
-citometria_significativas_PT_ajuste_regquant <- momento_PT %>%
-  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
-         sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
-  drop_na(response) %>% 
-  nest(data = -Cells) %>%
-  mutate(
-    test = purrr::map(
-      data,
-      ~ {
-        modelo <- rq(per ~ response + sexo, data = .x, tau = tau_val)
-        tidy(modelo,
-             se.type = "boot",
-             R = 1000)})) %>%
-  unnest(test) %>%
-  filter(term %in% c("responseResponders", "sexoFemale")) %>%
-  mutate(
-    coef_name = case_when(
-      term == "responseResponders" ~ "response",
-      term == "sexoFemale" ~ "sexo"))%>% 
-  select(Cells, coef_name, estimate, p.value) %>%
-  pivot_wider(
-    names_from = coef_name,
-    values_from = c(estimate, p.value),
-    names_sep = "_") %>%
-  mutate(
-    p.adjust = p.adjust(p.value_response, method = "BH"),
-    moment = "PT_adj_sexo_regcuant") %>%
-  filter(p.value_response < 0.1) %>%
-  arrange(p.value_response) %>%
-  relocate(moment)
-
-
-#Adjusting by sex and basal moment
-citometria_significativas_PT_ajuste_regquant_2 <- momento_PT %>%
-  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
-         sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
-  drop_na(response) %>% 
-  nest(data = -Cells) %>%
-  mutate(
-    test = purrr::map(
-      data,
-      ~ {
-        modelo <- rq(per ~ response + sexo + per_basal, data = .x, tau = tau_val)
-        tidy(modelo,
-             se.type = "boot",
-             R = 1000)})) %>%
-  unnest(test) %>%
-  filter(term %in% c("responseResponders", "sexoFemale" , "per_basal")) %>%
-  mutate(
-    coef_name = case_when(
-      term == "responseResponders" ~ "response",
-      term == "sexoFemale" ~ "sexo",
-      term == "per_basal" ~ "per_basal")
-  )%>% 
-  select(Cells, coef_name, estimate, p.value) %>%
-  pivot_wider(
-    names_from = coef_name,
-    values_from = c(estimate, p.value),
-    names_sep = "_") %>%
-  mutate(
-    p.adjust = p.adjust(p.value_response, method = "BH"),
-    moment = "PT_adj_sexo_perBasal_regcuant") %>%
-  filter(p.value_response < 0.1) %>%
-  arrange(p.value_response) %>%
-  relocate(moment)
-
-citometria_significativas_PT_ajuste_regquant_b <- citometria_significativas_PT_ajuste_regquant %>% 
-  select(moment, Cells, p.value_response, p.adjust) %>% 
-  rename(p.value = p.value_response)
-
-citometria_significativas_PT_ajuste_regquant_2_b <- citometria_significativas_PT_ajuste_regquant_2 %>% 
-  select(moment, Cells, p.value_response, p.adjust) %>% 
-  rename(p.value = p.value_response)
-
-citometria_significativas_PT2 <- rbind(citometria_significativas_PT, citometria_significativas_PT_ajuste_regquant_b)
-citometria_significativas_PT2 <- rbind(citometria_significativas_PT2, citometria_significativas_PT_ajuste_regquant_2_b)
-citometria_significativas_PT2 
-
-
-Adjusted_PT_sexo <- momento_PT %>% 
-  select(-moment) %>% 
-  drop_na(response) %>% 
-  inner_join(citometria_significativas_PT_ajuste_regquant , by = "Cells") %>% 
-  mutate(
-    per_adj_sexo = per - if_else(sexo == "Female",
-                                 estimate_sexo,0))
-
-Adjusted_PT_sexo_basal <- momento_PT %>% 
-  select(-moment) %>% 
-  drop_na(response) %>% 
-  inner_join(citometria_significativas_PT_ajuste_regquant_2 , by = "Cells") %>% 
-  mutate(
-    per_adj_sexo_basal = per - (if_else(sexo == "Female",
-                                 estimate_sexo,0) + (estimate_per_basal * per_basal)))
-
-```
-
-#### Graphs: Post-NAT
-
-```{r}
-#| label: Cytometry-populations-significantly-different-postNAT-plot
-#| fig-cap: Cytometry markers with higher changes between Responders and Non-responders in the postNAT sample
-#| fig-width: 11
-#| fig-height: 11
-
-A <- cytometry_plot(
-  df        = cytometry_long, 
-  cells     = "P3_LDN_cd11bneg", 
-  per       = "per", 
-  moment    = "Post_NAT",
-  title     = "Raw data", 
-  y_lab     = "%Post-NAT LDN CD11b- \n(from LDN)",
-  add_stats = TRUE)
-
-B <- cytometry_plot(
-  df        = cytometry_long, 
-  cells     = "cd11pos_pdl1pos", 
-  per       = "per", 
-  moment    = "Post_NAT",
-  title     = "Raw data", 
-  y_lab     = "%Post-NAT CD11+PDL1+ \n(from LDN)",
-  add_stats = TRUE)
-
-C <- cytometry_plot(
-  df    = Adjusted_PT_sexo, 
-  cells = "cd11pos_pdl1pos", 
-  per   = "per_adj_sexo", 
-  title = "Adjusted data (p-value model = 0.023)", 
-  y_lab = "%Post-NAT CD11+PDL1+ \n(distribution of adjusted data by sex)")
-
-D <- cytometry_plot(
-  df    = Adjusted_PT_sexo_basal, 
-  cells = "cd11pos_pdl1pos", 
-  per   = "per_adj_sexo_basal", 
-  title = "Adjusted data (p-value model = 0.049)", 
-  y_lab = "%Post-NAT CD11+PDL1+ \n(distribution of adjusted data by sex and basal)")
-
-ggarrange(A, B, C, D,
-          labels = c("A", "B", "C", "D"),
-          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
-
-```
-
-**PATIENTS WITH RAPIDO SCHEME**
-
-The same approach was applied, but restricting the analysis exclusively to patients undergoing the RAPIDO protocol. Statistically significant differences or trends were identified among patients following the RAPIDO scheme between 'Non-responders' and 'Responders' when using both the unadjusted percentages (based on raw data) and the sex-adjusted percentages. Conversely, no significant differences or trends were observed in the quantile regression analysis adjusted for both sex and baseline percentage. The table below presents the immune populations that exhibited the most substantial changes.
-
-```{r}
-#| label: Cytometry-populations-significantly-different-postNAT-RAPIDO
-
-citometria_RAPIDO_PT <- momento_PT %>%
-  filter(esquema2 == "RAPIDO") %>% 
-  nest(data = -Cells) %>%
-  mutate(test = purrr::map(.x=data, ~wilcox.test(per~response, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.1) %>%
-  select(Cells, p.value, p.adjust) %>% 
-  arrange(p.value) %>% 
-  mutate (moment = "Post_NAT_RAPIDO") %>% 
-  relocate(moment)
-
-
-set.seed(123)
-
-citometria_RAPIDO_PT_regquant <- momento_PT %>%
-  filter(esquema2 == "RAPIDO") %>% 
-  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
-         sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
-  drop_na(response) %>% 
-  nest(data = -Cells) %>%
-  mutate(
-    test = purrr::map(
-      data,
-      ~ {
-        modelo <- rq(per ~ response + sexo, data = .x, tau = tau_val)
-        tidy(modelo,
-             se.type = "boot",
-             R = 1000 )})) %>%
-  unnest(test) %>%
-  filter(term %in% c("responseResponders", "sexoFemale")) %>%
-  mutate(
-    coef_name = case_when(
-      term == "responseResponders" ~ "response",
-      term == "sexoFemale" ~ "sexo"))%>% 
-  select(Cells, coef_name, estimate, p.value) %>%
-  pivot_wider(
-    names_from = coef_name,
-    values_from = c(estimate, p.value),
-    names_sep = "_") %>%
-  mutate(
-    p.adjust = p.adjust(p.value_response, method = "BH"),
-    moment = "PT_adj_sexo_regcuant_RAPIDO") %>%
-  filter(p.value_response < 0.1) %>%
-  arrange(p.value_response) %>%
-  relocate(moment)
-
-citometria_RAPIDO_PT_regquant_b <- citometria_RAPIDO_PT_regquant %>% 
-  select(moment, Cells, p.value_response, p.adjust) %>% 
-  rename(p.value = p.value_response)
-
-
-set.seed(123)
-
-citometria_RAPIDO_PT_regquant2 <- momento_PT %>%
-  filter(esquema2 == "RAPIDO") %>% 
-  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
-         sexo = factor(sexo, levels = c("Male", "Female"))) %>% 
-  drop_na(response) %>% 
-  nest(data = -Cells) %>%
-  mutate(
-    test = purrr::map(
-      data,
-      ~ {
-        modelo <- rq(per ~ response + sexo + per_basal, data = .x, tau = tau_val)
-        tidy(modelo,
-             se.type = "boot",
-             R = 1000)})) %>%
-  unnest(test) %>%
-  filter(term %in% c("responseResponders", "sexoFemale" , "per_basal")) %>%
-  mutate(
-    coef_name = case_when(
-      term == "responseResponders" ~ "response",
-      term == "sexoFemale" ~ "sexo",
-      term == "per_basal" ~ "per_basal"))%>% 
-  select(Cells, coef_name, estimate, p.value) %>%
-  pivot_wider(
-    names_from = coef_name,
-    values_from = c(estimate, p.value),
-    names_sep = "_") %>%
-  mutate(
-    p.adjust = p.adjust(p.value_response, method = "BH"),
-    moment = "PT_adj_sexo_perBasal_regcuant") %>%
-  filter(p.value_response < 0.1) %>%
-  arrange(p.value_response) %>%
-  relocate(moment)
-
-citometria_RAPIDO_PT_regquant2_b <- citometria_RAPIDO_PT_regquant2 %>% 
-  select(moment, Cells, p.value_response, p.adjust) %>% 
-  rename(p.value = p.value_response)
-
-citometria_sig_PT <- rbind(citometria_RAPIDO_PT, citometria_RAPIDO_PT_regquant_b)
-citometria_sig_PT <- rbind(citometria_sig_PT, citometria_RAPIDO_PT_regquant2_b)
-
-citometria_sig_PT
-
-```
-
-#### Graphs: Post-NAT RAPIDO
-
-```{r}
-#| label: Cytometry-populations-significantly-different-postNAT-RAPIDO-plot
-#| fig-cap:  Cytometry markers with higher changes between Responders and Non-responders in the postNAT sample in patients with RAPIDO scheme
-#| fig-width: 10
-#| fig-height: 11
-
-Adjusted_PT_RAPIDO <- momento_PT %>% 
-  filter(esquema2 == "RAPIDO") %>% 
-  select(-moment) %>% 
-  drop_na(response) %>% 
-  inner_join(citometria_RAPIDO_PT_regquant, by = "Cells") %>% 
-  mutate(
-    per_adj = per - if_else(sexo == "Female",
-                            estimate_sexo,
-                            0))
-
-PT_RAPIDO <- momento_PT %>% 
-  filter(esquema2 == "RAPIDO") 
-
-A <- cytometry_plot(
-  df        = PT_RAPIDO,
-  cells     = "cd3pos_tcrgdpos",
-  per       = "per",
-  title     = "Raw data",
-  y_lab     = "Post-NAT %CD3+TCRgd+ \n(from single viable cells)",
-  add_stats = TRUE)
-
-B <- cytometry_plot(
-  df        = PT_RAPIDO,
-  cells     = "LDN_cd33dim_hladrneg",
-  per       = "per",
-  title     = "Raw data",
-  y_lab     = "Post-NAT %CD33dim HLADR-",
-  add_stats = TRUE)
-
-C <- cytometry_plot(
-  df    = Adjusted_PT_RAPIDO,
-  cells = "cd11bpos_cd14pos_cd33pos_hladrneg",
-  per   = "per_adj",
-  title = "Distribution adjusted by sex (p = 0.07)",
-  y_lab = "Post-NAT %CD11+CD14+CD33+ \nHLDR-")
-
-
-ggarrange(A, B, C,
-          labels = c("A", "B", "C"),
-          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
-
-```
-
-### Basal vs Post_NAT
-
-The following are the populations that showed the most significant changes in any of the groups; comparisons were made using paired, non-parametric tests (Basal vs. Post-NAT). Only significant comparisons in one of the groups according with the unadjusted p-value are presented. 
-
-**Responders**
-
-```{r}
-#| label: Cytometry-populations-significantly-different-good-responders-paired
-#| fig-cap:  Cytometry markers with higher changes between Basal and postNAT samples in Responders.
-
-cytometry_wide_3 <- cytometry_long %>% 
-  select(-Num_cells) %>% 
-  pivot_wider(names_from = moment, values_from = per)
-
-sig__BvsPT_GR <- cytometry_wide_3 %>%
-  filter(response == "Responders") %>% 
-  arrange(Cells, codigo_BB) %>% 
-  nest(data = -Cells) %>%
-  mutate(test = purrr::map(.x=data, ~wilcox.test(Pair(Basal, Post_NAT)~1, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(Cells, p.value, p.adjust) %>% 
-  arrange(p.value)
-sig__BvsPT_GR 
-
-```
-
-**Non-responders**
-
-```{r}
-#| label: Cytometry-populations-significantly-different-bad-responders-paired
-#| fig-cap:  Cytometry markers with higher changes between Basal and postNAT samples in Non-responders.
-
-sig__BvsPT_BR <- cytometry_wide_3 %>%
-  filter(response == "Non-responders") %>% 
-  arrange(Cells, codigo_BB) %>% 
-  nest(data = -Cells) %>%
-  mutate(test = purrr::map(.x=data, ~wilcox.test(Pair(Basal, Post_NAT)~1, data=.x) %>% tidy))%>%
-  unnest(test) %>% 
-  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(Cells, p.value, p.adjust) %>% 
-  arrange(p.value)
-sig__BvsPT_BR 
-```
-
-### Changes Basal vs Post-NAT
-
-The previous analyses evaluate whether each population changes from basal to post-NAT within each response group. In this section, the change itself is compared between Responders and Non-responders, that is, whether the change of a population during the neoadjuvant therapy is different between both groups. Only patients with both samples (basal and post-NAT) were included: 48 patients (15 Responders and 33 Non-responders), although the number varies between populations.
+In this section, the change of each population between basal and post-NAT is compared between Responders and Non-responders, that is, whether the change of a population during the neoadjuvant therapy is different between both groups. Only patients with both samples (basal and post-NAT) were included: 48 patients (15 Responders and 33 Non-responders), although the number varies between populations (8–15 Responders and 20–33 Non-responders; see the table below).
 
 The change was calculated for each patient and population as the **log2 ratio**: log2(Post-NAT % / Basal %). A value of 0 indicates no change, +1 indicates that the percentage doubles and -1 that it decreases by half. The log2 ratio was used instead of the absolute difference (Post-NAT % - Basal %) for the following reasons:
 
 -   The populations are measured on very different scales (from less than 1% to more than 60%), and the absolute difference depends on the basal level: patients with higher basal percentages show larger absolute changes. In most populations the absolute difference was negatively correlated with the basal value (Spearman rho down to -0.79). The log2 ratio measures proportional changes, which are comparable between patients and populations with different basal levels.
 -   The relative change ((Post-NAT - Basal) / Basal x 100) is asymmetric: it is limited to -100% when the population decreases, but it has no upper limit when it increases, and it reaches very high values when the basal percentage is small. The log2 ratio is symmetric (doubling and halving have the same magnitude, +1 and -1). In the Wilcoxon test, the relative change and the log2 ratio give the same result, because both order the patients in the same way.
 
-As in the basal and post-NAT samples, the log2 ratio was compared between Responders and Non-responders with a Wilcoxon rank-sum test (unadjusted) and with a quantile regression adjusted by sex (log2 ratio ~ response + sex, median). Additionally, a quantile regression adjusted by sex and basal value was performed: log2(Post-NAT %) ~ response + sex + log2(Basal %). This model is equivalent to adjusting the log2 ratio by the basal value (the coefficient and p-value of response are identical), but it is easier to interpret. The log2 ratio assumes that the post-NAT value follows the basal value in a 1:1 proportion, whereas this model estimates that relationship. When a population differs between response groups at basal, part of the difference in the change can be due to **regression to the mean**: patients with high basal values tend to decrease and patients with low basal values tend to increase, even without any effect of the treatment. Both approaches answer different questions: the log2 ratio evaluates whether the change is different between Responders and Non-responders, and the model adjusted by basal value evaluates whether patients starting from the same basal level reach different post-NAT levels. Because response groups are not randomised and some populations differ at basal, both results are shown.
-
-P-values were adjusted for multiple comparisons with the Benjamini-Hochberg method (p.adjust). Only populations with p-value \< 0.05 in any of the approaches are shown.
+The log2 ratio was compared between Responders and Non-responders with a Wilcoxon rank-sum test, and p-values were adjusted for multiple comparisons with the Benjamini-Hochberg method (p-adjusted). This analysis was not adjusted by sex: since the change is calculated within each patient (each patient is compared with himself/herself), the factors that do not change over time, such as sex, are cancelled out. Additionally, it was verified that sex was not associated with the log2 ratio in any population (quantile regression log2 ratio ~ response + sex, all p-values for sex \> 0.05).
 
 ```{r}
 #| label: Cytometry-populations-changes-basal-postNAT
+#| tbl-cap: Change of each cytometry population between basal and post-NAT (log2 ratio Post-NAT/Basal) in patients with paired samples. Median (Q1, Q3). n - number of patients with paired samples. p-value - Wilcoxon rank-sum test. p-adjusted - Benjamini-Hochberg
 
 changes_BvsPT <- cytometry_changes %>%
-  drop_na(response) %>%
+  drop_na(response, log2_ratio) %>%
   mutate(response = factor(response, levels = c("Non-responders", "Responders")),
          sexo = factor(sexo, levels = c("Male", "Female")))
+
+cambios_medianas <- changes_BvsPT %>%
+  group_by(Cells, response) %>%
+  summarise(n = n(),
+            median_IQR = sprintf("%.2f (%.2f, %.2f)", median(log2_ratio), quantile(log2_ratio, 0.25), quantile(log2_ratio, 0.75)),
+            .groups = "drop") %>%
+  pivot_wider(names_from = response, values_from = c(n, median_IQR), names_vary = "slowest")
 
 citometria_cambios_BvsPT <- changes_BvsPT %>%
   nest(data = -Cells) %>%
   mutate(test = purrr::map(.x=data, ~wilcox.test(log2_ratio~response, data=.x) %>% tidy))%>%
   unnest(test) %>%
   mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
-  dplyr::filter(p.value < 0.05) %>%
-  select(Cells, p.value, p.adjust) %>%
-  arrange(p.value) %>%
-  mutate(moment = "log2_ratio") %>%
-  relocate(moment)
+  select(Cells, p.value, p.adjust)
 
+Table_cambios <- cambios_medianas %>%
+  left_join(citometria_cambios_BvsPT, by = "Cells") %>%
+  mutate(across(c(p.value, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))),
+         Cells = factor(Cells, levels = unique(cytometry_long$Cells))) %>%
+  arrange(Cells)
+
+Table_cambios %>%
+  knitr::kable(col.names = c("Cells", "n", "Non-responders", "n", "Responders", "p-value", "p-adjusted"),
+               align = "lcccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Non-responders" = 2, "Responders" = 2, "Wilcoxon" = 2))
+
+
+```
+
+```{r}
+#| label: Cytometry-populations-changes-sex
+
+#Sex and log2 ratio
 set.seed(123)
-citometria_cambios_BvsPT_ajuste_regquant <- changes_BvsPT %>%
+citometria_cambios_sexo <- changes_BvsPT %>%
   nest(data = -Cells) %>%
   mutate(
     test = purrr::map(
@@ -903,421 +532,144 @@ citometria_cambios_BvsPT_ajuste_regquant <- changes_BvsPT %>%
              se.type = "boot",
              R = 1000)})) %>%
   unnest(test) %>%
-  filter(term %in% c("responseResponders", "sexoFemale")) %>%
-  mutate(
-    coef_name = case_when(
-      term == "responseResponders" ~ "response",
-      term == "sexoFemale" ~ "sexo"))%>%
-  select(Cells, coef_name, estimate, p.value) %>%
-  pivot_wider(
-    names_from = coef_name,
-    values_from = c(estimate, p.value),
-    names_sep = "_") %>%
-  mutate(
-    p.adjust = p.adjust(p.value_response, method = "BH"),
-    moment = "log2_ratio_adj_sexo_regcuant") %>%
-  filter(p.value_response < 0.05) %>%
-  arrange(p.value_response) %>%
-  relocate(moment)
+  filter(term == "sexoFemale") %>%
+  select(Cells, estimate_sexo = estimate, p.value_sexo = p.value) %>%
+  arrange(p.value_sexo)
 
-citometria_cambios_BvsPT_ajuste_regquant_b <- citometria_cambios_BvsPT_ajuste_regquant %>%
-  select(moment, Cells, p.value_response, p.adjust) %>%
-  rename(p.value = p.value_response)
-
-#Adjusting by sex and basal moment
-set.seed(123)
-citometria_cambios_BvsPT_ajuste_regquant_2 <- changes_BvsPT %>%
-  nest(data = -Cells) %>%
-  mutate(
-    test = purrr::map(
-      data,
-      ~ {modelo <- rq(log2(Post_NAT) ~ response + sexo + log2(Basal), data = .x, tau = tau_val)
-        tidy(modelo,
-             se.type = "boot",
-             R = 1000)})) %>%
-  unnest(test) %>%
-  filter(term %in% c("responseResponders", "sexoFemale", "log2(Basal)")) %>%
-  mutate(
-    coef_name = case_when(
-      term == "responseResponders" ~ "response",
-      term == "sexoFemale" ~ "sexo",
-      term == "log2(Basal)" ~ "basal"))%>%
-  select(Cells, coef_name, estimate, p.value) %>%
-  pivot_wider(
-    names_from = coef_name,
-    values_from = c(estimate, p.value),
-    names_sep = "_") %>%
-  mutate(
-    p.adjust = p.adjust(p.value_response, method = "BH"),
-    moment = "log2_PostNAT_adj_sexo_log2Basal_regcuant") %>%
-  filter(p.value_response < 0.05) %>%
-  arrange(p.value_response) %>%
-  relocate(moment)
-
-citometria_cambios_BvsPT_ajuste_regquant_2_b <- citometria_cambios_BvsPT_ajuste_regquant_2 %>%
-  select(moment, Cells, p.value_response, p.adjust) %>%
-  rename(p.value = p.value_response)
-
-citometria_cambios_BvsPT <- rbind(citometria_cambios_BvsPT, citometria_cambios_BvsPT_ajuste_regquant_b)
-citometria_cambios_BvsPT <- rbind(citometria_cambios_BvsPT, citometria_cambios_BvsPT_ajuste_regquant_2_b)
-citometria_cambios_BvsPT
-
-
-Adjusted_changes_BvsPT <- changes_BvsPT %>%
-  inner_join(citometria_cambios_BvsPT_ajuste_regquant, by = "Cells") %>%
-  mutate(
-    log2_ratio_adj = log2_ratio - if_else(sexo == "Female",
-                                          estimate_sexo,
-                                          0))
+citometria_cambios_sexo
 
 ```
 
-Two populations showed different changes between Responders and Non-responders in the unadjusted analysis. **CD11b+PDL1+** decreased in Responders (median log2 ratio -0.57) and increased in Non-responders (median 1.12), and the difference remained significant after adjusting by sex. **KLRG1-CD28+** remained stable in Responders (median 0.02) and decreased in Non-responders (median -0.35), but the difference was not significant after adjusting by sex. None of the populations was significant after adjusting for multiple comparisons.
+Two populations showed different changes between Responders and Non-responders, although none was significant after adjusting for multiple comparisons (p-adjusted = 0.149). **CD11b+PDL1+** decreased in Responders (median log2 ratio -0.57; n = 14) and increased in Non-responders (median 1.12; n = 33) (p = 0.010). **KLRG1-CD28+** remained stable in Responders (median 0.02; n = 13) and decreased in Non-responders (median -0.35; n = 30) (p = 0.014).
 
-In the model adjusted by sex and basal value, none of the populations showed significant differences between Responders and Non-responders. In both populations, the basal percentages were different between response groups: Responders had lower basal KLRG1-CD28+ (median 2.20% vs 3.69%, p = 0.006) and higher basal CD11b+PDL1+ (median 1.62% vs 0.52%, p = 0.08). Therefore, the differences observed in the change are mainly explained by the basal level (regression to the mean) and not by a different effect of the treatment in each response group.
-
-#### Graphs: Changes Basal vs Post-NAT
+When a population differs between response groups at basal, part of the difference in the change can be due to **regression to the mean**: patients with high basal values tend to decrease and patients with low basal values tend to increase, even without any effect of the treatment. In these paired patients, Responders had lower basal KLRG1-CD28+ (median 2.20% vs 3.69%, p = 0.006) and higher basal CD11b+PDL1+ (median 1.62% vs 0.52%, p = 0.08). Therefore, in these two populations an analysis of covariance (ANCOVA) adjusted by the basal value was also performed: log2(Post-NAT %) ~ response + log2(Basal %). This model evaluates whether patients starting from the same basal level reach different post-NAT levels. In the log2 scale, the residuals of both models followed a normal distribution (Shapiro-Wilk p = 0.92 and 0.82) and the variances were homogeneous between groups (Levene p = 0.16 and 0.77).
 
 ```{r}
-#| label: Cytometry-populations-changes-basal-postNAT-plot
-#| fig-cap: Cytometry markers with different changes (log2 ratio Post-NAT/Basal) between Responders and Non-responders. A value of 0 indicates no change, +1 that the percentage doubles and -1 that it decreases by half.
-#| fig-width: 11
-#| fig-height: 11
+#| label: Cytometry-populations-changes-basal-postNAT-ANCOVA
 
-A <- cytometry_plot(
-  df        = changes_BvsPT,
-  cells     = "cd11pos_pdl1pos",
-  per       = "log2_ratio",
-  title     = "Raw data",
-  y_lab     = "log2(Post-NAT/Basal) %CD11b+PDL1+",
-  add_stats = TRUE) +
+#ANCOVA adjusting by basal moment
+cambios_ancova <- changes_BvsPT %>%
+  filter(Cells %in% c("cd11pos_pdl1pos", "klrg1neg_cd28pos")) %>%
+  nest(data = -Cells) %>%
+  mutate(
+    modelo = purrr::map(data, ~ lm(log2(Post_NAT) ~ response + log2(Basal), data = .x)),
+    n = purrr::map_int(modelo, nobs),
+    shapiro_residuals = purrr::map_dbl(modelo, ~ shapiro.test(resid(.x))$p.value),
+    levene = purrr::map2_dbl(modelo, data, ~ car::leveneTest(resid(.x) ~ .y$response)$`Pr(>F)`[1]),
+    p.interaction = purrr::map_dbl(data, ~ lm(log2(Post_NAT) ~ response * log2(Basal), data = .x) %>%
+                                     tidy() %>%
+                                     filter(term == "responseResponders:log2(Basal)") %>%
+                                     pull(p.value)),
+    test = purrr::map(modelo, ~ tidy(.x, conf.int = TRUE))) %>%
+  unnest(test) %>%
+  filter(term == "responseResponders") %>%
+  mutate(fold_change = 2^estimate,
+         fold_change_low = 2^conf.low,
+         fold_change_high = 2^conf.high) %>%
+  select(Cells, n, estimate, conf.low, conf.high, p.value, fold_change, fold_change_low, fold_change_high, shapiro_residuals, levene, p.interaction)
+cambios_ancova
+
+```
+
+After adjusting by the basal value, **CD11b+PDL1+** remained different between response groups (p = 0.007; n = 47): starting from the same basal level, Responders had 0.44 times the post-NAT percentage of Non-responders (95% CI 0.25–0.78). Therefore, the difference in the change of CD11b+PDL1+ is not explained by the basal level. In **KLRG1-CD28+**, the difference was attenuated and became borderline (p = 0.057; n = 43; Responders 1.42 times the post-NAT percentage of Non-responders, 95% CI 0.99–2.05). In addition, the relationship between basal and post-NAT values was different between response groups (interaction p = 0.008). Therefore, the difference in the change of KLRG1-CD28+ is partly explained by its different basal level (regression to the mean).
+
+## Graphs cytometry
+
+The populations that showed differences between Responders and Non-responders in any of the analyses (KLRG1-CD28+ and CD11b+PDL1+) are plotted. For each population, the left plot shows the percentage at basal and post-NAT in each response group, with the p-value of the quantile regression adjusted by sex (table Basal-Post-NAT). The right plot shows the change between basal and post-NAT (log2 ratio) in patients with paired samples, with the p-values of the Wilcoxon test and of the ANCOVA adjusted by the basal value.
+
+```{r}
+#| label: Cytometry-graphs
+#| fig-cap: KLRG1-CD28+ (A, B) and CD11b+PDL1+ (C, D) populations in Responders and Non-responders. A and C - percentage at basal and post-NAT (p - quantile regression on the median adjusted by sex). B and D - change between basal and post-NAT, log2(Post-NAT/Basal), in patients with paired samples; 0 indicates no change, +1 that the percentage doubles and -1 that it decreases by half (p - Wilcoxon rank-sum test and ANCOVA adjusted by the basal value).
+#| fig-width: 12
+#| fig-height: 12
+
+graphs_B_PT <- cytometry_B_PT %>% 
+  mutate(moment = factor(moment, levels = c("Basal", "Post_NAT"), labels = c("Basal", "Post-NAT")))
+
+p_labels_moment <- function(cells){
+  cytometry_regquant %>% 
+    filter(Cells == cells) %>% 
+    mutate(x_pos = if_else(moment == "Basal", 1, 2),
+           label = paste0("p = ", sprintf("%.3f", p.value_response))) %>% 
+    select(x_pos, label)}
+
+p_labels_change <- function(cells){
+  tibble(x_pos = 1.5,
+         label = paste0("Wilcoxon p = ", sprintf("%.3f", citometria_cambios_BvsPT$p.value[citometria_cambios_BvsPT$Cells == cells]),
+                        "\nANCOVA (basal) p = ", sprintf("%.3f", cambios_ancova$p.value[cambios_ancova$Cells == cells])))}
+
+A <- cytometry_response_plot(
+  df       = graphs_B_PT, 
+  cells    = "klrg1neg_cd28pos", 
+  x        = "moment",
+  per      = "per", 
+  p_labels = p_labels_moment("klrg1neg_cd28pos"),
+  title    = "KLRG1-CD28+", 
+  y_lab    = "%KLRG1-CD28+ \n(from single viable cells)")
+
+B <- cytometry_response_plot(
+  df       = changes_BvsPT, 
+  cells    = "klrg1neg_cd28pos", 
+  x        = "response",
+  per      = "log2_ratio", 
+  p_labels = p_labels_change("klrg1neg_cd28pos"),
+  title    = "KLRG1-CD28+ change", 
+  y_lab    = "log2(Post-NAT/Basal) %KLRG1-CD28+") +
   geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
 
-B <- cytometry_plot(
-  df    = Adjusted_changes_BvsPT,
-  cells = "cd11pos_pdl1pos",
-  per   = "log2_ratio_adj",
-  title = paste0("Adjusted data (p-value model = ",
-                 round(citometria_cambios_BvsPT_ajuste_regquant$p.value_response[citometria_cambios_BvsPT_ajuste_regquant$Cells == "cd11pos_pdl1pos"], 3), ")"),
-  y_lab = "log2(Post-NAT/Basal) %CD11b+PDL1+ \n(distribution of adjusted data by sex)") +
+C <- cytometry_response_plot(
+  df       = graphs_B_PT, 
+  cells    = "cd11pos_pdl1pos", 
+  x        = "moment",
+  per      = "per", 
+  p_labels = p_labels_moment("cd11pos_pdl1pos"),
+  title    = "CD11b+PDL1+", 
+  y_lab    = "%CD11b+PDL1+ \n(from single viable cells)")
+
+D <- cytometry_response_plot(
+  df       = changes_BvsPT, 
+  cells    = "cd11pos_pdl1pos", 
+  x        = "response",
+  per      = "log2_ratio", 
+  p_labels = p_labels_change("cd11pos_pdl1pos"),
+  title    = "CD11b+PDL1+ change", 
+  y_lab    = "log2(Post-NAT/Basal) %CD11b+PDL1+") +
   geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
 
-C <- cytometry_plot(
-  df        = changes_BvsPT,
-  cells     = "klrg1neg_cd28pos",
-  per       = "log2_ratio",
-  title     = "Raw data",
-  y_lab     = "log2(Post-NAT/Basal) %KLRG1-CD28+",
-  add_stats = TRUE) +
-  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
-
-ggarrange(A, B, C,
-          labels = c("A", "B", "C"),
+ggarrange(A, B, C, D,
+          labels = c("A", "B", "C", "D"),
           ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
 ```
 
-## Dynamics
-
-Dynamics are studied in patients with RAPIDO scheme. The comparison is made between the basal, post-RT and post-NAT samples. A Friedman test was performed, and only the most significant results are presented. Separate analyses were conducted for Responders and Non-responders.
-
-**Responders**
-
-```{r}
-#| label: Cytometry-populations-dynamics-friedman-test-good-responders
-#| fig-cap:  Friedman Test for dinamics of cytometry populations in Responders.
-
-Friedman_GR <- cytometry_wide_3 %>% 
-  drop_na(Post_NAT, Basal, Fin_RT) %>% 
-  filter(response == "Responders") %>% 
-  group_by(Cells) %>% 
-  summarise(
-    # Test completo de Friedman
-    test = list(friedman.test(cbind(Basal, Fin_RT, Post_NAT))),
-    
-    # Calculo del Wilcoxon pareado
-    p_w_Basal_FinRT   = wilcox.test(Basal, Fin_RT, paired = TRUE)$p.value,
-    p_w_Basal_PostNAT = wilcox.test(Basal, Post_NAT, paired = TRUE)$p.value,
-    p_w_FinRT_PostNAT = wilcox.test(Fin_RT, Post_NAT, paired = TRUE)$p.value
-  ) %>% 
-  # Extrae valor de p del test de Friedman
-  mutate(p_Friedman = purrr::map_dbl(test, ~ .x$p.value)) %>% 
-  # Filtramos por lo significativo
-  filter(p_Friedman < 0.05) %>% 
-  # Aplicamos ajuste de Bonferroni fila por fila multiplicando 3 comparaciones
-  rowwise() %>% 
-  mutate(
-    p_adj_Basal_FinRT   = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[1],
-    p_adj_Basal_PostNAT = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[2],
-    p_adj_FinRT_PostNAT = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[3]
-  ) %>% 
-  ungroup() %>% 
-  # Seleccionamos las columnas de la tabla final 
-  select(Cells, p_Friedman, p_adj_Basal_FinRT, p_adj_Basal_PostNAT, p_adj_FinRT_PostNAT) %>% 
-  arrange(p_Friedman)
-
-# Imprimimos el resultado
-print(Friedman_GR, n = 11)
-```
-
-**Non-responders**
-
-```{r}
-#| label: Cytometry-populations-dynamics-friedman-test-bad-responders
-#| fig-cap:  Friedman Test for dinamics of cytometry populations in Non-responders.
-
-Friedman_BR <- cytometry_wide_3 %>% 
-  drop_na(Post_NAT, Basal, Fin_RT) %>% 
-  filter(response == "Non-responders") %>% 
-  group_by(Cells) %>% 
-  summarise(
-    # Test completo de Friedman
-    test = list(friedman.test(cbind(Basal, Fin_RT, Post_NAT))),
-    
-    # Calculo del Wilcoxon pareado
-    p_w_Basal_FinRT   = wilcox.test(Basal, Fin_RT, paired = TRUE)$p.value,
-    p_w_Basal_PostNAT = wilcox.test(Basal, Post_NAT, paired = TRUE)$p.value,
-    p_w_FinRT_PostNAT = wilcox.test(Fin_RT, Post_NAT, paired = TRUE)$p.value
-  ) %>% 
-  # Extrae valor de p del test de Friedman
-  mutate(p_Friedman = purrr::map_dbl(test, ~ .x$p.value)) %>% 
-  # Filtramos por lo significativo
-  filter(p_Friedman < 0.05) %>% 
-  # Aplicamos ajuste de Bonferroni fila por fila multiplicando 3 comparaciones
-  rowwise() %>% 
-  mutate(
-    p_adj_Basal_FinRT   = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[1],
-    p_adj_Basal_PostNAT = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[2],
-    p_adj_FinRT_PostNAT = p.adjust(c(p_w_Basal_FinRT, p_w_Basal_PostNAT, p_w_FinRT_PostNAT), method = "bonferroni")[3]
-  ) %>% 
-  ungroup() %>% 
-  # Seleccionamos las columnas de la tabla final 
-  select(Cells, p_Friedman, p_adj_Basal_FinRT, p_adj_Basal_PostNAT, p_adj_FinRT_PostNAT) %>% 
-  arrange(p_Friedman)
-
-# Imprimimos el resultado
-print(Friedman_BR, n = 11)
-```
-
-### Graphs dynamics
-
-Only those immune populations that showed statistically significant changes in at least one of the groups are presented.
-
-
-```{r}
-#| label: Cytometry-populations-dynamics-friedman-test-good-responders-df
-
-df_Friedman <- cytometry_wide_3 %>% 
-  drop_na(Post_NAT, Basal, Fin_RT) %>% 
-  pivot_longer(cols = c("Post_NAT", "Basal", "Fin_RT"), names_to = "moment", values_to = "per") %>% 
-  mutate(moment = factor(moment, levels = c("Basal", "Fin_RT", "Post_NAT")))
-```
-
-**Lymphocytes**
-
-```{r}
-#| label: Cytometry-populations-RAPIDO-dynamics-friedman-test-lymphocytes
-#| fig-cap: Immune cell populations analyzed via cytometry that showed significant changes during the course of treatment in one of the groups receiving the RAPIDO regimen. CD8+CD4- and CD8+TCRgd+ cells exhibited significant changes at various time points in the "Responders" group, whereas in the "Non-responders" group, CD3+TCRgd+ cells did not show such changes. The remaining immune cell populations experienced significant changes over time only in the "Non-responders" group.
-#| fig-width: 7
-#| fig-height: 17
-
-A <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "P2_cd8pos_cd4neg") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%CD8+CD4-")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-B <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "cd3pos_tcrgdpos") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%CD3+TCRgd+")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-C <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "klrg1neg_cd28pos") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%KLRG1-CD28+")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-ggarrange(A, B, C, 
-          labels = c("A", "B", "C"),
-          ncol = 1, nrow = 3, common.legend = TRUE, legend = "top")
-```
-
-**Myeloid cells**
-
-```{r}
-#| label: Cytometry-populations-RAPIDO-dynamics-friedman-test-myeloid-cells
-#| fig-cap: Myeloid immune cell populations analyzed via cytometry that showed significant changes during the course of treatment in one of the groups receiving the RAPIDO regimen. CD11+CD14+CD33+HLADR- cells exhibited significant changes at various time points only in the "Responders" group. The remaining immune cell populations experienced significant changes over time only in the "Non-responders" group.
-#| fig-width: 7
-#| fig-height: 25
-
-A <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "cd11bpos_cd14pos_cd33pos_hladrneg") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%CD11b+CD14+cd33+HLADR-")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-
-B <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "cd11pos_pdl1pos") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%CD11b+PDL1+")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-C <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "LDN_cxcr2neg_cxcr4neg") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%LDN CXCR2- CXCR4-")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-  
-D <- df_Friedman %>% 
-  drop_na(response) %>% 
-  filter(Cells == "LDN_cxcr2pos_cxcr4neg") %>% 
-  ggboxplot(x= "moment", y= "per", facet.by= "response", 
-            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
-  scale_color_manual(values = c("red", "chartreuse4"))+
-  geom_line(aes(group = codigo_BB), color = "gray70") +
-  labs(title = "", x= "", y = "%LDN CXCR2+CXCR4-")+
-  theme(panel.background = element_blank(),
-        axis.line=element_line(color="black"),
-        axis.text.x = element_text(size = 14),  
-        axis.text.y = element_text(size = 15),
-        axis.title = element_text(size = 15, face = "bold"),
-        plot.title = element_text(size = 18, face = "bold"), 
-        strip.text = element_text(size = 16, face = "bold"),
-        legend.text = element_text(size = 13), 
-        legend.title = element_blank(), 
-        legend.position = "top", 
-        panel.border = element_rect(colour = "white",), 
-        strip.text.x = element_blank())
-
-
-ggarrange(A, B, C, D, 
-          labels = c("A", "B", "C", "D"),
-          ncol = 1, nrow = 4, common.legend = TRUE, legend = "top")
-```
 
 # Correlations
 
-Correlation analyses were performed between tissue-infiltrating lymphocytes (TILs) and plasma immune populations using both Pearson and Spearman rank correlation methods. When variables exhibit outliers and deviate from a normal distribution, the Spearman correlation is preferred. While the Pearson method assesses linear relationships, Spearman evaluates monotonic associations; its calculation is not based on raw continuous values but on ranked data, determining whether changes in one variable are consistently associated with changes in another, regardless of linearity. A standard approach involves comparing results from both methods. If discrepancies arise, data are visualized graphically to assess whether the underlying relationship is linear or non-linear, thereby allowing the selection of the most appropriate statistical method. Only significant results are shown. 
-
-```{r}
-matriz_num_basal <- as.matrix(corr_matrix_basal)
-
-matriz_num_basal <- as.matrix(corr_matrix_NAT)
-```
-
+Correlation analyses were performed between tissue-infiltrating lymphocytes (TILs) in the basal biopsy and the basal values of the two plasma immune populations that showed differences between response groups (KLRG1-CD28+ at basal, and CD11b+PDL1+ at post-NAT and in the change between basal and post-NAT), using both Pearson and Spearman rank correlation methods. When variables exhibit outliers and deviate from a normal distribution, the Spearman correlation is preferred. While the Pearson method assesses linear relationships, Spearman evaluates monotonic associations; its calculation is not based on raw continuous values but on ranked data, determining whether changes in one variable are consistently associated with changes in another, regardless of linearity. A standard approach involves comparing results from both methods. P-values were adjusted for multiple comparisons with the FDR method, separately for each correlation method (2 populations × 6 TILs variables = 12 correlations). All the results are shown.
 
 ## Basal
 
-**Most significant results between TILs and circulating immune cells (CIC) in basal sample**
+**Correlations between TILs and KLRG1-CD28+ and CD11b+PDL1+ in the basal sample**
 
 ```{r}
 #| label: Correlations-matrices-basal
-#| results: hide
+#| tbl-cap: Correlations between TILs and basal KLRG1-CD28+ and CD11b+PDL1+. p FDR - p-value adjusted with the FDR method.
+
+CIC_seleccion <- c("klrg1neg_cd28pos_Basal", "cd11pos_pdl1pos_Basal")
+
+tils_seleccion <- tils_lista[!tils_lista %in% c("infiltracion_cd3", "infiltracion_cd4", "infiltracion_cd8", "infiltracion_total", "cd3_percentil", "cd8_percentil")]
 
 tabla_pearson_basal <- calcular_cor(
   df = corr_matrix_basal, 
-  variables_x = CIC_basal, 
-  variables_y = tils_lista, 
+  variables_x = CIC_seleccion, 
+  variables_y = tils_seleccion, 
   metodo = "pearson"
 )
 
 # Spearman
 tabla_spearman_basal <- calcular_cor(
   df = corr_matrix_basal, 
-  variables_x = CIC_basal, 
-  variables_y = tils_lista, 
+  variables_x = CIC_seleccion, 
+  variables_y = tils_seleccion, 
   metodo = "spearman"
 )
 
@@ -1334,31 +686,38 @@ tabla_combinada <- tabla_pearson_basal %>%
     p_spearman = p_original,
     p_FDR_spearman = p_ajustado_FDR
   ) %>% 
-  filter(
-    p_pearson < 0.05 | p_spearman <0.05
+  mutate(
+    CIC = gsub("_Basal", "", CIC, fixed= FALSE),
+    n = purrr::map2_int(paste0(CIC, "_Basal"), TILS, ~ sum(complete.cases(corr_matrix_basal[[.x]], corr_matrix_basal[[.y]])))
   ) %>% 
-  arrange(p_spearman)
+  relocate(n, .after = TILS) %>% 
+  arrange(CIC, p_spearman)
 
-print(tabla_combinada, n=20)
+tabla_combinada %>% 
+  knitr::kable(col.names = c("CIC", "TILs", "n", "r", "p", "p FDR", "rho", "p", "p FDR"),
+               digits = 3, booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>% 
+  kableExtra::add_header_above(c(" " = 3, "Pearson" = 3, "Spearman" = 3))
 ```
 
+KLRG1-CD28+ showed a weak positive correlation with the CD4/CD8 ratio only with the Spearman method (rho = 0.33, p = 0.018; Pearson r = 0.11, p = 0.449). The difference between both methods is due to a few patients with very high CD4/CD8 ratios, so the Spearman correlation is the most appropriate in this case. CD11b+PDL1+ was not correlated with any TILs variable. None of the correlations remained significant after FDR adjustment.
 
 ```{r}
 #| label: Correlation-TILs-cytometry
-#| fig-cap: Most significant correlations between TILs and circulating immune cells measure in basal sample. First graph Pearson. Second graph spearman.
+#| fig-cap: Correlations between TILs and basal KLRG1-CD28+ and CD11b+PDL1+. First graph Pearson. Second graph spearman. Coefficients are shown in each cell (* p < 0.05).
 #| fig-width: 15
-#| fig-height: 10
+#| fig-height: 6
 
 A <- tabla_pearson_basal %>% 
-  filter(p_original < 0.05) %>% 
-  arrange(TILS, CIC) %>% 
   mutate(
-    CIC = gsub("_Basal", "", CIC, fixed= FALSE)
+    CIC = gsub("_Basal", "", CIC, fixed= FALSE),
+    label = paste0(sprintf("%.2f", Coeficiente), if_else(p_original < 0.05, "*", ""))
   ) %>% 
   ggplot(
-    aes(x= CIC, y = TILS, fill = Coeficiente)
+    aes(x= TILS, y = CIC, fill = Coeficiente)
   ) +
   geom_tile(color = "white") +
+  geom_text(aes(label = label), size = 4) +
   scale_fill_gradient2(
     low = "#2166AC",
     mid = "white",
@@ -1367,8 +726,7 @@ A <- tabla_pearson_basal %>%
     limits = c(-1,1), 
     name = "Coeficient"
   ) +
-  labs(x = "CIC", y = "TILs")+
-  #theme_minimal()+
+  labs(x = "TILs", y = "CIC", title = "Pearson")+
   theme(
     axis.text.x = element_text(angle = 45, hjust= 1, size = 12),
     axis.title = element_text(size = 14, face = "bold"),
@@ -1376,15 +734,15 @@ A <- tabla_pearson_basal %>%
   )
 
 B <- tabla_spearman_basal %>% 
-  filter(p_original < 0.05) %>% 
-  arrange(TILS, CIC) %>% 
   mutate(
-    CIC = gsub("_Basal", "", CIC, fixed= FALSE)
+    CIC = gsub("_Basal", "", CIC, fixed= FALSE),
+    label = paste0(sprintf("%.2f", Coeficiente), if_else(p_original < 0.05, "*", ""))
   ) %>% 
   ggplot(
-    aes(x= CIC, y = TILS, fill = Coeficiente)
+    aes(x= TILS, y = CIC, fill = Coeficiente)
   ) +
   geom_tile(color = "white") +
+  geom_text(aes(label = label), size = 4) +
   scale_fill_gradient2(
     low = "#2166AC",
     mid = "white",
@@ -1393,8 +751,7 @@ B <- tabla_spearman_basal %>%
     limits = c(-1,1), 
     name = "Coeficient"
   ) +
-  labs(x = "CIC", y = "TILs")+
-  #theme_minimal()+
+  labs(x = "TILs", y = "CIC", title = "Spearman")+
   theme(
     axis.text.x = element_text(angle = 45, hjust= 1, size = 12),
     axis.title = element_text(size = 14, face = "bold"),
@@ -1406,121 +763,11 @@ ggarrange(A, B,
           labels = c("A", "B"),
           ncol = 2, nrow = 1, common.legend = TRUE, legend = "right")
 
-```
-
-## Post-NAT
-
-**Most significant results between TILs and circulating immune cells (CIC) in the post-NAT sample**
-
-```{r}
-#| label: Correlations-matrices-Post-NAT
-#| results: hide
-
-tabla_pearson_NAT <- calcular_cor(
-  df = corr_matrix_NAT, 
-  variables_x = CIC_NAT, 
-  variables_y = tils_lista, 
-  metodo = "pearson"
-)
-
-# Spearman
-tabla_spearman_NAT <- calcular_cor(
-  df = corr_matrix_NAT, 
-  variables_x = CIC_NAT, 
-  variables_y = tils_lista, 
-  metodo = "spearman"
-)
-
-tabla_combinada_NAT <- tabla_pearson_NAT %>% 
-  rename(
-    r_pearson = Coeficiente, 
-    p_pearson = p_original,
-    p_FDR_pearson = p_ajustado_FDR
-  ) %>% 
-  left_join(tabla_spearman_NAT, 
-            by = c("CIC", "TILS")) %>% 
-  rename(
-    rho_spearman = Coeficiente, 
-    p_spearman = p_original,
-    p_FDR_spearman = p_ajustado_FDR
-  ) %>% 
-  filter(
-    p_pearson < 0.05 | p_spearman <0.05
-  ) %>% 
-  arrange(p_spearman)
-
-print(tabla_combinada_NAT, n=20)
-
-```
-
-
-```{r}
-#| label: Correlation-TILs-postNAT
-#| fig-cap: Most significant correlations between TILs and circulating immune cells measure in post-NAT sample. First graph Pearson. Second graph spearman.
-#| fig-width: 15
-#| fig-height: 10
-
-A <- tabla_pearson_NAT %>% 
-  filter(p_original < 0.05) %>% 
-  arrange(TILS, CIC) %>% 
-  mutate(
-    CIC = gsub("_Post_NAT", "", CIC, fixed= FALSE)
-  ) %>% 
-  ggplot(
-    aes(x= CIC, y = TILS, fill = Coeficiente)
-  ) +
-  geom_tile(color = "white") +
-  scale_fill_gradient2(
-    low = "#2166AC",
-    mid = "white",
-    high = "#B2182B",
-    midpoint = 0,
-    limits = c(-1,1), 
-    name = "Coeficient"
-  ) +
-  labs(x = "CIC", y = "TILs")+
-  #theme_minimal()+
-  theme(
-    axis.text.x = element_text(angle = 45, hjust= 1, size = 12),
-    axis.title = element_text(size = 14, face = "bold"),
-    axis.text.y = element_text(size = 12)
-  )
-
-B <- tabla_spearman_NAT %>% 
-  filter(p_original < 0.05) %>% 
-  arrange(TILS, CIC) %>% 
-  mutate(
-    CIC = gsub("_Post_NAT", "", CIC, fixed= FALSE)
-  ) %>% 
-  ggplot(
-    aes(x= CIC, y = TILS, fill = Coeficiente)
-  ) +
-  geom_tile(color = "white") +
-  scale_fill_gradient2(
-    low = "#2166AC",
-    mid = "white",
-    high = "#B2182B",
-    midpoint = 0,
-    limits = c(-1,1), 
-    name = "Coeficient"
-  ) +
-  labs(x = "CIC", y = "TILs")+
-  #theme_minimal()+
-  theme(
-    axis.text.x = element_text(angle = 45, hjust= 1, size = 12),
-    axis.title = element_text(size = 14, face = "bold"),
-    axis.text.y = element_text(size = 12)
-  )
-
-
-ggarrange(A, B, 
-          labels = c("A", "B"),
-          ncol = 2, nrow = 1, common.legend = TRUE, legend = "right")
 ```
 
 ## ISB Category
 
-Because ISB (immune score from biopsy) percentage is categorized in three groups. The associations of this score with the circulating immune cells measured by cytometry was evaluated with Kruskal test. In the following table, only significant or near-to-significant associations are shown. When the Kruskal test was statistically significant, a Dunnett Post-Hoc test was performed. 
+Because ISB (immune score from biopsy) percentage is categorized in three groups, the associations of this score with basal KLRG1-CD28+ and CD11b+PDL1+ were evaluated with Kruskal test. When the Kruskal test was statistically significant, a Dunn post-hoc test was performed. Neither KLRG1-CD28+ (p = 0.757) nor CD11b+PDL1+ (p = 0.324) differed between ISB categories.
 
 ```{r}
 recto_ISB <- recto_DB %>% 
@@ -1529,51 +776,45 @@ recto_ISB <- recto_DB %>%
   mutate(
     ISB_category = factor(ISB_category, levels = c("ISB low", "ISB intermediate", "ISB high"))
   )
-  
-corr_matrix <- recto_ISB %>% 
-  inner_join(citometry_wide, by = "codigo_BB") %>% 
-  drop_na(codigo_BB) %>% 
-  select(-response, -sexo, -esquema2) %>% 
-  pivot_longer(
-    cols = !c("codigo_BB","ISB_category"),
-    names_to = "Cells",
-    values_to = "value"
-  ) %>%
-  group_by(Cells) %>% 
-  rstatix::kruskal_test(value ~ ISB_category) %>% 
-  adjust_pvalue(method = "fdr") %>%
-  dplyr::filter(p < 0.09) %>%
-  arrange(p) 
-corr_matrix
-
-celulas_significativas <- corr_matrix$Cells
 
 datos_grafico <- recto_ISB %>% 
   inner_join(citometry_wide, by = "codigo_BB") %>% 
   drop_na(codigo_BB) %>% 
-  select(-response, -sexo, -esquema2) %>% 
+  select(codigo_BB, ISB_category, all_of(CIC_seleccion)) %>% 
   pivot_longer(
     cols = !c("codigo_BB", "ISB_category"),
     names_to = "Cells",
     values_to = "value"
   ) %>% 
-  dplyr::filter(Cells %in% celulas_significativas)
+  drop_na(value)
 
+corr_matrix <- datos_grafico %>% 
+  group_by(Cells) %>% 
+  rstatix::kruskal_test(value ~ ISB_category) %>% 
+  adjust_pvalue(method = "fdr") %>%
+  arrange(p) 
+corr_matrix
 
-post_hoc <- datos_grafico %>%
-  group_by(Cells) %>%
-  rstatix::dunn_test(value ~ ISB_category, p.adjust.method = "fdr") %>%
-  dplyr::filter(p.adj < 0.05) 
-post_hoc
+celulas_significativas <- corr_matrix %>% 
+  dplyr::filter(p < 0.05) %>% 
+  pull(Cells)
+
+if (length(celulas_significativas) > 0) {
+  post_hoc <- datos_grafico %>%
+    dplyr::filter(Cells %in% celulas_significativas) %>%
+    group_by(Cells) %>%
+    rstatix::dunn_test(value ~ ISB_category, p.adjust.method = "fdr") %>%
+    dplyr::filter(p.adj < 0.05)
+  post_hoc}
 ```
 
 ### Graph: CIC vs ISB
 
 ```{r}
 #| label: Correlation-ICI-ISBCat
-#| fig-cap: Most significant correlations between ImmunoScore from biopsy and circulating immune cells measure by cytometry. 
-#| fig-width: 8
-#| fig-height: 8
+#| fig-cap: Basal KLRG1-CD28+ and CD11b+PDL1+ according to the ImmunoScore from biopsy (ISB) category. 
+#| fig-width: 10
+#| fig-height: 6
 
 ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
   geom_boxplot(outlier.shape = NA, alpha = 0.7) + 
@@ -1581,7 +822,7 @@ ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
   facet_wrap(~ Cells, scales = "free_y") + 
   theme_minimal() +
   labs(
-    title = "Most significant circulating immune cells by ISB Category",
+    title = "Basal KLRG1-CD28+ and CD11b+PDL1+ by ISB Category",
     x = "ISB Category",
     y = "% of Circulating Immune Cells"
   ) +
