@@ -7,7 +7,7 @@ library(ggplot2)
 library(ggpubr)
 
 # Definimos tus listas fijas de comparaciones fuera de la función
-my_comparisons <- list(c("Bad response", "Good response"))
+my_comparisons <- list(c("Non-responders", "Responders"))
 my_comparisons_2 <- list(c("Female", "Male"))
 
 
@@ -15,7 +15,7 @@ plot_alpha_diversity <- function(physeq,
                                  x_var = "Sex", 
                                  color_var = "response", 
                                  comparisons = my_comparisons, # Por defecto usa Female vs Male
-                                 color_values = c("Bad response" = "#A51515", "Good response" = "#1b9e77"),
+                                 color_values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77"),
                                  measures = c("Chao1", "Shannon", "Simpson", "InvSimpson")) {
   
   # 1. Calcular índices de diversidad alfa

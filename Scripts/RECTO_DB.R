@@ -63,7 +63,7 @@ recto <- Recto %>%
   ) %>% 
   
   #Generar los grupos "Non-responders" y "Responders"
-  #BT606, BT952 inicialmente W&W pero tuvieron cirugía por recaída y Bad response, tienen mandard
+  #BT606, BT952 inicialmente W&W pero tuvieron cirugía por recaída y Non-responders, tienen mandard
   #BT1244 sospecha de recaída, tiene la cirugía y tiene mandard I
   #hemos vuelto a incluir aquellos que han tenido 1 o 2 ciclos "BT617", "BT1013", "BT1385"
   mutate(

@@ -105,7 +105,7 @@ metadata_ps_ASVs_clean <- metadata_ps_ASVs %>%
     patient_id = sub(".*_((BT|BB)[0-9]+)_D1$", "\\1", BB_code),
     patient_id = sub("_.*", "", patient_id),
     moment = factor(moment, levels = c("basal", "pre_surgery")),
-    response = factor(response, levels = c("Bad response", "Good response"))
+    response = factor(response, levels = c("Non-responders", "Responders"))
   )
 
 rownames(metadata_ps_ASVs_clean) <- metadata_ps_ASVs_clean$BB_code
@@ -307,7 +307,7 @@ process_ancombc2 <- function(ancom_obj, ps, type = NULL, target_var = "response"
     return(name)
   }
   
-  # Nombres limpios finales para las categorías (ej: "Male", "Female" o "Good response")
+  # Nombres limpios finales para las categorías (ej: "Male", "Female" o "Responders")
   cat_1 <- clean_cat_name(col_zero_1, target_var)
   cat_2 <- clean_cat_name(col_zero_2, target_var)
 
@@ -675,8 +675,6 @@ saveRDS(ps_picrust_basal, file = here("Datasets", "ps_picrust_basal.rds"))
 ps_picrust_pre_surgery <- subset_samples(ps_picrust, moment == "pre_surgery")
 saveRDS(ps_picrust_pre_surgery, file = here("Datasets", "ps_picrust_pre_surgery.rds"))
 
-tax_table(ps_picrust)
-
 ##Functions picrust----
 
 ###Differences------
@@ -719,8 +717,8 @@ process_ancombc_picrust <- function(ancom_obj, ps_obj){
     col_q    <- paste0("q_", suffix_clean)
     col_diff <- paste0("diff_", suffix_clean)}
   
-  col_zero_bad  <- colnames(df_zero)[grep("Bad", colnames(df_zero), ignore.case = TRUE)][1]
-  col_zero_good <- colnames(df_zero)[grep("Good", colnames(df_zero), ignore.case = TRUE)][1]
+  col_zero_bad  <- colnames(df_zero)[grep("= Non-responders", colnames(df_zero), fixed = TRUE)][1]
+  col_zero_good <- colnames(df_zero)[grep("= Responders", colnames(df_zero), fixed = TRUE)][1]
   
   sig_pathways <- df_res %>%
     select(
@@ -731,12 +729,12 @@ process_ancombc_picrust <- function(ancom_obj, ps_obj){
     left_join(df_zero, by = c("Pathway" = "taxon")) %>%
     mutate(
       Biomarker_Status = case_when(
-        !!sym(col_zero_bad)  == TRUE ~ "Structural Zero in Non-Responders",
+        !!sym(col_zero_bad)  == TRUE ~ "Structural Zero in Non-responders",
         !!sym(col_zero_good) == TRUE ~ "Structural Zero in Responders",
         as.logical(Diff) == TRUE & LFC > 0 ~ "Enriched in Responders",
-        as.logical(Diff) == TRUE & LFC < 0 ~ "Enriched in Non-Responders",
+        as.logical(Diff) == TRUE & LFC < 0 ~ "Enriched in Non-responders",
         TRUE ~ "Not Significant")) %>%
-    filter(Diff == TRUE | Biomarker_Status %in% c("Structural Zero in Non-Responders", "Structural Zero in Responders")) %>%
+    filter(Diff == TRUE | Biomarker_Status %in% c("Structural Zero in Non-responders", "Structural Zero in Responders")) %>%
     select(Pathway, Biomarker_Status, LFC, Q_val)
   
   picrust_dictionaire <- data.frame(tax_table(ps_obj)) %>%
@@ -829,8 +827,8 @@ process_ancombc_kegg <- function(ancom_obj, ps_obj, desc_rank = "Species"){
     col_q    <- paste0("q_", suffix_clean)
     col_diff <- paste0("diff_", suffix_clean)}
   
-  col_zero_bad  <- colnames(df_zero)[grep("Bad", colnames(df_zero), ignore.case = TRUE)][1]
-  col_zero_good <- colnames(df_zero)[grep("Good", colnames(df_zero), ignore.case = TRUE)][1]
+  col_zero_bad  <- colnames(df_zero)[grep("= Non-responders", colnames(df_zero), fixed = TRUE)][1]
+  col_zero_good <- colnames(df_zero)[grep("= Responders", colnames(df_zero), fixed = TRUE)][1]
   
   sig_features <- df_res %>%
     select(
@@ -841,12 +839,12 @@ process_ancombc_kegg <- function(ancom_obj, ps_obj, desc_rank = "Species"){
     left_join(df_zero, by = c("KO_Id" = "taxon")) %>%
     mutate(
       Biomarker_Status = case_when(
-        !!sym(col_zero_bad)  == TRUE ~ "Structural Zero in Non-Responders",
+        !!sym(col_zero_bad)  == TRUE ~ "Structural Zero in Non-responders",
         !!sym(col_zero_good) == TRUE ~ "Structural Zero in Responders",
         as.logical(Diff) == TRUE & LFC > 0 ~ "Enriched in Responders",
-        as.logical(Diff) == TRUE & LFC < 0 ~ "Enriched in Non-Responders",
+        as.logical(Diff) == TRUE & LFC < 0 ~ "Enriched in Non-responders",
         TRUE ~ "Not Significant")) %>%
-    filter(Diff == TRUE | Biomarker_Status %in% c("Structural Zero in Non-Responders", "Structural Zero in Responders")) %>%
+    filter(Diff == TRUE | Biomarker_Status %in% c("Structural Zero in Non-responders", "Structural Zero in Responders")) %>%
     select(KO_Id, Biomarker_Status, LFC, Q_val)
   
   kegg_dictionaire <- data.frame(tax_table(ps_obj)) %>%
@@ -908,21 +906,17 @@ saveRDS(ps_kegg_pre_surgery, file = here("Datasets", "ps_kegg_pre_surgery.rds"))
 ###Level1: Metabolism------
 
 ####Basal------
-
-ps_kegg_basal <- readRDS(
-  here("Datasets", "ps_kegg_basal.rds"))
-
-ancombc_kegg_basal <- run_ancombc_picrust(ps_kegg_basal)
-ancombc_kegg_basal_adjSex <- run_ancombc_picrust(ps_kegg_basal, "response + Sex")
-saveRDS(ancombc_kegg_basal, here("Datasets", "ancombc_kegg_basal.rds"))
-saveRDS(ancombc_kegg_basal_adjSex, here("Datasets", "ancombc_kegg_basal_adjSex.rds"))
-
 ps_kegg_basal <- readRDS(
   here("Datasets", "ps_kegg_basal.rds"))
 ancombc_kegg_basal <- readRDS(
   here("Datasets", "ancombc_kegg_basal.rds"))
 ancombc_kegg_basal_adjSex <- readRDS(
   here("Datasets", "ancombc_kegg_basal_adjSex.rds"))
+
+ancombc_kegg_basal <- run_ancombc_picrust(ps_kegg_basal)
+ancombc_kegg_basal_adjSex <- run_ancombc_picrust(ps_kegg_basal, "response + Sex")
+saveRDS(ancombc_kegg_basal, here("Datasets", "ancombc_kegg_basal.rds"))
+saveRDS(ancombc_kegg_basal_adjSex, here("Datasets", "ancombc_kegg_basal_adjSex.rds"))
 
 ancombc_kegg_df_basal <- process_ancombc_kegg(ancombc_kegg_basal, ps_kegg_basal)
 ancombc_kegg_df_basal_adjSex <- process_ancombc_kegg(ancombc_kegg_basal_adjSex, ps_kegg_basal)

@@ -9,7 +9,7 @@ cytometry_plot <- function(df, cells = "", per = "", title = "", y_lab = "", mom
       filter(moment == !!moment)}
   df_plot <- df_plot %>%
     mutate(
-      response = factor(response, levels = c("Bad response", "Good response")),
+      response = factor(response, levels = c("Non-responders", "Responders")),
       sexo     = factor(sexo, levels = c("Male", "Female"))) %>%
     drop_na(response)
   p <- ggplot(df_plot, aes(x = response, y = .data[[per]])) +
@@ -26,7 +26,7 @@ cytometry_plot <- function(df, cells = "", per = "", title = "", y_lab = "", mom
       legend.text     = element_text(family = "Avenir Next", size = 13), 
       legend.title    = element_blank())
   if (add_stats) {
-    my_comparisons <- list(c("Bad response", "Good response"))
+    my_comparisons <- list(c("Non-responders", "Responders"))
     p <- p + stat_compare_means(
       comparisons = my_comparisons, 
       method      = "wilcox.test", 
@@ -131,13 +131,13 @@ tree_colors_response <- function(ps, title = "") {
     filter(Abundance > 0) %>%
     group_by(OTU) %>%
     summarise(
-      Good = any(response == "Good response", na.rm = TRUE),
-      Bad = any(response == "Bad response", na.rm = TRUE),
+      Good = any(response == "Responders", na.rm = TRUE),
+      Bad = any(response == "Non-responders", na.rm = TRUE),
       .groups = "drop") %>%
     mutate(Response_group = case_when(
       Good & Bad ~ "Both",
-      Good & !Bad ~ "Good responders",
-      !Good & Bad ~ "Bad responders",
+      Good & !Bad ~ "Responders",
+      !Good & Bad ~ "Non-responders",
       TRUE ~ NA_character_)) %>%
     filter(!is.na(Response_group)) %>%
     rename(label = OTU)
@@ -151,8 +151,8 @@ tree_colors_response <- function(ps, title = "") {
     geom_tree(size = 0.3, color = "grey40") +
     geom_tippoint(aes(color = Response_group), size = 1.5, alpha = 0.7) +
     scale_color_manual(values = c(
-      "Good responders" = "#1b9e77",
-      "Bad responders" = "#A51515",
+      "Responders" = "#1b9e77",
+      "Non-responders" = "#A51515",
       "Both" = "#3182BD")) +
     ggtitle(title) +
     labs(color = "Response")+
@@ -209,8 +209,8 @@ tree_prevalence <- function(ps, title = "") {
   table_prev <- psmelt(ps_clean) %>%
     group_by(OTU) %>%
     summarise(
-      Prev_good = 100 * mean(Abundance[response == "Good response"] > 0),
-      Prev_bad = 100 * mean(Abundance[response == "Bad response"] > 0),
+      Prev_good = 100 * mean(Abundance[response == "Responders"] > 0),
+      Prev_bad = 100 * mean(Abundance[response == "Non-responders"] > 0),
       .groups = "drop") %>%
     mutate(Prev_diff = Prev_good - Prev_bad) %>%
     column_to_rownames("OTU") %>%
@@ -227,7 +227,7 @@ tree_prevalence <- function(ps, title = "") {
   tree <- gheatmap(tree, table_prev, offset = 0.2, width = 0.15, colnames = FALSE, color = NA) +
     scale_fill_gradient2(
       low = "#A51515", mid = "white", high = "#1b9e77", midpoint = 0, limits = c(-50, 50), oob = scales::squish,
-      name = "Prevalence difference\n(% Good - % Bad)") +
+      name = "Prevalence difference\n(% Responders - % Non-responders)") +
     xlim(NA, max(tree$data$x) * 1.75) +
     ggtitle(title) +
     theme(plot.title = element_text(hjust = 0.5, face = "bold"))
@@ -292,7 +292,7 @@ tree_biomarkers <- function(ps, ancom_df, rank = "Species", title = "", min_sep 
     geom_text(data = labels_sig, aes(x = x_max * 1.14, y = y_label, label = Taxon_Label, angle = angle_text, hjust = hjust),
               inherit.aes = FALSE, size = 2.3, fontface = "italic") +
     geom_tippoint(aes(fill = Enrichment, subset = !is.na(Enrichment)), shape = 21, color = "white", stroke = 0.2, size = 2.5) +
-    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515"), name = "ANCOM-BC2") +
+    scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515"), name = "ANCOM-BC2") +
     xlim(NA, x_max * 1.65)
   
   return(tree)}
@@ -331,10 +331,10 @@ filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, title 
       faith_rq <- rq(as.formula(paste("Faith_PD ~ response +", adjust)),
                      data = faith_metadata %>%
                        drop_na(all_of(adjust)) %>%
-                       mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
                      tau = 0.5)
       faith_rq_p_val <- tidy(faith_rq, se.type = "boot", R = 1000) %>%
-        filter(term == "responseGood response") %>%
+        filter(term == "responseResponders") %>%
         pull(p.value) %>%
         round(3)
       faith_subtitle <- paste0(faith_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", faith_rq_p_val)}
@@ -342,7 +342,7 @@ filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, title 
     faith_boxplot <- ggplot(faith_metadata, aes(x = response, y = Faith_PD, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") + 
       geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
-      scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
       ggtitle(title) +
       labs(
         x = "Treatment Response", 
@@ -374,11 +374,11 @@ filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, title 
       p_val <- wilcox.test(wide_df$basal, wide_df$pre_surgery, paired = TRUE)$p.value
       return(round(p_val, 3))}
     
-    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Bad response"))
-    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Good response"))
+    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Non-responders"))
+    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Responders"))
     
     p_labels <- data.frame(
-      response = c("Bad response", "Good response"),
+      response = c("Non-responders", "Responders"),
       label = c(paste0("Paired Wilcoxon, p = ", p_val_bad), paste0("Paired Wilcoxon, p = ", p_val_good)))
 
     max_y <- max(df_paired$Faith_PD, na.rm = TRUE) * 1.08
@@ -387,7 +387,7 @@ filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, title 
       geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
       geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
       geom_point(aes(color = response), size = 2, alpha = 0.8) +
-      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_color_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
       ggtitle(title) +
       labs(
         x = "Timeline", 
@@ -483,8 +483,8 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, tit
       geom_point(size = 2.5, alpha = 0.8) +
       stat_ellipse(show.legend = FALSE, linetype = "solid", linewidth = 0.5)+
       geom_point(data = centroids, aes(fill = response), size = 5.5, shape = 21, color = "black", show.legend = FALSE) +
-      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
-      scale_fill_manual(values = c("Good response" = "#147659", "Bad response" = "#7C1010")) +
+      scale_color_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
+      scale_fill_manual(values = c("Responders" = "#147659", "Non-responders" = "#7C1010")) +
       labs(
         x = paste0("PC1 (", var_pc1, "%)"), 
         y = paste0("PC2 (", var_pc2, "%)"),
@@ -516,8 +516,8 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, tit
       stat_ellipse(aes(group = moment), show.legend = FALSE, linetype = "solid", linewidth = 0.5, color = "grey50") +
       geom_point(data = centroids_paired, aes(x = PC1, y = PC2, shape = moment), 
                  size = 4, color = "black", inherit.aes = FALSE, show.legend = FALSE) +
-      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
-      scale_fill_manual(values = c("Good response" = "#147659", "Bad response" = "#7C1010"), guide = "none") +
+      scale_color_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
+      scale_fill_manual(values = c("Responders" = "#147659", "Non-responders" = "#7C1010"), guide = "none") +
       labs(
         x = paste0("PC1 (", var_pc1, "%)"), 
         y = paste0("PC2 (", var_pc2, "%)"), 
@@ -566,7 +566,7 @@ plot_paired_distance <- function(beta_diversity_matrix, ps, adjust = NULL, title
       response = dplyr::first(response),
       across(any_of(adjust), dplyr::first),
       .groups = "drop") %>%
-    mutate(response = factor(response, levels = c("Bad response", "Good response")))
+    mutate(response = factor(response, levels = c("Non-responders", "Responders")))
   
   p_val <- round(wilcox.test(distance ~ response, data = df_distance)$p.value, 3)
   distance_subtitle <- paste0("Paired PERMANOVA (basal vs pre-surgery), p = ", p_format_paired,
@@ -578,7 +578,7 @@ plot_paired_distance <- function(beta_diversity_matrix, ps, adjust = NULL, title
                       data = df_distance %>% drop_na(all_of(adjust)),
                       tau = 0.5)
     distance_rq_p_val <- tidy(distance_rq, se.type = "boot", R = 1000) %>%
-      filter(term == "responseGood response") %>%
+      filter(term == "responseResponders") %>%
       pull(p.value) %>%
       round(3)
     distance_subtitle <- paste0(distance_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", distance_rq_p_val)}
@@ -586,7 +586,7 @@ plot_paired_distance <- function(beta_diversity_matrix, ps, adjust = NULL, title
   distance_boxplot <- ggplot(df_distance, aes(x = response, y = distance, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") + 
     geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
-    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515"), guide = "none") +
+    scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515"), guide = "none") +
     ggtitle(title) +
     labs(
       x = "Treatment Response", 
@@ -623,10 +623,10 @@ alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, 
       alpha_rq <- rq(as.formula(paste("Observed ~ response +", adjust)),
                      data = df %>% 
                        drop_na(all_of(adjust)) %>% 
-                       mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
                      tau = 0.5)
       alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
-        filter(term == "responseGood response") %>%
+        filter(term == "responseResponders") %>%
         pull(p.value) %>%
         round(3)
       alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
@@ -634,7 +634,7 @@ alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, 
     plot <- ggplot(df,aes (x = response, y = Observed, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
       geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
-      scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
       labs(x = "Treatment Response", y = "Observed Richness", subtitle = alpha_subtitle) +
       ggtitle(title) +
       theme_classic() +
@@ -661,11 +661,11 @@ alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, 
       p_val <- wilcox.test(wide_df$basal, wide_df$pre_surgery, paired = TRUE)$p.value
       return(round(p_val, 3))}
     
-    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Bad response"))
-    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Good response"))
+    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Non-responders"))
+    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Responders"))
     
     p_labels <- data.frame(
-      response = c("Bad response", "Good response"),
+      response = c("Non-responders", "Responders"),
       label = c(paste0("Paired Wilcoxon, p = ", p_val_bad), paste0("Paired Wilcoxon, p = ", p_val_good)))
     
     max_y <- max(df_paired$Observed, na.rm = TRUE) * 1.08
@@ -674,7 +674,7 @@ alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, 
       geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
       geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
       geom_point(aes(color = response), size = 2, alpha = 0.8) +
-      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_color_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
       ggtitle(title) +
       labs(
         x = "Timeline", 
@@ -710,7 +710,7 @@ alpha_diversity_observed_features_QIIME2 <- function(qza_path, ps, type = NULL, 
   plot <- ggplot(df,aes (x = response, y = observed_features, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
     geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
-    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+    scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
     labs(x = "Treatment Response", y = "Observed Richness", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
     ggtitle(title) +
     theme_classic() +
@@ -740,10 +740,10 @@ alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, title = "") 
       alpha_rq <- rq(as.formula(paste("Chao1 ~ response +", adjust)),
                      data = df %>% 
                        drop_na(all_of(adjust)) %>% 
-                       mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
                      tau = 0.5)
       alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
-        filter(term == "responseGood response") %>%
+        filter(term == "responseResponders") %>%
         pull(p.value) %>%
         round(3)
       alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
@@ -752,7 +752,7 @@ alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, title = "") 
     plot <- ggplot(df, aes(x = response, y = Chao1, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
       geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
-      scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
       labs(x = "Treatment Response", y = "Chao1 Estimator", subtitle = alpha_subtitle) +
       ggtitle(title) +
       theme_classic() +
@@ -780,11 +780,11 @@ alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, title = "") 
       p_val <- wilcox.test(wide_df$basal, wide_df$pre_surgery, paired = TRUE)$p.value
       return(round(p_val, 3))}
     
-    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Bad response"))
-    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Good response"))
+    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Non-responders"))
+    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Responders"))
     
     p_labels <- data.frame(
-      response = c("Bad response", "Good response"),
+      response = c("Non-responders", "Responders"),
       label = c(paste0("Paired Wilcoxon, p = ", p_val_bad), paste0("Paired Wilcoxon, p = ", p_val_good)))
     
     max_y <- max(df_paired$Chao1, na.rm = TRUE) * 1.08
@@ -793,7 +793,7 @@ alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, title = "") 
       geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
       geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
       geom_point(aes(color = response), size = 2, alpha = 0.8) +
-      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_color_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
       ggtitle(title) +
       labs(
         x = "Timeline", 
@@ -834,7 +834,7 @@ alpha_diversity_chao1_QIIME2 <- function(qza_path, ps, title = "") {
   plot <- ggplot(df, aes(x = response, y = chao1, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
     geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
-    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+    scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
     labs(x = "Treatment Response", y = "Chao1 Estimator", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
     ggtitle(title) +
     theme_classic() +
@@ -865,10 +865,10 @@ alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, title = ""
       alpha_rq <- rq(as.formula(paste("Shannon ~ response +", adjust)),
                      data = df %>% 
                        drop_na(all_of(adjust)) %>% 
-                       mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
                      tau = 0.5)
       alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
-        filter(term == "responseGood response") %>%
+        filter(term == "responseResponders") %>%
         pull(p.value) %>%
         round(3)
       alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
@@ -877,7 +877,7 @@ alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, title = ""
     plot <- ggplot(df, aes(x = response, y = Shannon, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
       geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
-      scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
       labs(x = "Treatment Response", y = "Shannon Index", subtitle = alpha_subtitle) +
       ggtitle(title) +
       theme_classic() +
@@ -906,11 +906,11 @@ alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, title = ""
       p_val <- wilcox.test(wide_df$basal, wide_df$pre_surgery, paired = TRUE)$p.value
       return(round(p_val, 3))}
     
-    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Bad response"))
-    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Good response"))
+    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Non-responders"))
+    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Responders"))
     
     p_labels <- data.frame(
-      response = c("Bad response", "Good response"),
+      response = c("Non-responders", "Responders"),
       label = c(paste0("Paired Wilcoxon, p = ", p_val_bad), paste0("Paired Wilcoxon, p = ", p_val_good)))
     
     max_y <- max(df_paired$Shannon, na.rm = TRUE) * 1.08
@@ -919,7 +919,7 @@ alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, title = ""
       geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
       geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
       geom_point(aes(color = response), size = 2, alpha = 0.8) +
-      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_color_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
       ggtitle(title) +
       labs(
         x = "Timeline", 
@@ -961,7 +961,7 @@ alpha_diversity_shannon_QIIME2 <- function(qza_path, ps, title = "") {
   plot <- ggplot(df, aes(x = response, y = shannon, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
     geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
-    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+    scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
     labs(x = "Treatment Response", y = "Shannon Index", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
     ggtitle(title) +
     theme_classic() +
@@ -993,10 +993,10 @@ alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, title = ""
       alpha_rq <- rq(as.formula(paste("Simpson ~ response +", adjust)),
                      data = df %>% 
                        drop_na(all_of(adjust)) %>% 
-                       mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
                      tau = 0.5)
       alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
-        filter(term == "responseGood response") %>%
+        filter(term == "responseResponders") %>%
         pull(p.value) %>%
         round(3)
       alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
@@ -1005,7 +1005,7 @@ alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, title = ""
     plot <- ggplot(df, aes(x = response, y = Simpson, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
       geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
-      scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
       labs(x = "Treatment Response", y = "Simpson Index", subtitle = alpha_subtitle) +
       ggtitle(title) +
       theme_classic() +
@@ -1033,11 +1033,11 @@ alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, title = ""
       p_val <- wilcox.test(wide_df$basal, wide_df$pre_surgery, paired = TRUE)$p.value
       return(round(p_val, 3))}
     
-    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Bad response"))
-    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Good response"))
+    p_val_bad  <- calc_paired_p(df_paired %>% filter(response == "Non-responders"))
+    p_val_good <- calc_paired_p(df_paired %>% filter(response == "Responders"))
     
     p_labels <- data.frame(
-      response = c("Bad response", "Good response"),
+      response = c("Non-responders", "Responders"),
       label = c(paste0("Paired Wilcoxon, p = ", p_val_bad), paste0("Paired Wilcoxon, p = ", p_val_good)))
     
     max_y <- max(df_paired$Simpson, na.rm = TRUE) * 1.08
@@ -1046,7 +1046,7 @@ alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, title = ""
       geom_line(color = "grey75", linewidth = 0.4, alpha = 0.6) +
       geom_boxplot(aes(group = moment), outlier.shape = NA, fill = "whitesmoke", alpha = 0.5, width = 0.3, color = "grey40") +
       geom_point(aes(color = response), size = 2, alpha = 0.8) +
-      scale_color_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+      scale_color_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
       ggtitle(title) +
       labs(
         x = "Timeline", 
@@ -1088,7 +1088,7 @@ alpha_diversity_simpson_QIIME2 <- function(qza_path, ps, title = "") {
   plot <- ggplot(df, aes(x = response, y = simpson, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
     geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
-    scale_fill_manual(values = c("Good response" = "#1b9e77", "Bad response" = "#A51515")) +
+    scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
     labs(x = "Treatment Response", y = "Simpson Index", subtitle = paste0("Wilcoxon test, p = ", p_val)) +
     ggtitle(title) +
     theme_classic() +
@@ -1261,8 +1261,8 @@ core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter = 0.0
   
   
   if (is.null(type)) {
-    ps_good <- subset_samples(ps_rel, response == "Good response")
-    ps_bad  <- subset_samples(ps_rel, response == "Bad response")
+    ps_good <- subset_samples(ps_rel, response == "Responders")
+    ps_bad  <- subset_samples(ps_rel, response == "Non-responders")
     
     df_good <- calc_stats(ps_good) %>% rename(prevalence_good = prevalence, mean_abundance_good = mean_abundance)
     df_bad  <- calc_stats(ps_bad)  %>% rename(prevalence_bad = prevalence, mean_abundance_bad = mean_abundance)
@@ -1274,10 +1274,10 @@ core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter = 0.0
       filter(prevalence_good >= umbral_pct | prevalence_bad >= umbral_pct) %>%
       mutate(core = case_when(
         prevalence_good >= umbral_pct & prevalence_bad >= umbral_pct ~ "Shared Core",
-        prevalence_good >= umbral_pct & prevalence_bad < excl_pct ~ "Good Responders Exclusive",
-        prevalence_bad >= umbral_pct & prevalence_good < excl_pct ~ "Bad Responders Exclusive",
-        prevalence_good >= umbral_pct ~ "Core in Good only",
-        TRUE ~ "Core in Bad only")) %>%
+        prevalence_good >= umbral_pct & prevalence_bad < excl_pct ~ "Responders Exclusive",
+        prevalence_bad >= umbral_pct & prevalence_good < excl_pct ~ "Non-responders Exclusive",
+        prevalence_good >= umbral_pct ~ "Core in Responders only",
+        TRUE ~ "Core in Non-responders only")) %>%
       arrange(desc(core), desc(prevalence_good))}
   
   if (!is.null(type) && type == "paired") {
@@ -1320,8 +1320,8 @@ plot_core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter 
   
   if (is.null(type)) {
     list_venn <- list(
-      `Good Responders` = df_core %>% filter(prevalence_good >= umbral_pct) %>% pull(Taxon) %>% unique(),
-      `Bad Responders`  = df_core %>% filter(prevalence_bad >= umbral_pct) %>% pull(Taxon) %>% unique())
+      `Responders` = df_core %>% filter(prevalence_good >= umbral_pct) %>% pull(Taxon) %>% unique(),
+      `Non-responders`  = df_core %>% filter(prevalence_bad >= umbral_pct) %>% pull(Taxon) %>% unique())
     color_palette <- c("#1b9e77", "#A51515")} 
   
   if (!is.null(type) && type == "paired") {
@@ -1406,8 +1406,8 @@ plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL
   if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
     df_plot <- df %>% filter(moment == !!moment)}
   
-  v_bad  <- na.omit(df_plot %>% filter(response == "Bad response") %>% pull(log10_F_B_ratio))
-  v_good <- na.omit(df_plot %>% filter(response == "Good response") %>% pull(log10_F_B_ratio))
+  v_bad  <- na.omit(df_plot %>% filter(response == "Non-responders") %>% pull(log10_F_B_ratio))
+  v_good <- na.omit(df_plot %>% filter(response == "Responders") %>% pull(log10_F_B_ratio))
   
   if (length(v_bad) > 0 && length(v_good) > 0) {
     wilcoxon <- wilcox.test(v_bad, v_good, paired = FALSE)
@@ -1421,10 +1421,10 @@ plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL
     ratio_rq <- rq(as.formula(paste("log10_F_B_ratio ~ response +", adjust)),
                    data = df_plot %>% 
                      drop_na(log10_F_B_ratio, all_of(adjust)) %>% 
-                     mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                     mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
                    tau = 0.5)
     ratio_rq_p_val <- tidy(ratio_rq, se.type = "boot", R = 1000) %>%
-      filter(term == "responseGood response") %>%
+      filter(term == "responseResponders") %>%
       pull(p.value) %>%
       round(3)
     p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", ratio_rq_p_val)}
@@ -1432,7 +1432,7 @@ plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL
   plot <- ggplot(df_plot, aes(x = response, y = log10_F_B_ratio, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
     geom_jitter(width = 0.15, alpha = 0.5, size = 2, color = "grey10") +
-    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    scale_fill_manual(values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")) +
     labs(
       title = title, 
       x = "", 
@@ -1502,8 +1502,8 @@ plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, 
   if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
     df_plot <- df %>% filter(moment == !!moment)}
   
-  v_bad  <- na.omit(df_plot %>% filter(response == "Bad response") %>% pull(log10_B_P_ratio))
-  v_good <- na.omit(df_plot %>% filter(response == "Good response") %>% pull(log10_B_P_ratio))
+  v_bad  <- na.omit(df_plot %>% filter(response == "Non-responders") %>% pull(log10_B_P_ratio))
+  v_good <- na.omit(df_plot %>% filter(response == "Responders") %>% pull(log10_B_P_ratio))
   
   if (length(v_bad) > 0 && length(v_good) > 0) {
     wilcoxon <- wilcox.test(v_bad, v_good, paired = FALSE)
@@ -1517,10 +1517,10 @@ plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, 
     ratio_rq <- rq(as.formula(paste("log10_B_P_ratio ~ response +", adjust)),
                    data = df_plot %>% 
                      drop_na(log10_B_P_ratio, all_of(adjust)) %>% 
-                     mutate(response = factor(response, levels = c("Bad response", "Good response"))),
+                     mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
                    tau = 0.5)
     ratio_rq_p_val <- tidy(ratio_rq, se.type = "boot", R = 1000) %>%
-      filter(term == "responseGood response") %>%
+      filter(term == "responseResponders") %>%
       pull(p.value) %>%
       round(3)
     p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", ratio_rq_p_val)}
@@ -1528,7 +1528,7 @@ plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, 
   plot <- ggplot(df_plot, aes(x = response, y = log10_B_P_ratio, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
     geom_jitter(width = 0.15, alpha = 0.5, size = 2, color = "grey10") +
-    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    scale_fill_manual(values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")) +
     labs(
       title = title, 
       x = "", 
@@ -1758,8 +1758,8 @@ ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, values = "relative", ti
     facet_wrap(~Taxon, scales = "free_y", ncol = 4) + 
     y_scale +
     theme_bw() +
-    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
-    scale_color_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    scale_fill_manual(values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")) +
+    scale_color_manual(values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")) +
     labs(
       title = paste("Abundance Validation:", title),
       subtitle = plot_subtitle,
@@ -1920,7 +1920,7 @@ picrust_top_table <- function(ancom_picrust_obj, ps_picrust_obj, desc_rank = "Sp
     mutate(
       Description = ifelse(Description == "NA" | is.na(Description), Feature_ID, Description),
       Description = ifelse(show_id & Description != Feature_ID, paste0(Feature_ID, ": ", Description), Description),
-      Direction =ifelse(LFC > 0, "Higher in Good response", "Higher in Bad response")) %>%
+      Direction =ifelse(LFC > 0, "Higher in Responders", "Higher in Non-responders")) %>%
     arrange(P_val) %>%
     slice_head(n = n) %>%
     select(
@@ -1976,7 +1976,7 @@ plot_picrust_lfc <- function(df_picrust_sig, title = "") {
   df_plot <- df_picrust_sig %>%
     filter(!is.na(LFC)) %>%
     mutate(
-      Enrichment = ifelse(LFC > 0, "Good response", "Bad response"),
+      Enrichment = ifelse(LFC > 0, "Responders", "Non-responders"),
       Description = forcats::fct_reorder(Description, LFC, .desc = FALSE))
   
   if (nrow(df_plot) == 0) return(invisible())
@@ -1984,7 +1984,7 @@ plot_picrust_lfc <- function(df_picrust_sig, title = "") {
   ggplot(df_plot, aes(x = LFC, y = Description, fill = Enrichment)) +
     geom_vline(xintercept = 0, linetype = "solid", color = "grey40", linewidth = 0.5) +
     geom_bar(stat = "identity", width = 0.75, color = "grey30", linewidth = 0.2) +
-    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    scale_fill_manual(values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")) +
     labs(
       title = title,
       subtitle = "MetaCyc predicted pathways ranked by Log-Fold Change effect size (FDR q < 0.05)",
@@ -2014,7 +2014,7 @@ plot_picrust_lfc_supercategory <- function(df_picrust_sig, title = "") {
     filter(!is.na(LFC)) %>%
     filter(Supercategory != "Unclassified Function" & !is.na(Supercategory)) %>%
     mutate(
-      Enrichment = ifelse(LFC > 0, "Good response", "Bad response"),
+      Enrichment = ifelse(LFC > 0, "Responders", "Non-responders"),
       Description = forcats::fct_reorder(Description, LFC, .desc = FALSE))
   
   if (nrow(df_plot) == 0) return(invisible())
@@ -2023,7 +2023,7 @@ plot_picrust_lfc_supercategory <- function(df_picrust_sig, title = "") {
     geom_vline(xintercept = 0, linetype = "solid", color = "grey40", linewidth = 0.5) +
     geom_bar(stat = "identity", width = 0.75, color = "grey30", linewidth = 0.2) +
     facet_grid(Supercategory ~ ., scales = "free_y", space = "free_y") +
-    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    scale_fill_manual(values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")) +
     labs(
       title = title,
       subtitle = "MetaCyc predicted pathways grouped by Supercategory",
@@ -2079,8 +2079,8 @@ plot_picrust_boxplots <- function(ancom_picrust_obj, df_picrust_sig, ps_picrust_
     facet_wrap(~Description, scales = "free_y", ncol = 3) + 
     scale_y_continuous(expand = expansion(mult = c(0.1, 0.15))) +
     theme_bw() +
-    scale_fill_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
-    scale_color_manual(values = c("Bad response" = "#A51515", "Good response" = "#1b9e77")) +
+    scale_fill_manual(values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")) +
+    scale_color_manual(values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")) +
     labs(
       title = paste("Functional Description Validation:", title),
       subtitle = "Bias-corrected predicted pathways abundances | Ranked by effect size",
@@ -2111,7 +2111,7 @@ plot_picrust_heatmap <- function(ps_picrust_obj, title = "") {
   metadata <- data.frame(sample_data(ps_picrust_obj))
   annot_col <- metadata %>% 
     select(Response = response) %>% 
-    filter(Response %in% c("Good response", "Bad response"))
+    filter(Response %in% c("Responders", "Non-responders"))
   
   otu_mat_clean <- otu_mat_clean[, rownames(annot_col), drop = FALSE]
   
@@ -2121,7 +2121,7 @@ plot_picrust_heatmap <- function(ps_picrust_obj, title = "") {
     cluster_cols  = TRUE,
     scale         = "row", 
     annotation_col = annot_col,
-    annotation_colors = list(Response = c("Bad response" = "#A51515", "Good response" = "#1b9e77")),
+    annotation_colors = list(Response = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")),
     show_colnames = FALSE,         
     show_rownames = FALSE,        
     color         = colorRampPalette(c("#313695", "#f4f4f4", "#a50026"))(100), 
@@ -2158,7 +2158,7 @@ plot_picrust_sig_heatmap <- function(ancom_picrust_obj, df_picrust_sig, ps_picru
   metadata <- data.frame(sample_data(ps_picrust_obj))
   annot_col <- metadata %>% 
     select(Response = response) %>% 
-    filter(Response %in% c("Good response", "Bad response"))
+    filter(Response %in% c("Responders", "Non-responders"))
   
   cols_validas <- intersect(colnames(mat_data), rownames(annot_col))
   mat_data <- mat_data[, cols_validas, drop = FALSE]
@@ -2170,7 +2170,7 @@ plot_picrust_sig_heatmap <- function(ancom_picrust_obj, df_picrust_sig, ps_picru
     cluster_cols  = TRUE,         
     scale         = "row", 
     annotation_col = annot_col,
-    annotation_colors = list(Response = c("Bad response" = "#A51515", "Good response" = "#1b9e77")),
+    annotation_colors = list(Response = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")),
     show_colnames = FALSE,         
     show_rownames = TRUE,         
     color         = colorRampPalette(c("#313695", "#f4f4f4", "#a50026"))(100), 
@@ -2247,7 +2247,7 @@ firth_models_table <- function(models_list, var_labels, caption = "") {
       mutate(
         `Time point` = m$time_point,
         Model        = paste(var_labels[m$vars], collapse = " + "),
-        `n (Good)`   = paste0(m$n, " (", m$n_good, ")"),
+        `n (Responders)`   = paste0(m$n, " (", m$n_good, ")"),
         Variable     = var_labels[Variable],
         `OR (95% CI)` = sprintf("%.2f (%.2f–%.2f)", OR, OR_low, OR_high),
         `P-value`    = signif(P_val, 2),
@@ -2255,7 +2255,7 @@ firth_models_table <- function(models_list, var_labels, caption = "") {
         AUC          = round(m$auc, 2),
         `AUC LOOCV`  = round(m$auc_loocv, 2),
         `AUC optimism-corrected` = round(m$auc_optcorr, 2))}) %>% 
-    select(`Time point`, Model, `n (Good)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, AUC, `AUC LOOCV`, `AUC optimism-corrected`)
+    select(`Time point`, Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, AUC, `AUC LOOCV`, `AUC optimism-corrected`)
   
   df_table %>%
     kable(booktabs = TRUE, format = "html", align = "lllllcccc", caption = caption, row.names = FALSE) %>%
