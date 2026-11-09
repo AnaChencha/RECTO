@@ -129,6 +129,29 @@ ps_ASVs_paired <- prune_samples(ps_ASVs_paired_samples, ps_ASVs)
 
 saveRDS(ps_ASVs_paired, file = here("Datasets","ps_ASVs_paired.rds"))
 
+##ASVs rarefied (diversity) ----
+#Para la diversidad alfa y beta se rarefacta a la muestra con menor número de lecturas (92637), para que la riqueza no dependa de la profundidad de secuenciación
+#Se rarefacta ps_ASVs entero y después se separa por momento, así basal, pre_surgery y paired comparten las mismas cuentas rarefactadas
+#multi2di: el árbol de FastTree tiene nodos con más de 2 ramas (politomías) y phyloseq::UniFrac da valores incorrectos con ellas; multi2di las resuelve con ramas de longitud 0 (no cambia las distancias)
+ps_ASVs <- readRDS(
+  here("Datasets", "ps_ASVs.rds"))
+
+ps_ASVs_paired <- readRDS(
+  here("Datasets", "ps_ASVs_paired.rds"))
+
+set.seed(123)
+ps_ASVs_rarefied <- rarefy_even_depth(ps_ASVs, sample.size = min(sample_sums(ps_ASVs)), rngseed = FALSE, replace = FALSE, trimOTUs = TRUE)
+phy_tree(ps_ASVs_rarefied) <- multi2di(phy_tree(ps_ASVs_rarefied), random = FALSE)
+
+ps_ASVs_basal_rarefied <- subset_samples(ps_ASVs_rarefied, moment == "basal")
+saveRDS(ps_ASVs_basal_rarefied, file = here("Datasets","ps_ASVs_basal_rarefied.rds"))
+
+ps_ASVs_pre_surgery_rarefied <- subset_samples(ps_ASVs_rarefied, moment == "pre_surgery")
+saveRDS(ps_ASVs_pre_surgery_rarefied, file = here("Datasets","ps_ASVs_pre_surgery_rarefied.rds"))
+
+ps_ASVs_paired_rarefied <- prune_samples(sample_names(ps_ASVs_paired), ps_ASVs_rarefied)
+saveRDS(ps_ASVs_paired_rarefied, file = here("Datasets","ps_ASVs_paired_rarefied.rds"))
+
 ##Specie ----
 ps_specie <- tax_glom(ps_ASVs, taxrank = "Species")
 saveRDS(ps_specie, file = here("Datasets","ps_specie.rds"))

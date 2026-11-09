@@ -352,7 +352,6 @@ filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, title 
         rownames_to_column("sample"),
       by = "sample") %>%
     drop_na(response) %>%
-    mutate(patient_id = sub("_.*", "", sample)) %>%
     mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
   
   if(is.null(type)){
@@ -474,7 +473,6 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, tit
       metadata %>% rownames_to_column("sample"),
       by = "sample") %>%
     drop_na(response) %>%
-    mutate(patient_id = sub("_.*", "", sample)) %>%
     column_to_rownames("sample")
   
   samples <- rownames(df)
@@ -581,7 +579,6 @@ plot_paired_distance <- function(beta_diversity_matrix, ps, adjust = NULL, title
       metadata %>% rownames_to_column("sample"),
       by = "sample") %>%
     drop_na(response) %>%
-    mutate(patient_id = sub("_.*", "", sample)) %>%
     column_to_rownames("sample")
   
   samples <- rownames(df)
@@ -646,7 +643,6 @@ alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, 
     rownames_to_column("sample") %>%
     left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
     drop_na(response) %>%
-    mutate(patient_id = sub("_.*", "", sample)) %>%
     mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
   if(is.null(type)){
     p_val <- round(wilcox.test(Observed ~ response, data = df)$p.value, 3)
@@ -762,7 +758,6 @@ alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, title = "") 
     rownames_to_column("sample") %>%
     left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
     drop_na(response) %>%
-    mutate(patient_id = sub("_.*", "", sample)) %>%
     mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
   
   if(is.null(type)){
@@ -887,7 +882,6 @@ alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, title = ""
     rownames_to_column("sample") %>%
     left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
     drop_na(response) %>%
-    mutate(patient_id = sub("_.*", "", sample)) %>%
     mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
   
   if(is.null(type)){
@@ -1015,7 +1009,6 @@ alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, title = ""
     rownames_to_column("sample") %>%
     left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
     drop_na(response) %>%
-    mutate(patient_id = sub("_.*", "", sample)) %>%
     mutate(moment = factor(moment, levels = c("basal", "pre_surgery")))
   
   if(is.null(type)){
@@ -1317,7 +1310,6 @@ core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter = 0.0
   if (!is.null(type) && type == "paired") {
     meta <- data.frame(sample_data(ps_rel)) %>%
       rownames_to_column("sample") %>%
-      mutate(patient_id = sub("_.*", "", sample)) %>%
       distinct(patient_id, moment, .keep_all = TRUE) %>%
       group_by(patient_id) %>%
       filter(n_distinct(moment) == 2) %>%

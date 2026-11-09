@@ -110,21 +110,6 @@ ancombc2_genus_paired <- readRDS(
 ancombc2_df_genus_paired <- readRDS(
   here("Datasets", "ancombc2_df_genus_paired.rds"))
 
-ps_family_basal <- readRDS(
-  here("Datasets", "ps_family_basal.rds"))
-ancombc2_family_basal <- readRDS(
-  here("Datasets", "ancombc2_family_basal.rds"))
-ancombc2_df_family_basal <- readRDS(
-  here("Datasets", "ancombc2_df_family_basal.rds"))
-ps_family_pre_surgery <- readRDS(
-  here("Datasets", "ps_family_pre_surgery.rds"))
-ancombc2_family_pre_surgery <- readRDS(
-  here("Datasets", "ancombc2_family_pre_surgery.rds"))
-ancombc2_df_family_pre_surgery <- readRDS(
-  here("Datasets", "ancombc2_df_family_pre_surgery.rds"))
-ps_family_paired <- readRDS(
-  here("Datasets", "ps_family_paired.rds"))
-
 ps_phylum_basal <- readRDS(
   here("Datasets", "ps_phylum_basal.rds"))
 ps_phylum_pre_surgery <- readRDS(
@@ -1032,7 +1017,7 @@ annotation_col <- list(
   TNM_cT = c("T2" = "steelblue","T3" = "steelblue2", "T4" = "royalblue4"),
   TNM_cN = c("N0" = "turquoise1", "N1" = "turquoise3", "N2" = "turquoise4", "Nx" = "turquoise"),
   Sex = c("Male" = "goldenrod1", "Female" = "orange"),
-  BMI_cat = c("underweight" = "magenta4", "normal" = "magenta3", "overweight" = "magenta2", "obesity" = "hotpink2"),
+  BMI_cat = c("underweight" = "magenta4", "normalweight" = "magenta3", "overweight" = "magenta2", "obesity" = "hotpink2"),
   Scheme = c("RAPIDO" = "lightsalmon1", "CONCOMITANT" = "coral3"))
 
 col2 = c("orange", "orchid3", "indianred2", "gray92", "brown4")
@@ -1534,6 +1519,8 @@ The phylogenetic tree describes how the ASVs are related, which is a mandatory p
 
 ## a) Trees
 
+The genus-level trees were obtained by pruning the ASV tree, keeping one representative ASV per genus.
+
 ### Phylum
 
 ```{r}
@@ -1579,34 +1566,6 @@ phylogenetic_tree_moment_genus_bad <- tree_colors_moment(ps_genus_paired, "Non-r
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
-### Family
-
-**Family basal and pre-surgery**
-
-```{r}
-#| fig-width: 10
-#| label: Phylogenetic-tree-family-basal-pre-surgery
-#| fig-cap: "Phylogenetic tree (cladogram) of families detected in baseline (left) and pre-surgery (right) samples. Tips coloured according to the response group in which each family was detected (abundance > 0 in at least one sample): Responders only, Non-responders only, or Both. Branch lengths are not proportional to evolutionary distance."
-phylogenetic_tree_colors_family_basal <- tree_colors_response(ps_family_basal, title = "Basal")
-phylogenetic_tree_colors_family_pre_surgery <- tree_colors_response(ps_family_pre_surgery, title = "Pre-surgery")
-
-(phylogenetic_tree_colors_family_basal | phylogenetic_tree_colors_family_pre_surgery) +
-  plot_layout(guides = "collect") & theme(legend.position = "bottom")
-```
-
-**Family paired**
-
-```{r}
-#| fig-width: 10
-#| label: Phylogenetic-tree-moment-family-paired
-#| fig-cap: "Phylogenetic tree (cladogram) of families detected in patients with paired samples, shown separately for Responders and Non-responders. Tips are coloured according to the time point in which each taxon was detected (abundance > 0 in at least one sample): Basal only, Pre-surgery only, or Both. Branch lengths are not proportional to evolutionary distance."
-phylogenetic_tree_moment_family_good <- tree_colors_moment(ps_family_paired, "Responders", title = "Responders")
-phylogenetic_tree_moment_family_bad <- tree_colors_moment(ps_family_paired, "Non-responders", title = "Non-responders")
-
-(phylogenetic_tree_moment_family_good | phylogenetic_tree_moment_family_bad) +
-  plot_layout(guides = "collect") & theme(legend.position = "bottom")
-```
-
 ## b) Tree diversity metrics
 
 From the rooted tree obtained, two metrics can be calculate:\
@@ -1615,7 +1574,7 @@ From the rooted tree obtained, two metrics can be calculate:\
 
 In the paired analyses (basal vs pre-surgery), Faith's PD is compared with the paired Wilcoxon test within each response group; no sex adjustment is applied, as sex is constant within each patient. For UniFrac, the global effect of treatment is assessed with a paired PERMANOVA (basal vs pre-surgery, permutations restricted within patient). In addition, the UniFrac distance between the basal and pre-surgery samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Responders and Non-responders using the Wilcoxon test and quantile regression on the median adjusted by sex.
 
-Igor sent us QIIME2 results regarding weighted and unweighted UniFrac for the ASVs matrices. Therefore, we present these results for the ASVs level as well as the comparison with UniFrac Diversity calculated with R Studio. For genus and family, only R Studio results are presented.
+Igor sent us QIIME2 results regarding weighted and unweighted UniFrac for the ASVs matrices. Therefore, we present these results for the ASVs level as well as the comparison with UniFrac Diversity calculated with R Studio. For genus, only R Studio results are presented.
 
 ### Genus
 
@@ -1692,81 +1651,6 @@ plot_unifrac_unweighted_diversity_matrix_R_genus_paired <- plot_paired_distance(
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
-### Family
-
-#### Family basal
-
-```{r}
-#| fig-width: 10
-#| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-family-basal
-filogenetic_diversity_faith_R_family_basal <- filogenetic_diversity_faith_R(ps_family_basal, adjust = "Sex", title = "Faith's Filogenetic diversity")
-
-unifrac_weighted_diversity_matrix_R_family_basal <- filogenetic_diversity_unifrac_matrix_R(ps_family_basal, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_family_basal <- plot_pcoa(
-  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_family_basal,
-  ps = ps_family_basal,
-  adjust = "Sex",
-  title = "Unifrac weighted diversity")
-
-unifrac_unweighted_diversity_matrix_R_family_basal <- filogenetic_diversity_unifrac_matrix_R(ps_family_basal, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_family_basal <- plot_pcoa(
-  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_family_basal,
-  ps = ps_family_basal,
-  adjust = "Sex",
-  title = "Unifrac unweighted diversity")
-
-filogenetic_diversity_faith_R_family_basal | plot_unifrac_weighted_diversity_matrix_R_family_basal | plot_unifrac_unweighted_diversity_matrix_R_family_basal
-```
-
-#### Family pre-surgery
-
-```{r}
-#| fig-width: 10
-#| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-family-pre-surgery
-filogenetic_diversity_faith_R_family_pre_surgery <- filogenetic_diversity_faith_R(ps_family_pre_surgery, adjust = "Sex", title = "Faith's Filogenetic diversity")
-
-unifrac_weighted_diversity_matrix_R_family_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_family_pre_surgery, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_family_pre_surgery <- plot_pcoa(
-  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_family_pre_surgery,
-  ps = ps_family_pre_surgery,
-  adjust = "Sex",
-  title = "Unifrac weighted diversity")
-
-unifrac_unweighted_diversity_matrix_R_family_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_family_pre_surgery, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_family_pre_surgery <- plot_pcoa(
-  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_family_pre_surgery,
-  ps = ps_family_pre_surgery,
-  adjust = "Sex",
-  title = "Unifrac unweighted diversity")
-
-filogenetic_diversity_faith_R_family_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_family_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_family_pre_surgery
-```
-
-#### Family paired
-
-```{r}
-#| fig-width: 12
-#| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-family-paired
-filogenetic_diversity_faith_R_family_paired <- filogenetic_diversity_faith_R(ps_family_paired, type = "paired", title = "Faith's Filogenetic diversity")
-
-unifrac_weighted_diversity_matrix_R_family_paired <- filogenetic_diversity_unifrac_matrix_R(ps_family_paired, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_family_paired <- plot_paired_distance(
-  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_family_paired,
-  ps = ps_family_paired,
-  adjust = "Sex",
-  title = "Unifrac weighted diversity")
-
-unifrac_unweighted_diversity_matrix_R_family_paired <- filogenetic_diversity_unifrac_matrix_R(ps_family_paired, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_family_paired <- plot_paired_distance(
-  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_family_paired,
-  ps = ps_family_paired,
-  adjust = "Sex",
-  title = "Unifrac unweighted diversity")
-
-(filogenetic_diversity_faith_R_family_paired | plot_unifrac_weighted_diversity_matrix_R_family_paired | plot_unifrac_unweighted_diversity_matrix_R_family_paired) +
-  plot_layout(guides = "collect") & theme(legend.position = "bottom")
-```
-
 ## 3.Core diversity metrics
 
 ### a)Alpha-diversity
@@ -1823,54 +1707,6 @@ alpha_diversity_simpson_R_genus_paired <- alpha_diversity_simpson_R(ps_genus_pai
 
 ((alpha_diversity_observed_features_R_genus_paired | alpha_diversity_chao1_R_genus_paired) /
   (alpha_diversity_shannon_R_genus_paired | alpha_diversity_simpson_R_genus_paired)) +
-  plot_layout(guides = "collect") & theme(legend.position = "bottom")
-```
-
-### Family
-
-#### Family basal
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-#| label: Alpha-diversity-R-family-basal
-alpha_diversity_observed_features_R_family_basal <- alpha_diversity_observed_features_R(ps_family_basal, adjust = "Sex", title = "Observed features")
-alpha_diversity_chao1_R_family_basal <- alpha_diversity_chao1_R(ps_family_basal, adjust = "Sex", title = "Chao1 Estimator")
-alpha_diversity_shannon_R_family_basal <- alpha_diversity_shannon_R(ps_family_basal, adjust = "Sex", title = "Shannon Index")
-alpha_diversity_simpson_R_family_basal <- alpha_diversity_simpson_R(ps_family_basal, adjust = "Sex", title = "Simpson Index")
-
-(alpha_diversity_observed_features_R_family_basal | alpha_diversity_chao1_R_family_basal) /
-  (alpha_diversity_shannon_R_family_basal | alpha_diversity_simpson_R_family_basal)
-```
-
-#### Family pre-surgery
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-#| label: Alpha-diversity-R-family-pre-surgery
-alpha_diversity_observed_features_R_family_pre_surgery <- alpha_diversity_observed_features_R(ps_family_pre_surgery, adjust = "Sex", title = "Observed features")
-alpha_diversity_chao1_R_family_pre_surgery <- alpha_diversity_chao1_R(ps_family_pre_surgery, adjust = "Sex", title = "Chao1 Estimator")
-alpha_diversity_shannon_R_family_pre_surgery <- alpha_diversity_shannon_R(ps_family_pre_surgery, adjust = "Sex", title = "Shannon Index")
-alpha_diversity_simpson_R_family_pre_surgery <- alpha_diversity_simpson_R(ps_family_pre_surgery, adjust = "Sex", title = "Simpson Index")
-
-(alpha_diversity_observed_features_R_family_pre_surgery | alpha_diversity_chao1_R_family_pre_surgery) /
-  (alpha_diversity_shannon_R_family_pre_surgery | alpha_diversity_simpson_R_family_pre_surgery)
-```
-
-#### Family paired
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-#| label: Alpha-diversity-R-family-paired
-alpha_diversity_observed_features_R_family_paired <- alpha_diversity_observed_features_R(ps_family_paired, type = "paired", title = "Observed features")
-alpha_diversity_chao1_R_family_paired <- alpha_diversity_chao1_R(ps_family_paired, type = "paired", title = "Chao1 Estimator")
-alpha_diversity_shannon_R_family_paired <- alpha_diversity_shannon_R(ps_family_paired, type = "paired", title = "Shannon Index")
-alpha_diversity_simpson_R_family_paired <- alpha_diversity_simpson_R(ps_family_paired, type = "paired", title = "Simpson Index")
-
-((alpha_diversity_observed_features_R_family_paired | alpha_diversity_chao1_R_family_paired) /
-  (alpha_diversity_shannon_R_family_paired | alpha_diversity_simpson_R_family_paired)) +
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
@@ -1955,78 +1791,6 @@ plot_beta_diversity_jaccard_matrix_R_genus_paired | plot_beta_diversity_bray_cur
 
 ```
 
-### Family
-
-#### Family basal
-
-```{r}
-#| fig-width: 10
-#| label: Beta-diversity-R-family-basal
-
-beta_diversity_jaccard_matrix_R_family_basal <- beta_diversity_jaccard_matrix_R(ps_family_basal)
-plot_beta_diversity_jaccard_matrix_R_family_basal <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_family_basal,
-  ps = ps_family_basal,
-  adjust = "Sex",
-  title = "Jaccard distance")
-
-beta_diversity_bray_curtis_matrix_R_family_basal <- beta_diversity_bray_curtis_matrix_R(ps_family_basal)
-plot_beta_diversity_bray_curtis_matrix_R_family_basal <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_family_basal,
-  ps = ps_family_basal,
-  adjust = "Sex",
-  title = "Bray Curtis distance")
-
-plot_beta_diversity_jaccard_matrix_R_family_basal | plot_beta_diversity_bray_curtis_matrix_R_family_basal
-```
-
-#### Family pre-surgery
-
-```{r}
-#| fig-width: 10
-#| label: Beta-diversity-R-family-pre-surgery
-
-beta_diversity_jaccard_matrix_R_family_pre_surgery <- beta_diversity_jaccard_matrix_R(ps_family_pre_surgery)
-plot_beta_diversity_jaccard_matrix_R_family_pre_surgery <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_family_pre_surgery,
-  ps = ps_family_pre_surgery,
-  adjust = "Sex",
-  title = "Jaccard distance")
-
-beta_diversity_bray_curtis_matrix_R_family_pre_surgery <- beta_diversity_bray_curtis_matrix_R(ps_family_pre_surgery)
-plot_beta_diversity_bray_curtis_matrix_R_family_pre_surgery <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_family_pre_surgery,
-  ps = ps_family_pre_surgery,
-  adjust = "Sex",
-  title = "Bray Curtis distance")
-
-plot_beta_diversity_jaccard_matrix_R_family_pre_surgery | plot_beta_diversity_bray_curtis_matrix_R_family_pre_surgery
-```
-
-#### Family paired
-
-```{r}
-#| fig-width: 10
-#| label: Beta-diversity-R-family-paired
-
-beta_diversity_jaccard_matrix_R_family_paired <- beta_diversity_jaccard_matrix_R(ps_family_paired)
-plot_beta_diversity_jaccard_matrix_R_family_paired <- plot_paired_distance(
-  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_family_paired,
-  ps = ps_family_paired,
-  adjust = "Sex",
-  title = "Jaccard distance")
-
-beta_diversity_bray_curtis_matrix_R_family_paired <- beta_diversity_bray_curtis_matrix_R(ps_family_paired)
-plot_beta_diversity_bray_curtis_matrix_R_family_paired <- plot_paired_distance(
-  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_family_paired,
-  ps = ps_family_paired,
-  adjust = "Sex",
-  title = "Bray Curtis distance")
-
-plot_beta_diversity_jaccard_matrix_R_family_paired | plot_beta_diversity_bray_curtis_matrix_R_family_paired
-
-```
-
 ## 4.Core microbiome analysis
 
 Core microbiome features are identified as taxa present in \>=70% of samples of a group with a relative abundance \>=0.1%. Each taxon is classified according to its Core Status:
@@ -2068,38 +1832,6 @@ core_table_genus_pre_surgery %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
 
 plot_core_microbiome(ps_genus_pre_surgery, title = "Bacterial Core Structure - Genus Level Pre-Surgery")
-```
-
-### Family
-
-#### Family basal
-
-```{r}
-#| label: core-microbiome-analysis-family-basal
-
-core_table_family_basal <- core_microbiome(ps_family_basal, prevalence_filter = 0.70, abundance_filter = 0.001)
-
-core_table_family_basal %>%
-  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.5: Core microbiome membership at family level. Basal") %>%
-  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
-
-plot_core_microbiome(ps_family_basal, title = "Bacterial Core Structure - Family Level Basal")
-```
-
-#### Family pre-surgery
-
-```{r}
-#| label: core-microbiome-analysis-family-pre-surgery
-
-core_table_family_pre_surgery <- core_microbiome(ps_family_pre_surgery, prevalence_filter = 0.70, abundance_filter = 0.001)
-
-core_table_family_pre_surgery %>%
-  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
-  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.6: Core microbiome membership at family level. Pre-surgery") %>%
-  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
-
-plot_core_microbiome(ps_family_pre_surgery, title = "Bacterial Core Structure - Family Level Pre-Surgery")
 ```
 
 ## 5.Dysbiosis analysis
@@ -2260,36 +1992,6 @@ ancombc2_lfc_graph(ancombc2_df_genus_paired)
 ancombc2_str_zero_table(ancombc2_df_genus_paired)
 ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_paired, title = "Genus Paired")
 ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_paired, values = "bias_corrected", title = "Genus Paired")
-```
-
-### Family
-
-#### Family basal
-
-```{r}
-#| fig-width: 10
-#| label: ANCOMBC2-family-basal
-
-ancombc2_lfc_table_family_basal <- ancombc2_lfc_table(ancombc2_df_family_basal)
-ancombc2_lfc_table_family_basal
-ancombc2_lfc_graph(ancombc2_df_family_basal)
-ancombc2_str_zero_table(ancombc2_df_family_basal)
-ancombc2_box_plot(ancombc2_family_basal, ancombc2_df_family_basal, ps_family_basal, title = "Family Basal")
-ancombc2_box_plot(ancombc2_family_basal, ancombc2_df_family_basal, ps_family_basal, values = "bias_corrected", title = "Family Basal")
-```
-
-#### Family pre-surgery
-
-```{r}
-#| fig-width: 10
-#| label: ANCOMBC2-family-pre-surgery
-
-ancombc2_lfc_table_family_pre_surgery <- ancombc2_lfc_table(ancombc2_df_family_pre_surgery)
-ancombc2_lfc_table_family_pre_surgery
-ancombc2_lfc_graph(ancombc2_df_family_pre_surgery)
-ancombc2_str_zero_table(ancombc2_df_family_pre_surgery)
-ancombc2_box_plot(ancombc2_family_pre_surgery, ancombc2_df_family_pre_surgery, ps_family_pre_surgery, title = "Family Pre-Surgery")
-ancombc2_box_plot(ancombc2_family_pre_surgery, ancombc2_df_family_pre_surgery, ps_family_pre_surgery, values = "bias_corrected", title = "Family Pre-Surgery")
 ```
 
 ## 7.PICRUSt2 functional metagenome prediction
