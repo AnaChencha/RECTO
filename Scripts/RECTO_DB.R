@@ -206,16 +206,15 @@ recto <- Recto %>%
     follow_up = interval(fecha_sangrepostneo, ult_seguimiento) / months(1)
   )   %>% 
   
-  #He dicotomizados CEA_1 como normal y alto, en no fumadores high >3 y en fumadores high >= 5 -- no tengo las referencias oficiales
+  #He dicotomizados CEA_1 como normal y alto, en no fumadores high >5 y en fumadores high > 10 -- rangos cogido del Hospital de Navarra
   mutate(
     CEA_1_dic = case_when(
-      tabaco == "1.si" & CEA_1 >= 5 ~ "high",
-      tabaco != "1.si" & CEA_1 > 3 ~ "high",
-      tabaco == "1.si" & CEA_1 < 5 ~ "normal",
-      TRUE ~ "normal"
-    )
+      tabaco == "1.si" & CEA_1 > 10 ~ "high",
+      tabaco != "1.si" & CEA_1 > 5 ~ "high",
+      tabaco == "1.si" & CEA_1 <= 10 ~ "normal",
+      tabaco != "1.si" & CEA_1 <= 5 ~ "normal")
   ) %>% 
-  
+ 
   #reclasificacion tumor TN
   mutate(
     TN_size = (case_when(
@@ -289,3 +288,5 @@ recto_DB <- recto_DB %>%
 
 #Dataset RECTO-----
 writexl::write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))
+
+recto_DB %>% count(IMC_cat)
