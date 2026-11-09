@@ -1518,11 +1518,11 @@ plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL
       subtitle = p_text) +
     theme_classic() +
     theme(
-      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
-      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40", hjust = 0.5),
-      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 10),
-      axis.text.x     = element_text(family = "Avenir Next", size = 9, face = "bold"),
-      axis.text.y     = element_text(family = "Avenir Next", size = 9),
+      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 15, hjust = 0.5),
+      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 12, color = "grey40", hjust = 0.5),
+      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 13),
+      axis.text.x     = element_text(family = "Avenir Next", size = 12, face = "bold"),
+      axis.text.y     = element_text(family = "Avenir Next", size = 12),
       legend.position = "none")
   
   return(plot)}
@@ -1574,6 +1574,59 @@ bacteroides_prevotella_ratio <- function(ps, pseudocount = 1e-6) {
   return(df_final)}
 
 
+#Abundancia relativa (%) de uno de los grupos del ratio (Firmicutes, Bacteroidetes, Bacteroides o Prevotella), a partir del df de firmicutes_bacteroidetes_ratio o bacteroides_prevotella_ratio
+plot_dysbiosis_taxon <- function(df, taxon = "", moment = NULL, adjust = NULL, title = "") {
+  df_plot <- df %>%
+    mutate(abundance = 100 * .data[[taxon]])
+
+  if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
+    df_plot <- df_plot %>% filter(moment == !!moment)}
+
+  v_bad  <- na.omit(df_plot %>% filter(response == "Non-responders") %>% pull(abundance))
+  v_good <- na.omit(df_plot %>% filter(response == "Responders") %>% pull(abundance))
+
+  if (length(v_bad) > 0 && length(v_good) > 0) {
+    wilcoxon <- wilcox.test(v_bad, v_good, paired = FALSE)
+    p_format <- round(wilcoxon$p.value, 3)
+    p_text <- paste0("Wilcoxon test, p = ", p_format)}
+  else {
+    p_text <- "Wilcoxon test: N/A"}
+
+  if(!is.null(adjust)){
+    set.seed(123)
+    taxon_rq <- rq(as.formula(paste("abundance ~ response +", adjust)),
+                   data = df_plot %>%
+                     drop_na(abundance, all_of(adjust)) %>%
+                     mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
+                   tau = 0.5)
+    taxon_rq_p_val <- tidy(taxon_rq, se.type = "boot", R = 1000) %>%
+      filter(term == "responseResponders") %>%
+      pull(p.value) %>%
+      round(3)
+    p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", taxon_rq_p_val)}
+
+  plot <- ggplot(df_plot, aes(x = response, y = abundance, fill = response)) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+    geom_jitter(width = 0.15, alpha = 0.5, size = 2, color = "grey10") +
+    scale_fill_manual(values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")) +
+    labs(
+      title = title,
+      x = "",
+      y = paste0(taxon, " relative abundance (%)"),
+      subtitle = p_text) +
+    theme_classic() +
+    theme(
+      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 15, hjust = 0.5),
+      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 12, color = "grey40", hjust = 0.5),
+      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 13),
+      axis.text.x     = element_text(family = "Avenir Next", size = 12, face = "bold"),
+      axis.text.y     = element_text(family = "Avenir Next", size = 12),
+      legend.position = "none")
+
+  return(plot)}
+
+
+
 plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, title = "Bacteroides / Prevotella Ratio") {
   df_plot <- df
   
@@ -1614,11 +1667,11 @@ plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, 
       subtitle = p_text) +
     theme_classic() +
     theme(
-      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
-      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40", hjust = 0.5),
-      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 10),
-      axis.text.x     = element_text(family = "Avenir Next", size = 9, face = "bold"),
-      axis.text.y     = element_text(family = "Avenir Next", size = 9),
+      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 15, hjust = 0.5),
+      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 12, color = "grey40", hjust = 0.5),
+      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 13),
+      axis.text.x     = element_text(family = "Avenir Next", size = 12, face = "bold"),
+      axis.text.y     = element_text(family = "Avenir Next", size = 12),
       legend.position = "none")
   
   return(plot)}

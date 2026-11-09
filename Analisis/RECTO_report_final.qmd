@@ -1778,40 +1778,50 @@ Dysbiosis is evaluated through two classical ratios between dominant gut bacteri
 - **Firmicutes/Bacteroidetes (F/B) ratio**: calculated at phylum level. With the GTDB-based taxonomy (Greengenes2), Firmicutes is split into several phyla (Bacillota, Bacillota_A, Bacillota_B, Bacillota_C, Bacillota_G, Bacillota_I...), which are summed together, and Bacteroidetes corresponds to Bacteroidota.\
 - **Bacteroides/Prevotella (B/P) ratio**: calculated at genus level. Bacteroides includes all *Bacteroides* and *Phocaeicola* genera within the Bacteroidaceae family, as *Phocaeicola* groups species classically considered *Bacteroides* (e.g. *B. vulgatus*, *B. dorei*). Genera named *Bacteroides* outside Bacteroidaceae (e.g. *Bacteroides_F*, Lachnospiraceae) are excluded. Prevotella includes the *Prevotella* genus only (*Paraprevotella* and *Alloprevotella* are excluded).
 
-Since some samples have zero abundance of one of the groups (mainly *Prevotella*), a pseudocount of 10^-6^ is added to both numerator and denominator before calculating the ratio. This value is below the smallest non-zero relative abundance observed in the datasets (≈ 2.5 × 10^-6^, one read in the largest libraries), so it avoids dividing by zero without distorting the observed abundances. Note that, for samples in which one of the groups is absent, the ratio is not a measured value but depends on the pseudocount: e.g. a sample with a Bacteroides relative abundance of 0.25 and no Prevotella gives log10(0.25 / 10^-6^) ≈ 5.4. This explains the cluster of points around 5.4 in the Bacteroides/Prevotella plots, which corresponds to the samples without *Prevotella* (8 out of 50 at basal). This pattern is expected, as *Prevotella* tends to be either abundant or absent in the human gut. These samples are placed among those with the highest ratios whatever the pseudocount chosen, so the tests used (Wilcoxon, based on ranks, and quantile regression on the median, robust to extreme values) are barely affected by its exact value. Ratios are log10-transformed and compared between Responders and Non-responders using the Wilcoxon test (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates).
+Since some samples have zero abundance of one of the groups (mainly *Prevotella*), a pseudocount of 10^-6^ is added to both numerator and denominator before calculating the ratio. This value is below the smallest non-zero relative abundance observed in the datasets (≈ 2.5 × 10^-6^, one read in the largest libraries), so it avoids dividing by zero without distorting the observed abundances. Note that, for samples in which one of the groups is absent, the ratio is not a measured value but depends on the pseudocount: e.g. a sample with a Bacteroides relative abundance of 0.25 and no Prevotella gives log10(0.25 / 10^-6^) ≈ 5.4. This explains the cluster of points around 5.4 in the Bacteroides/Prevotella plots, which corresponds to the samples without *Prevotella* (8 out of 50 at basal). This pattern is expected, as *Prevotella* tends to be either abundant or absent in the human gut. These samples are placed among those with the highest ratios whatever the pseudocount chosen, so the tests used (Wilcoxon, based on ranks, and quantile regression on the median, robust to extreme values) are barely affected by its exact value. Ratios are log10-transformed and compared between Responders and Non-responders using the Wilcoxon test (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates). To see which group drives the ratio, the relative abundance (%) of each group (numerator and denominator) is also shown and compared with the same tests.
 
-### Phylum level: Firmicutes/Bacteroidetes ratio
+### Phylum: Firmicutes & Bacteroidetes
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 5
+#| fig-width: 17
+#| fig-height: 12
 #| label: firmicutes-bacteroidetes-ratio
-#| fig-cap: "Firmicutes/Bacteroidetes ratio (log10) according to the response at basal (left) and post-NAT (right). Firmicutes includes all Bacillota phyla (GTDB taxonomy) and Bacteroidetes corresponds to Bacteroidota. A pseudocount of 10^-6^ was added to both relative abundances. P-values: Wilcoxon test and quantile regression on the median adjusted by sex."
+#| fig-cap: "Relative abundance (%) of Firmicutes (left) and Bacteroidetes (centre), and Firmicutes/Bacteroidetes ratio (log10, right) according to the response at basal (top) and post-NAT (bottom). Firmicutes includes all Bacillota phyla (GTDB taxonomy) and Bacteroidetes corresponds to Bacteroidota. A pseudocount of 10^-6^ was added to both relative abundances to calculate the ratio. P-values: Wilcoxon test and quantile regression on the median adjusted by sex."
 
 firmicutes_bacteroidetes_ratio_basal_df <- firmicutes_bacteroidetes_ratio(ps_phylum_basal)
-plot_firmicutes_bacteroidetes_ratio_basal <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_basal_df, moment = "basal", adjust = "Sex", title = "Basal")
+plot_firmicutes_bacteroidetes_ratio_basal <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_basal_df, moment = "basal", adjust = "Sex", title = "F/B ratio - Basal")
+plot_firmicutes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Firmicutes", moment = "basal", adjust = "Sex", title = "Firmicutes - Basal")
+plot_bacteroidetes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Bacteroidetes", moment = "basal", adjust = "Sex", title = "Bacteroidetes - Basal")
 
 firmicutes_bacteroidetes_ratio_pre_surgery_df <- firmicutes_bacteroidetes_ratio(ps_phylum_pre_surgery)
-plot_firmicutes_bacteroidetes_ratio_pre_surgery <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", title = "Post-NAT")
+plot_firmicutes_bacteroidetes_ratio_pre_surgery <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", title = "F/B ratio - Post-NAT")
+plot_firmicutes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Firmicutes", moment = "pre_surgery", adjust = "Sex", title = "Firmicutes - Post-NAT")
+plot_bacteroidetes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Bacteroidetes", moment = "pre_surgery", adjust = "Sex", title = "Bacteroidetes - Post-NAT")
 
-plot_firmicutes_bacteroidetes_ratio_basal | plot_firmicutes_bacteroidetes_ratio_pre_surgery
+(plot_firmicutes_basal | plot_bacteroidetes_basal | plot_firmicutes_bacteroidetes_ratio_basal) /
+  (plot_firmicutes_pre_surgery | plot_bacteroidetes_pre_surgery | plot_firmicutes_bacteroidetes_ratio_pre_surgery)
 ```
 
-### Genus level: Bacteroides/Prevotella ratio
+### Genus: Bacteroides & Prevotella
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 5
+#| fig-width: 17
+#| fig-height: 12
 #| label: bacteroides-prevotella-ratio
-#| fig-cap: "Bacteroides/Prevotella ratio (log10) according to the response at basal (left) and post-NAT (right). Bacteroides includes Bacteroides and Phocaeicola genera within Bacteroidaceae; Prevotella includes the Prevotella genus only. A pseudocount of 10^-6^ was added to both relative abundances. P-values: Wilcoxon test and quantile regression on the median adjusted by sex."
+#| fig-cap: "Relative abundance (%) of Bacteroides (left) and Prevotella (centre), and Bacteroides/Prevotella ratio (log10, right) according to the response at basal (top) and post-NAT (bottom). Bacteroides includes Bacteroides and Phocaeicola genera within Bacteroidaceae; Prevotella includes the Prevotella genus only. A pseudocount of 10^-6^ was added to both relative abundances to calculate the ratio. P-values: Wilcoxon test and quantile regression on the median adjusted by sex."
 
 bacteroides_prevotella_ratio_basal_df <- bacteroides_prevotella_ratio(ps_genus_basal)
-plot_bacteroides_prevotella_ratio_basal <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_basal_df, moment = "basal", adjust = "Sex", title = "Basal")
+plot_bacteroides_prevotella_ratio_basal <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_basal_df, moment = "basal", adjust = "Sex", title = "B/P ratio - Basal")
+plot_bacteroides_basal <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_basal_df, taxon = "Bacteroides", moment = "basal", adjust = "Sex", title = "Bacteroides - Basal")
+plot_prevotella_basal <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_basal_df, taxon = "Prevotella", moment = "basal", adjust = "Sex", title = "Prevotella - Basal")
 
 bacteroides_prevotella_ratio_pre_surgery_df <- bacteroides_prevotella_ratio(ps_genus_pre_surgery)
-plot_bacteroides_prevotella_ratio_pre_surgery <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", title = "Post-NAT")
+plot_bacteroides_prevotella_ratio_pre_surgery <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", title = "B/P ratio - Post-NAT")
+plot_bacteroides_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_pre_surgery_df, taxon = "Bacteroides", moment = "pre_surgery", adjust = "Sex", title = "Bacteroides - Post-NAT")
+plot_prevotella_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_pre_surgery_df, taxon = "Prevotella", moment = "pre_surgery", adjust = "Sex", title = "Prevotella - Post-NAT")
 
-plot_bacteroides_prevotella_ratio_basal | plot_bacteroides_prevotella_ratio_pre_surgery
+(plot_bacteroides_basal | plot_prevotella_basal | plot_bacteroides_prevotella_ratio_basal) /
+  (plot_bacteroides_pre_surgery | plot_prevotella_pre_surgery | plot_bacteroides_prevotella_ratio_pre_surgery)
 ```
 
 ## 6.Differential Abundance Analysis - ANCOMBC2
