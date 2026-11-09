@@ -70,6 +70,12 @@ cytometry_response_plot <- function(df, cells = "", x = "", per = "", p_labels =
   return(p)}
 
 
+#Tables: highlight significant p-values (p < 0.05) in green
+p_color <- function(p, alpha = 0.05, color = "#C7E9C0"){
+  p <- suppressWarnings(ifelse(p == "<0.001", 0, as.numeric(p)))
+  ifelse(!is.na(p) & p < alpha, color, "transparent")}
+
+
 
 #Correlations----
 

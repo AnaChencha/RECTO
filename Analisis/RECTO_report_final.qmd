@@ -399,7 +399,7 @@ The following table compares the percentage of each cytometry population between
 
 ```{r}
 #| label: Table-cytometry
-#| tbl-cap: Basal and post-neoadjuvant therapy (post-NAT) cytometry biomarkers. Median (Q1, Q3). p-value - quantile regression on the median adjusted by sex. p-adjusted - Benjamini-Hochberg within each moment
+#| tbl-cap: Basal and post-neoadjuvant therapy (post-NAT) cytometry biomarkers. Median (Q1, Q3). p-value - quantile regression on the median adjusted by sex. p-adjusted - Benjamini-Hochberg within each moment. p-values \< 0.05 are highlighted in green
 
 set.seed(123)
 
@@ -454,7 +454,11 @@ Table_cytometry %>%
   knitr::kable(col.names = c("Cells", rep(c("Non-responders", "Responders", "p-value", "p-adjusted"), 2)),
                align = "lcccccccc", booktabs = TRUE, format = "html") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
-  kableExtra::add_header_above(c(" " = 1, "Basal" = 4, "Post-NAT" = 4))
+  kableExtra::add_header_above(c(" " = 1, "Basal" = 4, "Post-NAT" = 4)) %>%
+  kableExtra::column_spec(4, background = p_color(Table_cytometry$Basal_p.value_response)) %>%
+  kableExtra::column_spec(5, background = p_color(Table_cytometry$Basal_p.adjust)) %>%
+  kableExtra::column_spec(8, background = p_color(Table_cytometry$Post_NAT_p.value_response)) %>%
+  kableExtra::column_spec(9, background = p_color(Table_cytometry$Post_NAT_p.adjust))
 
 ```
 
@@ -473,7 +477,7 @@ The log2 ratio was compared between Responders and Non-responders with a Wilcoxo
 
 ```{r}
 #| label: Cytometry-populations-changes-basal-postNAT
-#| tbl-cap: Change of each cytometry population between basal and post-NAT (log2 ratio Post-NAT/Basal) in patients with paired samples. Median (Q1, Q3). n - number of patients with paired samples. p-value - Wilcoxon rank-sum test. p-adjusted - Benjamini-Hochberg
+#| tbl-cap: Change of each cytometry population between basal and post-NAT (log2 ratio Post-NAT/Basal) in patients with paired samples. Median (Q1, Q3). n - number of patients with paired samples. p-value - Wilcoxon rank-sum test. p-adjusted - Benjamini-Hochberg. p-values \< 0.05 are highlighted in green
 
 changes_BvsPT <- cytometry_changes %>%
   drop_na(response, log2_ratio) %>%
@@ -504,7 +508,9 @@ Table_cambios %>%
   knitr::kable(col.names = c("Cells", "n", "Non-responders", "n", "Responders", "p-value", "p-adjusted"),
                align = "lcccccc", booktabs = TRUE, format = "html") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
-  kableExtra::add_header_above(c(" " = 1, "Non-responders" = 2, "Responders" = 2, "Wilcoxon" = 2))
+  kableExtra::add_header_above(c(" " = 1, "Non-responders" = 2, "Responders" = 2, "Wilcoxon" = 2)) %>%
+  kableExtra::column_spec(6, background = p_color(Table_cambios$p.value)) %>%
+  kableExtra::column_spec(7, background = p_color(Table_cambios$p.adjust))
 
 
 ```
@@ -644,7 +650,7 @@ Correlation analyses were performed between tissue-infiltrating lymphocytes (TIL
 
 ```{r}
 #| label: Correlations-matrices-basal
-#| tbl-cap: Correlations between TILs and basal KLRG1-CD28+ and CD11b+PDL1+. p FDR - p-value adjusted with the FDR method.
+#| tbl-cap: Correlations between TILs and basal KLRG1-CD28+ and CD11b+PDL1+. p FDR - p-value adjusted with the FDR method. p-values \< 0.05 are highlighted in green.
 
 CIC_seleccion <- c("klrg1neg_cd28pos_Basal", "cd11pos_pdl1pos_Basal")
 
@@ -689,10 +695,73 @@ tabla_combinada %>%
   knitr::kable(col.names = c("CIC", "TILs", "n", "r", "p", "p FDR", "rho", "p", "p FDR"),
                digits = 3, booktabs = TRUE, format = "html") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>% 
-  kableExtra::add_header_above(c(" " = 3, "Pearson" = 3, "Spearman" = 3))
+  kableExtra::add_header_above(c(" " = 3, "Pearson" = 3, "Spearman" = 3)) %>%
+  kableExtra::column_spec(5, background = p_color(tabla_combinada$p_pearson)) %>%
+  kableExtra::column_spec(6, background = p_color(tabla_combinada$p_FDR_pearson)) %>%
+  kableExtra::column_spec(8, background = p_color(tabla_combinada$p_spearman)) %>%
+  kableExtra::column_spec(9, background = p_color(tabla_combinada$p_FDR_spearman))
 ```
 
 KLRG1-CD28+ showed a weak positive correlation with the CD4/CD8 ratio only with the Spearman method (rho = 0.33, p = 0.018; Pearson r = 0.11, p = 0.449). The difference between both methods is due to a few patients with very high CD4/CD8 ratios, so the Spearman correlation is the most appropriate in this case. CD11b+PDL1+ was not correlated with any TILs variable. None of the correlations remained significant after FDR adjustment.
+
+To further explore the correlation between KLRG1-CD28+ and the CD4/CD8 ratio, patients were classified according to their CD4/CD8 ratio in tertiles (Low, Intermediate and High) and in two groups according to the median (Low and High), and the basal percentage of KLRG1-CD28+ was compared between groups with the Kruskal-Wallis test (tertiles, followed by a Dunn post-hoc test if significant) and the Wilcoxon rank-sum test (median). The percentage of KLRG1-CD28+ increased progressively with the CD4/CD8 ratio (median 2.56%, 3.23% and 4.19% in the Low, Intermediate and High tertiles; 2.68% vs 3.90% below and above the median), although the differences were not statistically significant (Kruskal-Wallis p = 0.170; Wilcoxon p = 0.114). This trend is consistent with the Spearman correlation, which uses the continuous ratio and therefore has more power than the comparison between categories.
+
+```{r}
+#| label: KLRG1-ratio-CD4-CD8-groups
+#| fig-cap: Basal percentage of KLRG1-CD28+ according to the CD4/CD8 ratio in the basal biopsy. A - CD4/CD8 ratio in tertiles (Kruskal-Wallis test). B - CD4/CD8 ratio below and above the median (Wilcoxon rank-sum test). The range of the CD4/CD8 ratio in each group is shown in brackets.
+#| fig-width: 12
+#| fig-height: 6
+
+KLRG1_ratio <- corr_matrix_basal %>% 
+  select(ratio_CD4_CD8, klrg1neg_cd28pos_Basal) %>% 
+  drop_na() %>% 
+  mutate(
+    tercil = ntile(ratio_CD4_CD8, 3),
+    mediana = if_else(ratio_CD4_CD8 > median(ratio_CD4_CD8), 2, 1))
+
+etiquetas_grupo <- function(df, grupo, nombres){
+  df %>% 
+    group_by(.data[[grupo]]) %>% 
+    summarise(rango = paste0(nombres[dplyr::first(.data[[grupo]])], "\n(", sprintf("%.2f", min(ratio_CD4_CD8)), "-", sprintf("%.2f", max(ratio_CD4_CD8)), ")"),
+              .groups = "drop") %>% 
+    pull(rango)}
+
+KLRG1_ratio <- KLRG1_ratio %>% 
+  mutate(
+    tercil = factor(tercil, labels = etiquetas_grupo(KLRG1_ratio, "tercil", c("Low", "Intermediate", "High"))),
+    mediana = factor(mediana, labels = etiquetas_grupo(KLRG1_ratio, "mediana", c("Low", "High"))))
+
+kruskal_tercil <- kruskal.test(klrg1neg_cd28pos_Basal ~ tercil, data = KLRG1_ratio)
+wilcox_mediana <- wilcox.test(klrg1neg_cd28pos_Basal ~ mediana, data = KLRG1_ratio)
+
+if (kruskal_tercil$p.value < 0.05) {
+  post_hoc_tercil <- KLRG1_ratio %>%
+    rstatix::dunn_test(klrg1neg_cd28pos_Basal ~ tercil, p.adjust.method = "fdr")
+  post_hoc_tercil}
+
+grafico_ratio <- function(df, grupo, p_valor, test, colores){
+  ggplot(df, aes(x = .data[[grupo]], y = klrg1neg_cd28pos_Basal, fill = .data[[grupo]])) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, color = "grey30") +
+    geom_jitter(width = 0.15, size = 2.5, alpha = 0.6, color = "black") +
+    scale_fill_manual(values = colores) +
+    labs(x = "CD4/CD8 ratio", y = "Basal %KLRG1-CD28+ \n(from single viable cells)",
+         subtitle = paste0(test, " p = ", sprintf("%.3f", p_valor))) +
+    theme_classic() +
+    theme(
+      legend.position = "none",
+      axis.text.x     = element_text(family = "Avenir Next", size = 13),
+      axis.text.y     = element_text(family = "Avenir Next", size = 13),
+      axis.title      = element_text(family = "Avenir Next", size = 14, face = "bold"),
+      plot.subtitle   = element_text(family = "Avenir Next", size = 13))}
+
+set.seed(123)
+A <- grafico_ratio(KLRG1_ratio, "tercil", kruskal_tercil$p.value, "Kruskal-Wallis", c("#C6DBEF", "#6BAED6", "#2171B5"))
+B <- grafico_ratio(KLRG1_ratio, "mediana", wilcox_mediana$p.value, "Wilcoxon", c("#C6DBEF", "#2171B5"))
+
+ggarrange(A, B,
+          labels = c("A", "B"),
+          ncol = 2, nrow = 1)
+```
 
 ```{r}
 #| label: Correlation-TILs-cytometry
