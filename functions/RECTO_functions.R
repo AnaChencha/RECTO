@@ -211,7 +211,7 @@ tree_colors_moment <- function(ps, response_group, title = "") {
     mutate(Moment_group = case_when(
       Basal & Pre_surgery ~ "Both",
       Basal & !Pre_surgery ~ "Basal only",
-      !Basal & Pre_surgery ~ "Pre-surgery only",
+      !Basal & Pre_surgery ~ "Post-NAT only",
       TRUE ~ NA_character_)) %>%
     filter(!is.na(Moment_group)) %>%
     rename(label = OTU)
@@ -226,7 +226,7 @@ tree_colors_moment <- function(ps, response_group, title = "") {
     geom_tippoint(aes(color = Moment_group), size = 1.5, alpha = 0.7) +
     scale_color_manual(values = c(
       "Basal only" = "#E6A817",
-      "Pre-surgery only" = "#7B3294",
+      "Post-NAT only" = "#7B3294",
       "Both" = "#3182BD")) +
     ggtitle(title) +
     labs(color = "Moment")+
@@ -600,7 +600,7 @@ plot_paired_distance <- function(beta_diversity_matrix, ps, adjust = NULL, title
     mutate(response = factor(response, levels = c("Non-responders", "Responders")))
   
   p_val <- round(wilcox.test(distance ~ response, data = df_distance)$p.value, 3)
-  distance_subtitle <- paste0("Paired PERMANOVA (basal vs pre-surgery), p = ", p_format_paired,
+  distance_subtitle <- paste0("Paired PERMANOVA (basal vs post-NAT), p = ", p_format_paired,
                               "\nWilcoxon test, p = ", p_val)
   
   if(!is.null(adjust)){
@@ -621,7 +621,7 @@ plot_paired_distance <- function(beta_diversity_matrix, ps, adjust = NULL, title
     ggtitle(title) +
     labs(
       x = "Treatment Response", 
-      y = "Within-patient distance (basal vs pre-surgery)", 
+      y = "Within-patient distance (basal vs post-NAT)", 
       subtitle = distance_subtitle) +
     theme_classic() +
     theme(
@@ -1156,10 +1156,10 @@ alpha_diversity_change_R <- function(ps, metric = "", title = "") {
 
   if(metric %in% c("Shannon", "Simpson")){
     df_paired <- df_paired %>% mutate(change = pre_surgery - basal)
-    change_label <- "Pre-surgery - Basal"}
+    change_label <- "Post-NAT - Basal"}
   else {
     df_paired <- df_paired %>% mutate(change = log2(pre_surgery / basal))
-    change_label <- "log2(Pre-surgery / Basal)"}
+    change_label <- "log2(Post-NAT / Basal)"}
 
   p_val <- round(wilcox.test(change ~ response, data = df_paired)$p.value, 3)
 
