@@ -183,6 +183,14 @@ recto <- Recto %>%
   relocate(response, .after = mandard) %>% 
   select(-IHC_CD3, -IHC_CD8, -...95) %>% 
   
+  #mutate respuesta composite
+  
+  mutate(response_composite = if_else(
+    respuesta_RM == "Complete" & respuesta_endoscopia == "Complete", "Responders", "Non-responders"
+  ) ) %>%  
+  
+  #View(recto[c("codigo_BB", "respuesta_RM", "respuesta_endoscopia", "respose_composite", "mandard", "response")])
+  
   #recodificar MMRp por dMMR
   
   mutate(

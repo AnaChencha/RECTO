@@ -295,6 +295,22 @@ kappa2(kappa_complete2)
 epi.tests(tabla2_kappa)
 ```
 
+**Kappa statistics: Composite score (MRI and Endoscopy)**
+
+```{r}
+kappa_complete3 <- kappa_index %>% 
+  filter(!is.na(response_composite)) %>%
+  select(response_composite, response)
+
+tabla3_kappa <-  kappa_complete3 %>%
+  with(table(response_composite, response))
+tabla3_kappa
+
+
+kappa2(kappa_complete3)
+epi.tests(tabla3_kappa)
+```
+
 # Magnetic Resonance Imaging (MRI)
 
 Among the patients included in the 'Non-responders' group, three presented with mucinous tumors (BT701, BT1014, and BT1069) and lacked diffusion-weighted imaging (DWI) data. Furthermore, two patients had both baseline and post-treatment MRI scans that were degraded by artifacts (BT927 and BT979), and another two had a second MRI that was either artifacted or of poor quality (BT1243 and BT1225). Within the 'Responders' group, one patient (BT1141) had both baseline and post-treatment scans affected by artifacts.
