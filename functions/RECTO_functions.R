@@ -1124,7 +1124,59 @@ alpha_diversity_simpson_QIIME2 <- function(qza_path, ps, title = "") {
           axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
           axis.text     = element_text(family = "Avenir Next", size = 9),
           legend.position = "none")
-  
+
+  return(plot)}
+
+
+#Cambio de diversidad alfa entre basal y pre_surgery en cada paciente, comparado entre grupos de respuesta (Wilcoxon, sin ajuste por sexo)
+#Observed, Chao1 y Faith_PD: log2(pre_surgery / basal); Shannon y Simpson: pre_surgery - basal (Shannon ya es logarítmico y Simpson está acotado entre 0 y 1)
+alpha_diversity_change_R <- function(ps, metric = "", title = "") {
+
+  if(metric == "Faith_PD"){
+    otu_table_ps <- as(otu_table(ps), "matrix")
+    if (taxa_are_rows(ps)) {
+      otu_table_ps <- t(otu_table_ps)}
+    alpha_df <- picante::pd(samp = otu_table_ps, tree = phy_tree(ps), include.root = TRUE) %>%
+      rownames_to_column("sample") %>%
+      select(sample, value = PD)}
+  else {
+    alpha_df <- estimate_richness(ps, measures = metric) %>%
+      rownames_to_column("sample") %>%
+      select(sample, value = all_of(metric))}
+
+  df_paired <- alpha_df %>%
+    left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
+    drop_na(response) %>%
+    group_by(patient_id) %>%
+    filter(n_distinct(moment) == 2) %>%
+    ungroup() %>%
+    select(patient_id, response, moment, value) %>%
+    pivot_wider(names_from = moment, values_from = value) %>%
+    mutate(response = factor(response, levels = c("Non-responders", "Responders")))
+
+  if(metric %in% c("Shannon", "Simpson")){
+    df_paired <- df_paired %>% mutate(change = pre_surgery - basal)
+    change_label <- "Pre-surgery - Basal"}
+  else {
+    df_paired <- df_paired %>% mutate(change = log2(pre_surgery / basal))
+    change_label <- "log2(Pre-surgery / Basal)"}
+
+  p_val <- round(wilcox.test(change ~ response, data = df_paired)$p.value, 3)
+
+  plot <- ggplot(df_paired, aes(x = response, y = change, fill = response)) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "grey60", linewidth = 0.4) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+    geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
+    scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
+    labs(x = "Treatment Response", y = change_label, subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+    ggtitle(title) +
+    theme_classic() +
+    theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+          plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+          axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+          axis.text     = element_text(family = "Avenir Next", size = 9),
+          legend.position = "none")
+
   return(plot)}
 
 

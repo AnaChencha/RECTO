@@ -91,6 +91,13 @@ onco_maf_pareado <- read.maf(here("Datasets", "maf_dataset_pareada.maf"),
 ps_ASVs <- readRDS(
   here("Datasets", "ps_ASVs.rds"))
 
+ps_ASVs_basal_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_basal_rarefied.rds"))
+ps_ASVs_pre_surgery_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_pre_surgery_rarefied.rds"))
+ps_ASVs_paired_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_paired_rarefied.rds"))
+
 ps_genus_basal <- readRDS(
   here("Datasets", "ps_genus_basal.rds"))
 ancombc2_genus_basal <- readRDS(
@@ -1517,11 +1524,11 @@ The phylogenetic tree describes how the ASVs are related, which is a mandatory p
 - **Multi-sequence alignment with MAFFT (Multiple Alignment Using Fast Fourier Transformation)**: algorithm that converts the primary nucleotide sequences into Fast Fourier Transforms to rapidly detect matching structural blocks and gap placements.\
 - **FastTree**: it infers approximately-maximum-likelihood (ML) phylogenetic trees. It first builds an initial tree using a heuristic neighbour-joining approach, and then refines its topology through nearest-neighbour interchanges (NNIs) and subtree-prune-regraft (SPR) moves under minimum-evolution and maximum-likelihood criteria. FastTree outputs are unrooted phylogenetic trees. To be usable for downstream metrics, the tree must have a root. The pipeline performs a midpoint rooting calculation: it measures the single longest tip-to-tip genetic distance anywhere across the entire tree, calculates the exact halfway point of that span, and places the root there.
 
-## a) Trees
+### Trees
 
 The genus-level trees were obtained by pruning the ASV tree, keeping one representative ASV per genus.
 
-### Phylum
+#### Phylum
 
 ```{r}
 #| fig-width: 10
@@ -1534,7 +1541,7 @@ phylogenetic_tree_no_colors_genus_pre_surgery <- tree_no_colors(ps_genus_pre_sur
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
-### Genus
+#### Genus
 
 **Genus basal and pre-surgery**
 
@@ -1566,92 +1573,13 @@ phylogenetic_tree_moment_genus_bad <- tree_colors_moment(ps_genus_paired, "Non-r
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
-## b) Tree diversity metrics
-
-From the rooted tree obtained, two metrics can be calculate:\
-- **Faith's Filogenetic Diversity**: the tree-derived alpha diversity. It sums up the total length of all the connected evolutionary branches. Low values indicate poor species richness. Test: Wilcoxon (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates).\
-- **UniFrac (Unique Fraction)**: the tree-derived beta diversity. It measures the fraction of unique evolutionary branch lenght that is not shared between two samples. The software highlights the branches were bacteria of each group are found and then calculates the total lenght of the branches combined and the lenght of the branches of each group. The fraction is calculated = length of the branch of the group / total length of the branches. There are two flavors of UniqFrac: unweigthed (qualitative), which considers the presence/absence of microbial branches of the tree and weigthed (quantitative), which factors the relative abundance (sequence counts) of the reads. The UniFrac values range from 0 (the 2 samples share the exact same evolutionary branches) to 1 (the 2 samples share absolutely no evolutionary history). Test: PERMANOVA (unadjusted) and PERMANOVA adjusted by sex. In the adjusted model, the effect of response is tested after accounting for the variability explained by sex (marginal test), so the result does not depend on the order of the variables in the model.
-
-In the paired analyses (basal vs pre-surgery), Faith's PD is compared with the paired Wilcoxon test within each response group; no sex adjustment is applied, as sex is constant within each patient. For UniFrac, the global effect of treatment is assessed with a paired PERMANOVA (basal vs pre-surgery, permutations restricted within patient). In addition, the UniFrac distance between the basal and pre-surgery samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Responders and Non-responders using the Wilcoxon test and quantile regression on the median adjusted by sex.
-
-Igor sent us QIIME2 results regarding weighted and unweighted UniFrac for the ASVs matrices. Therefore, we present these results for the ASVs level as well as the comparison with UniFrac Diversity calculated with R Studio. For genus, only R Studio results are presented.
-
-### Genus
-
-#### Genus basal
-
-```{r}
-#| fig-width: 10
-#| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-genus-basal
-filogenetic_diversity_faith_R_genus_basal <- filogenetic_diversity_faith_R(ps_genus_basal, adjust = "Sex", title = "Faith's Filogenetic diversity")
-
-unifrac_weighted_diversity_matrix_R_genus_basal <- filogenetic_diversity_unifrac_matrix_R(ps_genus_basal, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_genus_basal <- plot_pcoa(
-  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_genus_basal,
-  ps = ps_genus_basal,
-  adjust = "Sex",
-  title = "Unifrac weighted diversity")
-
-unifrac_unweighted_diversity_matrix_R_genus_basal <- filogenetic_diversity_unifrac_matrix_R(ps_genus_basal, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_genus_basal <- plot_pcoa(
-  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_genus_basal,
-  ps = ps_genus_basal,
-  adjust = "Sex",
-  title = "Unifrac unweighted diversity")
-
-filogenetic_diversity_faith_R_genus_basal | plot_unifrac_weighted_diversity_matrix_R_genus_basal | plot_unifrac_unweighted_diversity_matrix_R_genus_basal
-```
-
-#### Genus pre-surgery
-
-```{r}
-#| fig-width: 10
-#| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-genus-pre-surgery
-filogenetic_diversity_faith_R_genus_pre_surgery <- filogenetic_diversity_faith_R(ps_genus_pre_surgery, adjust = "Sex", title = "Faith's Filogenetic diversity")
-
-unifrac_weighted_diversity_matrix_R_genus_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_genus_pre_surgery, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_genus_pre_surgery <- plot_pcoa(
-  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_genus_pre_surgery,
-  ps = ps_genus_pre_surgery,
-  adjust = "Sex",
-  title = "Unifrac weighted diversity")
-
-unifrac_unweighted_diversity_matrix_R_genus_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_genus_pre_surgery, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_genus_pre_surgery <- plot_pcoa(
-  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_genus_pre_surgery,
-  ps = ps_genus_pre_surgery,
-  adjust = "Sex",
-  title = "Unifrac unweighted diversity")
-
-filogenetic_diversity_faith_R_genus_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_genus_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_genus_pre_surgery
-```
-
-#### Genus paired
-
-```{r}
-#| fig-width: 12
-#| label: Faith's-Unifrac-weighted-unweighted-filogenetic-diversity-genus-paired
-filogenetic_diversity_faith_R_genus_paired <- filogenetic_diversity_faith_R(ps_genus_paired, type = "paired", title = "Faith's Filogenetic diversity")
-
-unifrac_weighted_diversity_matrix_R_genus_paired <- filogenetic_diversity_unifrac_matrix_R(ps_genus_paired, method = "wunifrac")
-plot_unifrac_weighted_diversity_matrix_R_genus_paired <- plot_paired_distance(
-  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_genus_paired,
-  ps = ps_genus_paired,
-  adjust = "Sex",
-  title = "Unifrac weighted diversity")
-
-unifrac_unweighted_diversity_matrix_R_genus_paired <- filogenetic_diversity_unifrac_matrix_R(ps_genus_paired, method = "unifrac")
-plot_unifrac_unweighted_diversity_matrix_R_genus_paired <- plot_paired_distance(
-  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_genus_paired,
-  ps = ps_genus_paired,
-  adjust = "Sex",
-  title = "Unifrac unweighted diversity")
-
-(filogenetic_diversity_faith_R_genus_paired | plot_unifrac_weighted_diversity_matrix_R_genus_paired | plot_unifrac_unweighted_diversity_matrix_R_genus_paired) +
-  plot_layout(guides = "collect") & theme(legend.position = "bottom")
-```
-
 ## 3.Core diversity metrics
+
+Alpha and beta diversity metrics are calculated at ASV level, which is the standard approach: grouping the ASVs into higher taxonomic levels (e.g. genus) merges different ASVs into a single feature, which underestimates richness and hides the differences within each taxon. Differential abundance, core microbiome and dysbiosis analyses are performed at genus level, as genera are more interpretable biologically.
+
+Before calculating the diversity metrics, the ASV table was rarefied to the sequencing depth of the sample with the lowest number of reads (92,637 reads; random subsampling without replacement, seed 123), so that all samples have the same number of reads. Rarefaction is needed because richness metrics (Observed features, Chao1, Faith's PD) and presence/absence distances (Jaccard, unweighted UniFrac) increase with sequencing depth: the deeper a sample is sequenced, the more rare ASVs are detected. In our samples, sequencing depth ranged from 92,637 to 464,119 reads and was correlated with the number of observed ASVs (Spearman rho = 0.58 at basal and 0.40 at pre-surgery). As the minimum depth is high, rarefaction retained a median of 96% of the observed ASVs per sample (range 92-100%), and 231 ASVs that were no longer present in any sample were removed.
+
+Phylogenetic metrics (Faith's PD and UniFrac) use the ASV phylogenetic tree. The tree contains a few nodes with more than two branches (polytomies), which lead to incorrect UniFrac values in the phyloseq implementation; they were resolved into two-branch nodes joined by branches of length zero (ape::multi2di), which does not change the phylogenetic distances.
 
 ### a)Alpha-diversity
 
@@ -1660,54 +1588,42 @@ Within sample diversity. Describes microbial diversity of a single sample. \*Con
 - **Chao1 richness estimator**: it uses a mathematical formula based on singletons and doubletons to predict how many "additional" species exist in the gut that the sequencer missed. It estimates true species richness, accounting for unobserved data.\
 - **Shannon index**: it measures the uncertainty of an cosystem using log-relative abundances. It mathematically compreses the gat between the highly dominant bacteria and rare ones. It accounts for both species richness and eveness, it is sensitive to rare taxa.\
 - **Simpson index**: it calculates the probability that any two randomly selected bacteria from a sample belong to the exact same species. It ranges from 0 (same diversity) to 1 (no diversity). It measures evenness, but is less sensitive to rare taxa.\
-Statistical comparison of alfa diversity metrics between the groups is performed using the Wilcoxon test (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates). In the paired analyses (basal vs pre-surgery) the paired Wilcoxon test is used within each response group and no sex adjustment is applied, as sex is constant within each patient.
+- **Faith's Filogenetic Diversity**: the tree-derived alpha diversity. It sums up the total length of all the connected evolutionary branches. Low values indicate poor species richness.
 
-### Genus
+Statistical comparison of alfa diversity metrics between the groups at basal and at pre-surgery is performed using the Wilcoxon test (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates).
 
-#### Genus basal
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-#| label: Alpha-diversity-R-genus-basal
-alpha_diversity_observed_features_R_genus_basal <- alpha_diversity_observed_features_R(ps_genus_basal, adjust = "Sex", title = "Observed features")
-alpha_diversity_chao1_R_genus_basal <- alpha_diversity_chao1_R(ps_genus_basal, adjust = "Sex", title = "Chao1 Estimator")
-alpha_diversity_shannon_R_genus_basal <- alpha_diversity_shannon_R(ps_genus_basal, adjust = "Sex", title = "Shannon Index")
-alpha_diversity_simpson_R_genus_basal <- alpha_diversity_simpson_R(ps_genus_basal, adjust = "Sex", title = "Simpson Index")
-
-(alpha_diversity_observed_features_R_genus_basal | alpha_diversity_chao1_R_genus_basal) /
-  (alpha_diversity_shannon_R_genus_basal | alpha_diversity_simpson_R_genus_basal)
-```
-
-#### Genus pre-surgery
+In the paired analysis, the change between basal and pre-surgery is calculated for each patient, taking basal as reference: log2(pre-surgery / basal) for Observed features, Chao1 and Faith's PD, and the difference pre-surgery - basal for Shannon and Simpson (Shannon is already a logarithmic index and Simpson is bounded between 0 and 1, so a ratio is not meaningful). The change is compared between Responders and Non-responders with the Wilcoxon test. This analysis was not adjusted by sex: since the change is calculated within each patient, the factors that do not change over time, such as sex, are cancelled out. Additionally, it was verified that sex was not associated with the change in any metric (quantile regression change ~ response + sex, all p-values for sex \> 0.05).
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 8
-#| label: Alpha-diversity-R-genus-pre-surgery
-alpha_diversity_observed_features_R_genus_pre_surgery <- alpha_diversity_observed_features_R(ps_genus_pre_surgery, adjust = "Sex", title = "Observed features")
-alpha_diversity_chao1_R_genus_pre_surgery <- alpha_diversity_chao1_R(ps_genus_pre_surgery, adjust = "Sex", title = "Chao1 Estimator")
-alpha_diversity_shannon_R_genus_pre_surgery <- alpha_diversity_shannon_R(ps_genus_pre_surgery, adjust = "Sex", title = "Shannon Index")
-alpha_diversity_simpson_R_genus_pre_surgery <- alpha_diversity_simpson_R(ps_genus_pre_surgery, adjust = "Sex", title = "Simpson Index")
+#| fig-width: 12
+#| fig-height: 22
+#| label: Alpha-diversity-R-ASVs
+#| fig-cap: "Alpha diversity at ASV level (rarefied to 92,637 reads). Rows: Observed features, Chao1, Shannon, Simpson and Faith's phylogenetic diversity. Columns: basal samples, pre-surgery samples, and change between basal and pre-surgery in patients with paired samples (log2(pre-surgery / basal) for Observed features, Chao1 and Faith's PD; pre-surgery - basal for Shannon and Simpson). The dashed line marks no change."
+alpha_diversity_observed_features_R_ASVs_basal <- alpha_diversity_observed_features_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_observed_features_R_ASVs_pre_surgery <- alpha_diversity_observed_features_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Pre-surgery")
+alpha_diversity_observed_features_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Observed", title = "Change")
 
-(alpha_diversity_observed_features_R_genus_pre_surgery | alpha_diversity_chao1_R_genus_pre_surgery) /
-  (alpha_diversity_shannon_R_genus_pre_surgery | alpha_diversity_simpson_R_genus_pre_surgery)
-```
+alpha_diversity_chao1_R_ASVs_basal <- alpha_diversity_chao1_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_chao1_R_ASVs_pre_surgery <- alpha_diversity_chao1_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Pre-surgery")
+alpha_diversity_chao1_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Chao1", title = "Change")
 
-#### Genus paired
+alpha_diversity_shannon_R_ASVs_basal <- alpha_diversity_shannon_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_shannon_R_ASVs_pre_surgery <- alpha_diversity_shannon_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Pre-surgery")
+alpha_diversity_shannon_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Shannon", title = "Change")
 
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-#| label: Alpha-diversity-R-genus-paired
-alpha_diversity_observed_features_R_genus_paired <- alpha_diversity_observed_features_R(ps_genus_paired, type = "paired", title = "Observed features")
-alpha_diversity_chao1_R_genus_paired <- alpha_diversity_chao1_R(ps_genus_paired, type = "paired", title = "Chao1 Estimator")
-alpha_diversity_shannon_R_genus_paired <- alpha_diversity_shannon_R(ps_genus_paired, type = "paired", title = "Shannon Index")
-alpha_diversity_simpson_R_genus_paired <- alpha_diversity_simpson_R(ps_genus_paired, type = "paired", title = "Simpson Index")
+alpha_diversity_simpson_R_ASVs_basal <- alpha_diversity_simpson_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_simpson_R_ASVs_pre_surgery <- alpha_diversity_simpson_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Pre-surgery")
+alpha_diversity_simpson_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Simpson", title = "Change")
 
-((alpha_diversity_observed_features_R_genus_paired | alpha_diversity_chao1_R_genus_paired) /
-  (alpha_diversity_shannon_R_genus_paired | alpha_diversity_simpson_R_genus_paired)) +
-  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+filogenetic_diversity_faith_R_ASVs_basal <- filogenetic_diversity_faith_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+filogenetic_diversity_faith_R_ASVs_pre_surgery <- filogenetic_diversity_faith_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Pre-surgery")
+filogenetic_diversity_faith_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Faith_PD", title = "Change")
+
+(alpha_diversity_observed_features_R_ASVs_basal | alpha_diversity_observed_features_R_ASVs_pre_surgery | alpha_diversity_observed_features_R_ASVs_change) /
+  (alpha_diversity_chao1_R_ASVs_basal | alpha_diversity_chao1_R_ASVs_pre_surgery | alpha_diversity_chao1_R_ASVs_change) /
+  (alpha_diversity_shannon_R_ASVs_basal | alpha_diversity_shannon_R_ASVs_pre_surgery | alpha_diversity_shannon_R_ASVs_change) /
+  (alpha_diversity_simpson_R_ASVs_basal | alpha_diversity_simpson_R_ASVs_pre_surgery | alpha_diversity_simpson_R_ASVs_change) /
+  (filogenetic_diversity_faith_R_ASVs_basal | filogenetic_diversity_faith_R_ASVs_pre_surgery | filogenetic_diversity_faith_R_ASVs_change)
 ```
 
 ### b)Beta-diversity
@@ -1715,80 +1631,102 @@ alpha_diversity_simpson_R_genus_paired <- alpha_diversity_simpson_R(ps_genus_pai
 Between sample diversity. Describes the difference in microbial composition between 2 or more samples.\
 - Jaccard distance: qualitative. Strict presence/absence metric. It tracks which unique ASVs are shared between two samples.\
 - Bray-Curtis dissimilarity: quantitative. It is an abundance-weighted metric, that sums the absolute differences in read counts for each individual bacterial variant between the samples.\
-Both Jaccard and Bray-Curtis output a standardized distance ratio that ranges from 0 (perfect convergence, the two samples are entirely identical) to 1 (absolute divergence, the two samples are completely distant).
+- **UniFrac (Unique Fraction)**: the tree-derived beta diversity. It measures the fraction of unique evolutionary branch lenght that is not shared between two samples. The software highlights the branches were bacteria of each group are found and then calculates the total lenght of the branches combined and the lenght of the branches of each group. The fraction is calculated = length of the branch of the group / total length of the branches. There are two flavors of UniqFrac: unweigthed (qualitative), which considers the presence/absence of microbial branches of the tree and weigthed (quantitative), which factors the relative abundance (sequence counts) of the reads.\
+All of them output a standardized distance ratio that ranges from 0 (perfect convergence, the two samples are entirely identical) to 1 (absolute divergence, the two samples are completely distant).
 
-The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. QIIME2 integrates Eperor, which allows to map 3 separate axes of variation simultaneously. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups. PERMANOVA is presented unadjusted and adjusted by sex. In the adjusted model, the effect of response is tested after accounting for the variability explained by sex (marginal test), so the result does not depend on the order of the variables in the model. In the paired analyses, the global effect of treatment is assessed with a paired PERMANOVA (basal vs pre-surgery, permutations restricted within patient), with no sex adjustment as sex is constant within each patient. In addition, the distance between the basal and pre-surgery samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Responders and Non-responders using the Wilcoxon test and quantile regression on the median adjusted by sex.
+The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups. PERMANOVA is presented unadjusted and adjusted by sex, as sex is associated with community composition in our samples (PERMANOVA ~ sex: Jaccard p = 0.011 at basal and p = 0.002 at pre-surgery; unweighted UniFrac p = 0.008 and p = 0.011; Bray-Curtis p = 0.001 at pre-surgery). In the adjusted model, the effect of response is tested after accounting for the variability explained by sex (marginal test), so the result does not depend on the order of the variables in the model.
 
-### Genus
-
-#### Genus basal
-
-```{r}
-#| fig-width: 10
-#| label: Beta-diversity-R-genus-basal
-
-beta_diversity_jaccard_matrix_R_genus_basal <- beta_diversity_jaccard_matrix_R(ps_genus_basal)
-plot_beta_diversity_jaccard_matrix_R_genus_basal <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_genus_basal,
-  ps = ps_genus_basal,
-  adjust = "Sex",
-  title = "Jaccard distance")
-
-beta_diversity_bray_curtis_matrix_R_genus_basal <- beta_diversity_bray_curtis_matrix_R(ps_genus_basal)
-plot_beta_diversity_bray_curtis_matrix_R_genus_basal <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_genus_basal,
-  ps = ps_genus_basal,
-  adjust = "Sex",
-  title = "Bray Curtis distance")
-
-plot_beta_diversity_jaccard_matrix_R_genus_basal | plot_beta_diversity_bray_curtis_matrix_R_genus_basal
-```
-
-#### Genus pre-surgery
+In the paired analysis, the global effect of treatment is assessed with a paired PERMANOVA (basal vs pre-surgery, permutations restricted within patient). In addition, the distance between the basal and pre-surgery samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Responders and Non-responders using the Wilcoxon test. As in the alpha diversity, this comparison was not adjusted by sex, as the distance is calculated within each patient and sex was not associated with it in any metric (quantile regression distance ~ response + sex, all p-values for sex \> 0.05).
 
 ```{r}
-#| fig-width: 10
-#| label: Beta-diversity-R-genus-pre-surgery
-
-beta_diversity_jaccard_matrix_R_genus_pre_surgery <- beta_diversity_jaccard_matrix_R(ps_genus_pre_surgery)
-plot_beta_diversity_jaccard_matrix_R_genus_pre_surgery <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_genus_pre_surgery,
-  ps = ps_genus_pre_surgery,
+#| fig-width: 15
+#| fig-height: 20
+#| label: Beta-diversity-R-ASVs
+#| fig-cap: "Beta diversity at ASV level (rarefied to 92,637 reads). Rows: Jaccard, Bray-Curtis, weighted UniFrac and unweighted UniFrac. Columns: principal coordinates analysis (PCoA) of basal and pre-surgery samples, and distance between the basal and pre-surgery samples of each patient with paired samples."
+beta_diversity_jaccard_matrix_R_ASVs_basal <- beta_diversity_jaccard_matrix_R(ps_ASVs_basal_rarefied)
+plot_beta_diversity_jaccard_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
   adjust = "Sex",
-  title = "Jaccard distance")
+  title = "Jaccard distance - Basal")
 
-beta_diversity_bray_curtis_matrix_R_genus_pre_surgery <- beta_diversity_bray_curtis_matrix_R(ps_genus_pre_surgery)
-plot_beta_diversity_bray_curtis_matrix_R_genus_pre_surgery <- plot_pcoa(
-  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_genus_pre_surgery,
-  ps = ps_genus_pre_surgery,
+beta_diversity_jaccard_matrix_R_ASVs_pre_surgery <- beta_diversity_jaccard_matrix_R(ps_ASVs_pre_surgery_rarefied)
+plot_beta_diversity_jaccard_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
   adjust = "Sex",
-  title = "Bray Curtis distance")
+  title = "Jaccard distance - Pre-surgery")
 
-plot_beta_diversity_jaccard_matrix_R_genus_pre_surgery | plot_beta_diversity_bray_curtis_matrix_R_genus_pre_surgery
-```
+beta_diversity_jaccard_matrix_R_ASVs_paired <- beta_diversity_jaccard_matrix_R(ps_ASVs_paired_rarefied)
+plot_beta_diversity_jaccard_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Jaccard distance - Change")
 
-#### Genus paired
-
-```{r}
-#| fig-width: 10
-#| label: Beta-diversity-R-genus-paired
-
-beta_diversity_jaccard_matrix_R_genus_paired <- beta_diversity_jaccard_matrix_R(ps_genus_paired)
-plot_beta_diversity_jaccard_matrix_R_genus_paired <- plot_paired_distance(
-  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_genus_paired,
-  ps = ps_genus_paired,
+beta_diversity_bray_curtis_matrix_R_ASVs_basal <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_basal_rarefied)
+plot_beta_diversity_bray_curtis_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
   adjust = "Sex",
-  title = "Jaccard distance")
+  title = "Bray Curtis distance - Basal")
 
-beta_diversity_bray_curtis_matrix_R_genus_paired <- beta_diversity_bray_curtis_matrix_R(ps_genus_paired)
-plot_beta_diversity_bray_curtis_matrix_R_genus_paired <- plot_paired_distance(
-  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_genus_paired,
-  ps = ps_genus_paired,
+beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_pre_surgery_rarefied)
+plot_beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
   adjust = "Sex",
-  title = "Bray Curtis distance")
+  title = "Bray Curtis distance - Pre-surgery")
 
-plot_beta_diversity_jaccard_matrix_R_genus_paired | plot_beta_diversity_bray_curtis_matrix_R_genus_paired
+beta_diversity_bray_curtis_matrix_R_ASVs_paired <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_paired_rarefied)
+plot_beta_diversity_bray_curtis_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Bray Curtis distance - Change")
 
+unifrac_weighted_diversity_matrix_R_ASVs_basal <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_basal_rarefied, method = "wunifrac")
+plot_unifrac_weighted_diversity_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
+  adjust = "Sex",
+  title = "Unifrac weighted - Basal")
+
+unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_pre_surgery_rarefied, method = "wunifrac")
+plot_unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
+  adjust = "Sex",
+  title = "Unifrac weighted - Pre-surgery")
+
+unifrac_weighted_diversity_matrix_R_ASVs_paired <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_paired_rarefied, method = "wunifrac")
+plot_unifrac_weighted_diversity_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Unifrac weighted - Change")
+
+unifrac_unweighted_diversity_matrix_R_ASVs_basal <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_basal_rarefied, method = "unifrac")
+plot_unifrac_unweighted_diversity_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
+  adjust = "Sex",
+  title = "Unifrac unweighted - Basal")
+
+unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_pre_surgery_rarefied, method = "unifrac")
+plot_unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
+  adjust = "Sex",
+  title = "Unifrac unweighted - Pre-surgery")
+
+unifrac_unweighted_diversity_matrix_R_ASVs_paired <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_paired_rarefied, method = "unifrac")
+plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Unifrac unweighted - Change")
+
+(plot_beta_diversity_jaccard_matrix_R_ASVs_basal | plot_beta_diversity_jaccard_matrix_R_ASVs_pre_surgery | plot_beta_diversity_jaccard_matrix_R_ASVs_paired) /
+  (plot_beta_diversity_bray_curtis_matrix_R_ASVs_basal | plot_beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery | plot_beta_diversity_bray_curtis_matrix_R_ASVs_paired) /
+  (plot_unifrac_weighted_diversity_matrix_R_ASVs_basal | plot_unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_ASVs_paired) /
+  (plot_unifrac_unweighted_diversity_matrix_R_ASVs_basal | plot_unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired)
 ```
 
 ## 4.Core microbiome analysis
