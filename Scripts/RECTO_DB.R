@@ -237,9 +237,6 @@ recto <- Recto %>%
     ))
   )
 
-# colnames(recto)
-View(recto[c("codigo_BB", "respuesta_RM", "respuesta_endoscopia", "response_composite", "mandard", "response", "ILE_WW", "follow_up")])
-
 tils_DB <- tils %>% 
   select(NHC, BIOPSIA, starts_with("cd")) 
 
