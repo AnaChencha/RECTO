@@ -32,6 +32,7 @@ Volumen_RM <- read_xlsx(
 tils <- read_xlsx(
   here("Docs", "Grupos_Comparativa_densidad.xlsx"))
 
+
 #Excluidos desde el incio: BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
 
 #BD general -----------
@@ -45,7 +46,7 @@ recto <- Recto %>%
               "NLR1_cat", "NLR_2_cat"), as.factor) %>% 
   mutate_at(vars(fecha_nacimiento, fecha_diagnostico, fecha_sangrepostneo,
                  fecha_ww, ult_seguimiento, fecha_rec_local,
-                 fecha_rec_sist), as.Date, format = "%Y%m%d") %>% 
+                 fecha_rec_sist, fecha_decision_comite), as.Date, format = "%Y%m%d") %>% 
   mutate_at(c("NHC"), as.character) %>% 
   mutate(CEA_1 = case_when(
     CEA_1 == "<0,5" ~ "0.25",
@@ -181,15 +182,13 @@ recto <- Recto %>%
       sexo, levels = c("Male", "Female"))
   ) %>% 
   relocate(response, .after = mandard) %>% 
-  select(-IHC_CD3, -IHC_CD8, -...95) %>% 
+  select(-IHC_CD3, -IHC_CD8, -...96) %>% 
   
   #mutate respuesta composite
   
   mutate(response_composite = if_else(
     respuesta_RM == "Complete" & respuesta_endoscopia == "Complete", "Responders", "Non-responders"
   ) ) %>%  
-  
-  #View(recto[c("codigo_BB", "respuesta_RM", "respuesta_endoscopia", "respose_composite", "mandard", "response")])
   
   #recodificar MMRp por dMMR
   
@@ -211,7 +210,7 @@ recto <- Recto %>%
   #Calular el tiempo de seguimiento, lo he hecho desde la fecha post-nat porque es la que tenemos, pero en los 
   #que se perdió la segunda muestra no está, lo mejor sería tener la fecha fin de la neoadyuvancia
   mutate(
-    follow_up = interval(fecha_sangrepostneo, ult_seguimiento) / months(1)
+    follow_up = interval(fecha_decision_comite, ult_seguimiento) / months(1)
   )   %>% 
   
   #He dicotomizados CEA_1 como normal y alto, en no fumadores high >5 y en fumadores high > 10 -- rangos cogido del Hospital de Navarra
@@ -231,7 +230,9 @@ recto <- Recto %>%
       TNM_cN == "N2" ~ "big" 
     ))
   )
-  
+
+# colnames(recto)
+# View(recto[c("codigo_BB", "respuesta_RM", "respuesta_endoscopia", "response_composite", "mandard", "response", "ILE_WW", "follow_up")])
 
 tils_DB <- tils %>% 
   select(NHC, BIOPSIA, starts_with("cd")) 
@@ -297,4 +298,3 @@ recto_DB <- recto_DB %>%
 #Dataset RECTO-----
 writexl::write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))
 
-recto_DB %>% count(IMC_cat)
