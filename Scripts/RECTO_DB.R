@@ -186,8 +186,13 @@ recto <- Recto %>%
   
   #mutate respuesta composite
   
-  mutate(response_composite = if_else(
-    respuesta_RM == "Complete" & respuesta_endoscopia == "Complete", "Responders", "Non-responders"
+  mutate(response_composite = case_when(
+    respuesta_RM == "Complete" & respuesta_endoscopia == "Complete" ~ "Responders", 
+    respuesta_RM == "Complete" & is.na(respuesta_endoscopia) ~ "Responders",
+    is.na(respuesta_RM) & respuesta_endoscopia == "Complete" ~"Responders",
+    respuesta_RM == "Near-complete" & respuesta_endoscopia == "Complete" ~ "Responders",
+    respuesta_RM == "Complete" & respuesta_endoscopia == "Near-complete" ~ "Responders",
+    .default = "Non-responders"
   ) ) %>%  
   
   #recodificar MMRp por dMMR
@@ -232,7 +237,7 @@ recto <- Recto %>%
   )
 
 # colnames(recto)
-# View(recto[c("codigo_BB", "respuesta_RM", "respuesta_endoscopia", "response_composite", "mandard", "response", "ILE_WW", "follow_up")])
+View(recto[c("codigo_BB", "respuesta_RM", "respuesta_endoscopia", "response_composite", "mandard", "response", "ILE_WW", "follow_up")])
 
 tils_DB <- tils %>% 
   select(NHC, BIOPSIA, starts_with("cd")) 
