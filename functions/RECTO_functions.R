@@ -2428,3 +2428,57 @@ plot_roc_models <- function(scores, y, title = "") {
       legend.title = element_blank(),
       legend.position = "bottom",
       legend.direction = "vertical")}
+
+
+#Regresión de Firth univariante para una lista de variables
+firth_univariate <- function(df, vars, outcome = "good") {
+  map_dfr(vars, function(v) {
+    df_model <- df %>% 
+      select(all_of(c(outcome, v))) %>% 
+      drop_na() %>% 
+      as.data.frame()
+    model <- logistf(reformulate(v, outcome), data = df_model)
+    auc <- auc_value(df_model[[v]], df_model[[outcome]])
+    data.frame(
+      Variable = v,
+      n        = nrow(df_model),
+      n_good   = sum(df_model[[outcome]]),
+      OR       = exp(coef(model)[2]),
+      OR_low   = exp(model$ci.lower[2]),
+      OR_high  = exp(model$ci.upper[2]),
+      P_val    = model$prob[2],
+      AUC      = max(auc, 1 - auc))})}
+
+
+#IC 95% del AUC y de la diferencia de AUC por bootstrap estratificado
+auc_boot <- function(scores, y, B = 1000, seed = 123) {
+  set.seed(seed)
+  replicate(B, {
+    idx <- c(sample(which(y == 1), replace = TRUE), sample(which(y == 0), replace = TRUE))
+    sapply(scores, function(s) auc_value(s[idx], y[idx]))})}
+
+
+#Comparación de modelos de Firth en los mismos pacientes (AUC, validación interna y diferencias de AUC)
+compare_firth_models <- function(df, models_vars, outcome = "good", B = 1000, seed = 123) {
+  df_cmp <- df %>% 
+    drop_na(all_of(unique(c(outcome, unlist(models_vars))))) %>% 
+    as.data.frame()
+  models <- map(models_vars, ~ firth_model_eval(df_cmp, .x, outcome = outcome))
+  scores <- map(models, "lp")
+  y <- df_cmp[[outcome]]
+  boot <- auc_boot(scores, y, B = B, seed = seed)
+  auc_ci <- function(i) sprintf("%.2f (%.2f–%.2f)", models[[i]]$auc, quantile(boot[i, ], 0.025), quantile(boot[i, ], 0.975))
+  diff_ci <- function(i, ref) {
+    if (i <= ref) return("")
+    dif <- boot[i, ] - boot[ref, ]
+    sprintf("%+.2f (%+.2f to %+.2f)", models[[i]]$auc - models[[ref]]$auc, quantile(dif, 0.025), quantile(dif, 0.975))}
+  table <- data.frame(
+    Model = names(models_vars),
+    `n (Responders)` = paste0(nrow(df_cmp), " (", sum(y), ")"),
+    `AUC (95% CI)` = sapply(seq_along(models), auc_ci),
+    `AUC LOOCV` = round(sapply(models, `[[`, "auc_loocv"), 2),
+    `AUC optimism-corrected` = round(sapply(models, `[[`, "auc_optcorr"), 2),
+    `AUC difference vs model 1 (95% CI)` = sapply(seq_along(models), diff_ci, ref = 1),
+    `AUC difference vs model 2 (95% CI)` = sapply(seq_along(models), diff_ci, ref = 2),
+    check.names = FALSE, row.names = NULL)
+  list(table = table, models = models, scores = scores, y = y, data = df_cmp)}

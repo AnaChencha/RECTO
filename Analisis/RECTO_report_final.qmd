@@ -2300,167 +2300,324 @@ plot_pcoa(
 
 # Data integration
 
-**This is an exploratory analysis.** The aim was to evaluate whether a small number of biomarkers, measured with different techniques, could be combined to predict the response to neoadjuvant therapy.
+**This is an exploratory analysis.** The aim was to evaluate whether a small number of biomarkers, measured with different techniques, could identify, alone or combined, the patients who will respond to neoadjuvant therapy.
 
-**Selection of candidates.** All the variables analysed in this report (clinical and analytical variables, MRI, TILs, cytometry, ctDNA and microbiota) were compared between Responders and Non-responders using the same approach (Wilcoxon or Fisher test and AUC). The candidates were the variables with the strongest differences that were not explained by the treatment scheme: basal CEA, the basal KLRG1-CD28+ population (cytometry) and the presence of *Blautia_A* at basal (microbiota). These three variables are not correlated with each other (Spearman |rho| < 0.1), so each one provides independent information. After neoadjuvant therapy, the complete response by MRI and the change of KLRG1-CD28+ between basal and post-NAT were also evaluated.
+**Statistical model.** Firth's penalized logistic regression (R package logistf) was used, as it reduces the overestimation of the coefficients of the standard logistic regression when the number of events is small. The discrimination of each model was evaluated with the AUC, and internally validated with leave-one-out cross-validation (AUC LOOCV) and with the optimism-corrected AUC (500 bootstrap samples). With 13–18 Responders, depending on the variables available for each patient, and following the recommendation of around 10 events per variable, models included **a maximum of two variables**.
 
-**Statistical model.** Firth's penalized logistic regression (R package logistf) was used, as it reduces the overestimation of the coefficients of the standard logistic regression when the number of events is small. Basal CEA was log-transformed (log(CEA + 1)) due to its skewed distribution; KLRG1-CD28+ was used as percentage and *Blautia_A* as presence/absence, as it was not detected in around half of the samples. The discrimination of each model was evaluated with the AUC, and internally validated with leave-one-out cross-validation (AUC LOOCV) and with the optimism-corrected AUC (500 bootstrap samples). The likelihood ratio test (LR test) compares each model with the model without variables.
+## Supplementary table
 
-**Number of variables.** With 13–18 Responders, depending on the variables available for each patient, and following the recommendation of around 10 events per variable, models should include **a maximum of two variables**. The model with three variables is shown only for comparison and is overfitted.
+All the clinical variables and the variables derived from the results of this report (MRI, TILs, cytometry and microbiota) were evaluated with univariate Firth's logistic regression. Basal variables can be measured before treatment, whereas post-NAT variables are only available after neoadjuvant therapy. Basal CEA was log-transformed (log(CEA + 1)), and the MRI tumour volume and the CD4/CD8 ratio were also log-transformed, due to their skewed distributions. The changes of the cytometry populations are the log2 ratios (Post-NAT/Basal) of the section "Changes Basal vs Post-NAT". The microbiota variables were the presence of *Blautia_A* (genus), the relative abundance of Firmicutes (phylum) and the alpha diversity at ASV level (rarefied data).
 
 ```{r}
 #| label: data-integration-df
 
 var_labels <- c(
-  logCEA_1      = "log(CEA basal + 1)",
-  klrg1_basal   = "KLRG1-CD28+ basal (%)",
-  blautia_basal = "Blautia_A present (basal)",
-  RM_complete   = "Complete response by MRI",
-  klrg1_delta   = "KLRG1-CD28+ change (post-NAT - basal, %)")
+  male               = "Male sex",
+  age                = "Age at diagnosis (per 10 years)",
+  bmi                = "BMI (kg/m2)",
+  obesity            = "Obesity (BMI ≥ 30)",
+  smoker             = "Current smoker",
+  alcohol_yes        = "Alcohol consumption",
+  rapido             = "RAPIDO scheme",
+  TN_big             = "TN stage big (T4 or N2)",
+  low_tumour         = "Low rectal tumour",
+  emvi               = "EMVI",
+  sphincter          = "Sphincter involvement",
+  mrf                = "Involved margin",
+  logCEA_1           = "log(CEA basal + 1)",
+  CEA_high           = "High CEA basal (according to smoking)",
+  albumina_1         = "Albumin",
+  neutrofilos_1      = "Neutrophils",
+  linfocitos_1       = "Lymphocytes",
+  plaquetas_1        = "Platelets (per 100)",
+  glucosa_1          = "Glucose (per 10 mg/dL)",
+  NLR_1              = "NLR",
+  PLR_1              = "PLR (per 10)",
+  difusion_mean1     = "MRI diffusion mean (per 100)",
+  difusion_median1   = "MRI diffusion median (per 100)",
+  difusion_simetria1 = "MRI diffusion symmetry",
+  difusion_curtosis1 = "MRI diffusion kurtosis",
+  log_volume_1       = "log(MRI tumour volume, cm3)",
+  cd3_density        = "CD3+ density (per 100 cells/mm2)",
+  cd4_density        = "CD4+ density (per 100 cells/mm2)",
+  cd8_density        = "CD8+ density (per 100 cells/mm2)",
+  cd15_density       = "CD15+ density (per 100 cells/mm2)",
+  log_ratio_CD4_CD8  = "log(CD4/CD8 ratio)",
+  ISB_percentage     = "ISB (per 10%)",
+  klrg1_basal        = "KLRG1-CD28+ basal (%)",
+  cd11_basal         = "CD11b+PDL1+ basal (%)",
+  blautia_basal      = "Blautia_A present (basal)",
+  firmicutes_basal   = "Firmicutes basal (per 10%)",
+  shannon_basal      = "Shannon index basal (ASV)",
+  observed_basal     = "Observed ASVs basal (per 100)",
+  RM_complete        = "Complete response by MRI",
+  endo_complete      = "Complete response by endoscopy",
+  composite          = "Composite response (MRI and endoscopy)",
+  volume_change      = "MRI volume change (per 10%)",
+  difusion_mean2     = "MRI diffusion mean post-NAT (per 100)",
+  dif_mean_por       = "MRI diffusion mean change (per 10%)",
+  klrg1_postNAT      = "KLRG1-CD28+ post-NAT (%)",
+  cd11_postNAT       = "CD11b+PDL1+ post-NAT (%)",
+  klrg1_change       = "KLRG1-CD28+ change (log2 ratio)",
+  cd11_change        = "CD11b+PDL1+ change (log2 ratio)")
 
-klrg1_integration <- cytometry_long %>%
-  filter(Cells == "klrg1neg_cd28pos", moment %in% c("Basal", "Post_NAT")) %>%
-  select(codigo_BB, moment, per) %>%
-  pivot_wider(names_from = moment, values_from = per) %>%
-  transmute(codigo_BB,
-            klrg1_basal = Basal,
-            klrg1_delta = Post_NAT - Basal)
+vars_basal <- names(var_labels)[1:38]
+vars_postNAT <- names(var_labels)[39:48]
+
+cytometry_integration <- cytometry_long %>%
+  filter(Cells %in% c("klrg1neg_cd28pos", "cd11pos_pdl1pos"), moment %in% c("Basal", "Post_NAT")) %>%
+  mutate(variable = paste0(if_else(Cells == "klrg1neg_cd28pos", "klrg1", "cd11"), "_", if_else(moment == "Basal", "basal", "postNAT"))) %>%
+  select(codigo_BB, variable, per) %>%
+  pivot_wider(names_from = variable, values_from = per) %>%
+  left_join(cytometry_changes %>%
+              filter(Cells %in% c("klrg1neg_cd28pos", "cd11pos_pdl1pos")) %>%
+              mutate(variable = if_else(Cells == "klrg1neg_cd28pos", "klrg1_change", "cd11_change")) %>%
+              select(codigo_BB, variable, log2_ratio) %>%
+              pivot_wider(names_from = variable, values_from = log2_ratio),
+            by = "codigo_BB")
 
 blautia_taxa <- taxa_names(ps_genus_basal)[tax_table(ps_genus_basal)[, "Genus"] == "Blautia_A_141780"]
 
-blautia_integration <- data.frame(
+phylum_rel_basal <- transform_sample_counts(ps_phylum_basal, function(x) x / sum(x) * 100)
+firmicutes_taxa <- taxa_names(phylum_rel_basal)[grepl("^Bacillota|^Firmicutes", tax_table(phylum_rel_basal)[, "Phylum"])]
+
+alpha_basal <- estimate_richness(ps_ASVs_basal_rarefied, measures = c("Observed", "Shannon"))
+
+microbiota_integration <- data.frame(
   codigo_BB     = sample_data(ps_genus_basal)$patient_id,
-  blautia_basal = as.integer(abundances(ps_genus_basal)[blautia_taxa, ] > 0))
+  blautia_basal = as.integer(abundances(ps_genus_basal)[blautia_taxa, ] > 0)) %>%
+  full_join(data.frame(
+    codigo_BB        = sample_data(phylum_rel_basal)$patient_id,
+    firmicutes_basal = colSums(abundances(phylum_rel_basal)[firmicutes_taxa, , drop = FALSE]) / 10),
+    by = "codigo_BB") %>%
+  full_join(data.frame(
+    codigo_BB      = sample_data(ps_ASVs_basal_rarefied)$patient_id,
+    shannon_basal  = alpha_basal$Shannon,
+    observed_basal = alpha_basal$Observed / 100),
+    by = "codigo_BB")
 
 data_integration <- recto_DB %>%
   drop_na(response) %>%
   transmute(
     codigo_BB, response, CEA_1,
-    good        = as.integer(response == "Responders"),
-    logCEA_1    = log1p(CEA_1),
-    RM_complete = case_when(respuesta_RM == "Complete" ~ 1,
-                            !is.na(respuesta_RM) ~ 0)) %>%
-  left_join(klrg1_integration, by = "codigo_BB") %>%
-  left_join(blautia_integration, by = "codigo_BB")
+    good          = as.integer(response == "Responders"),
+    male          = as.integer(sexo == "Male"),
+    age           = edad_diagnostico / 10,
+    bmi           = IMC,
+    obesity       = as.integer(IMC_cat == "obesity"),
+    smoker        = case_when(tabaco == "1.si" ~ 1, !is.na(tabaco) ~ 0),
+    alcohol_yes   = case_when(alcohol == "1.si" ~ 1, !is.na(alcohol) ~ 0),
+    rapido        = as.integer(esquema2 == "RAPIDO"),
+    TN_big        = as.integer(TN_size == "big"),
+    low_tumour    = case_when(localizacion == "1.inferior" ~ 1, !is.na(localizacion) ~ 0),
+    emvi          = as.integer(EMVI == "1.si"),
+    sphincter     = case_when(afectacion_esfinter == "1.si" ~ 1, !is.na(afectacion_esfinter) ~ 0),
+    mrf           = case_when(margen_afectacion == "1.si" ~ 1, !is.na(margen_afectacion) ~ 0),
+    logCEA_1      = log1p(CEA_1),
+    CEA_high      = case_when(CEA_1_dic == "high" ~ 1, !is.na(CEA_1_dic) ~ 0),
+    albumina_1, neutrofilos_1, linfocitos_1,
+    plaquetas_1   = plaquetas_1 / 100,
+    glucosa_1     = glucosa_1 / 10,
+    NLR_1,
+    PLR_1         = PLR_1 / 10,
+    difusion_mean1   = difusion_mean1 / 100,
+    difusion_median1 = difusion_median1 / 100,
+    difusion_simetria1, difusion_curtosis1,
+    log_volume_1  = log(as.numeric(volumen_cm3_1)),
+    cd3_density   = cd3_density / 100,
+    cd4_density   = cd4_density / 100,
+    cd8_density   = cd8_density / 100,
+    cd15_density  = cd15_density / 100,
+    log_ratio_CD4_CD8 = log(ratio_CD4_CD8),
+    ISB_percentage = ISB_percentage / 10,
+    RM_complete   = case_when(respuesta_RM == "Complete" ~ 1, !is.na(respuesta_RM) ~ 0),
+    endo_complete = case_when(respuesta_endoscopia == "Complete" ~ 1, !is.na(respuesta_endoscopia) ~ 0),
+    composite     = case_when(response_composite == "Responders" ~ 1, !is.na(response_composite) ~ 0),
+    volume_change = as.numeric(diferencia_volumen) / 10,
+    difusion_mean2 = difusion_mean2 / 100,
+    dif_mean_por  = dif_mean_por / 10) %>%
+  left_join(cytometry_integration, by = "codigo_BB") %>%
+  left_join(microbiota_integration, by = "codigo_BB")
 ```
 
 ```{r}
-#| label: tbl-data-integration-models
-#| tbl-cap: "Firth's logistic regression models to predict being a Responder. OR: odds ratio of being a Responder per unit of each variable (log(CEA + 1), percentage points of KLRG1-CD28+, presence of Blautia_A or complete response by MRI) with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC LOOCV: AUC of the leave-one-out cross-validation predictions. AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples."
+#| label: tbl-data-integration-univariate
+#| tbl-cap: "Supplementary table. Univariate Firth's logistic regression to predict being a Responder. OR: odds ratio of being a Responder per unit of each variable (units in brackets) with its 95% profile penalized likelihood CI. AUC: discrimination of each variable, regardless of the direction of the association (values below 0.5 were inverted). p-values < 0.05 are highlighted in green."
 
-firth_models <- list(
-  firth_model_eval(data_integration, "logCEA_1", time_point = "Basal"),
-  firth_model_eval(data_integration, "klrg1_basal", time_point = "Basal"),
-  firth_model_eval(data_integration, "blautia_basal", time_point = "Basal"),
-  firth_model_eval(data_integration, c("logCEA_1", "klrg1_basal"), time_point = "Basal"),
-  firth_model_eval(data_integration, c("logCEA_1", "blautia_basal"), time_point = "Basal"),
-  firth_model_eval(data_integration, c("klrg1_basal", "blautia_basal"), time_point = "Basal"),
-  firth_model_eval(data_integration, c("logCEA_1", "klrg1_basal", "blautia_basal"), time_point = "Basal"),
-  firth_model_eval(data_integration, "RM_complete", time_point = "Post-NAT"),
-  firth_model_eval(data_integration, "klrg1_delta", time_point = "Post-NAT"),
-  firth_model_eval(data_integration, c("RM_complete", "klrg1_basal"), time_point = "Post-NAT"),
-  firth_model_eval(data_integration, c("RM_complete", "klrg1_delta"), time_point = "Post-NAT"))
+univariate_integration <- bind_rows(
+  firth_univariate(data_integration, vars_basal) %>% mutate(`Time point` = "Basal"),
+  firth_univariate(data_integration, vars_postNAT) %>% mutate(`Time point` = "Post-NAT"))
+
+univariate_table <- univariate_integration %>%
+  mutate(
+    Variable = var_labels[Variable],
+    `n (Responders)` = paste0(n, " (", n_good, ")"),
+    `OR (95% CI)` = sprintf("%.2f (%.2f–%.2f)", OR, OR_low, OR_high),
+    `P-value` = ifelse(P_val < 0.001, "<0.001", sprintf("%.3f", P_val)),
+    AUC = sprintf("%.2f", AUC)) %>%
+  select(`Time point`, Variable, `n (Responders)`, `OR (95% CI)`, `P-value`, AUC)
+
+univariate_table %>%
+  kable(booktabs = TRUE, format = "html", align = "llcccc", row.names = FALSE) %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::column_spec(5, background = p_color(univariate_integration$P_val)) %>%
+  kableExtra::collapse_rows(columns = 1, valign = "top")
+```
+
+Among the basal variables, lower basal CEA (OR 0.27 per unit of log(CEA + 1), p = 0.004), lower basal KLRG1-CD28+ (OR 0.63 per percentage point, p = 0.006), the presence of *Blautia_A* (OR 6.12, p = 0.006), lower glucose (OR 0.65 per 10 mg/dL, p = 0.025), high CEA according to smoking status (OR 0.17, p = 0.026) and obesity (OR 3.28, p = 0.038) were associated with being a Responder, with AUCs between 0.64 and 0.73. The RAPIDO scheme was also associated with the response (OR 5.20, p = 0.013), but it is a treatment and not a biomarker, so it was not considered as a candidate. Firmicutes (p = 0.052), the Shannon index (p = 0.070) and the CD4/CD8 ratio (p = 0.090) were close to significance. After neoadjuvant therapy, the decrease of CD11b+PDL1+ (OR 0.56 per unit of log2 ratio, p = 0.003), the composite response by MRI and endoscopy (OR 4.87, p = 0.007), the complete response by MRI (OR 5.10, p = 0.014) and the stability of KLRG1-CD28+ (OR 3.15 per unit of log2 ratio, p = 0.015) were associated with the response.
+
+## Collinearity
+
+The variables associated with the response (p \< 0.05) were evaluated for collinearity before combining them, using the Spearman correlation between each pair of variables and the variance inflation factor (VIF). Variables that measure the same information (|rho| \> 0.7) should not be included in the same model, and only one of them was selected.
+
+```{r}
+#| label: data-integration-collinearity
+#| fig-cap: "Spearman correlation between the variables associated with the response in the univariate analysis (p < 0.05). The RAPIDO scheme is a treatment and not a biomarker, so it was not considered as a candidate."
+#| fig-width: 9
+#| fig-height: 8
+
+candidates_integration <- univariate_integration %>%
+  filter(P_val < 0.05, Variable != "rapido") %>%
+  pull(Variable)
+
+corr_candidates <- cor(data_integration[candidates_integration], use = "pairwise.complete.obs", method = "spearman")
+dimnames(corr_candidates) <- list(var_labels[candidates_integration], var_labels[candidates_integration])
+
+corr_candidates %>%
+  as.data.frame() %>%
+  rownames_to_column("Var1") %>%
+  pivot_longer(-Var1, names_to = "Var2", values_to = "rho") %>%
+  mutate(Var1 = factor(Var1, levels = var_labels[candidates_integration]),
+         Var2 = factor(Var2, levels = rev(var_labels[candidates_integration]))) %>%
+  ggplot(aes(x = Var1, y = Var2, fill = rho)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = sprintf("%.2f", rho)), size = 3.5) +
+  scale_fill_gradient2(low = "#2166AC", mid = "white", high = "#B2182B", midpoint = 0,
+                       limits = c(-1, 1), name = "Spearman rho") +
+  labs(x = "", y = "") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 11),
+        axis.text.y = element_text(size = 11))
+```
+
+```{r}
+#| label: tbl-data-integration-vif
+#| tbl-cap: "Variance inflation factor (VIF) of the candidate variables selected after the correlation analysis, separately for basal and post-NAT variables. VIF values above 5 indicate collinearity."
+
+vif_table <- function(vars, time_point) {
+  df_vif <- data_integration %>%
+    select(good, all_of(vars)) %>%
+    drop_na()
+  vif_values <- car::vif(glm(reformulate(vars, "good"), data = df_vif, family = binomial))
+  data.frame(`Time point` = time_point,
+             Variable = var_labels[names(vif_values)],
+             n = nrow(df_vif),
+             VIF = round(vif_values, 2),
+             check.names = FALSE, row.names = NULL)}
+
+candidates_basal <- c("logCEA_1", "klrg1_basal", "blautia_basal", "glucosa_1", "obesity")
+candidates_postNAT <- c("composite", "cd11_change", "klrg1_change")
+
+bind_rows(vif_table(candidates_basal, "Basal"),
+          vif_table(candidates_postNAT, "Post-NAT")) %>%
+  kable(booktabs = TRUE, format = "html", align = "llcc", row.names = FALSE) %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::collapse_rows(columns = 1, valign = "top")
+```
+
+Two pairs of variables were highly correlated: basal CEA and high CEA according to smoking status (rho = 0.72), and the complete response by MRI and the composite response (rho = 0.79), as each pair measures the same information. Basal CEA was selected as a continuous variable, as it keeps more information than the dichotomized variable, and the composite response was selected instead of the response by MRI, as it showed a stronger association and a higher agreement with the response group (see Kappa statistic). Obesity and basal CEA were moderately and negatively correlated (rho = -0.34), and the rest of the candidates were weakly correlated (|rho| \< 0.45). The VIF of the selected candidates was below 2 in both time points, so no relevant collinearity was observed. The candidates for the models were basal CEA, basal KLRG1-CD28+, *Blautia_A*, glucose and obesity at basal, and the composite response, the CD11b+PDL1+ change and the KLRG1-CD28+ change at post-NAT.
+
+## Selected models
+
+The candidate variables were evaluated alone and combined in pairs. Basal models only include variables measured before treatment. Post-NAT models include the post-NAT candidates alone, in pairs and combined with the basal candidates CEA and KLRG1-CD28+.
+
+```{r}
+#| label: tbl-data-integration-models
+#| tbl-cap: "Firth's logistic regression models to predict being a Responder. OR: odds ratio of being a Responder per unit of each variable with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC LOOCV: AUC of the leave-one-out cross-validation predictions (not informative for a single binary variable). AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples."
+
+models_vars <- c(
+  as.list(candidates_basal),
+  combn(candidates_basal, 2, simplify = FALSE))
+
+models_vars_postNAT <- c(
+  as.list(candidates_postNAT),
+  combn(candidates_postNAT, 2, simplify = FALSE),
+  lapply(candidates_postNAT, function(v) c("logCEA_1", v)),
+  lapply(candidates_postNAT, function(v) c("klrg1_basal", v)))
+
+firth_models <- c(
+  map(models_vars, ~ firth_model_eval(data_integration, .x, time_point = "Basal")),
+  map(models_vars_postNAT, ~ firth_model_eval(data_integration, .x, time_point = "Post-NAT")))
 
 firth_models_table(firth_models, var_labels)
 ```
 
-**Results of the models.** Each of the three basal candidates was associated with the response separately (AUC 0.72–0.73), and the combination of two of them increased the AUC to 0.81–0.83 (0.77–0.78 in the cross-validation). Adding *Blautia_A* to the models increased the AUC, but these models include fewer patients (47–50, with 13 Responders), and *Blautia_A* was selected by ANCOM-BC2 in the same samples, so its performance is probably overestimated. After neoadjuvant therapy, the complete response by MRI alone had a low discrimination (AUC 0.66; the LOOCV AUC is not informative for a single binary variable), and its combination with the change of KLRG1-CD28+ reached an AUC of 0.86, but only 40 patients (11 Responders) had both variables.
+**Basal models.** Combining two basal candidates increased the AUC from 0.64–0.73 to 0.76–0.83. The best models were basal KLRG1-CD28+ combined with glucose (AUC 0.83, LOOCV 0.78; n = 55, 17 Responders), with *Blautia_A* (AUC 0.83, LOOCV 0.78; n = 48, 13 Responders) or with basal CEA (AUC 0.81, LOOCV 0.78; n = 54, 17 Responders), with both variables significant in the three models. Basal KLRG1-CD28+ was part of the best models and remained significant in all its combinations. The models with *Blautia_A* include fewer patients, and *Blautia_A* was selected by ANCOM-BC2 in the same samples, so its performance is probably overestimated. Glucose was an unexpected finding. Therefore, **basal CEA + basal KLRG1-CD28+** was proposed as the basal model, as both variables are measured before treatment, CEA is already used in clinical practice, and it includes the largest number of patients among the best models.
 
-## Selected model: basal CEA + basal KLRG1-CD28+
+**Post-NAT models.** The best model was **basal KLRG1-CD28+ + CD11b+PDL1+ change** (AUC 0.88, LOOCV 0.82, optimism-corrected 0.87; n = 46, 14 Responders), with both variables significant (p = 0.004 and 0.002). The composite response alone had a lower discrimination (AUC 0.68), and its combination with the KLRG1-CD28+ change reached an AUC of 0.83. This model requires both blood samples, so it can only be applied at the end of neoadjuvant therapy.
 
-The model with **basal CEA and basal KLRG1-CD28+** was selected because both variables are measured before treatment, provide independent information, remained significant in the model, and it includes the largest number of patients among the two-variable models (54 patients, 17 Responders). Lower values of both variables are associated with a Responders:
+### Comparison with CEA and CEA + smoking
 
-*Linear predictor = 2.71 − 1.33 × log(CEA basal + 1) − 0.44 × KLRG1-CD28+ basal (%)*
-
-### Comparison with basal CEA
-
-Basal CEA is already measured in clinical practice, so the selected model was compared with basal CEA alone in the same 54 patients. The optimal cut-off points and their 95% CIs were estimated with cutpointr (1,000 bootstrap samples), as in the CEA section.
+Basal CEA is already measured in clinical practice, and its interpretation takes into account the smoking status. Therefore, the proposed models were compared with two reference models: (1) basal CEA alone and (2) basal CEA + smoking (current smoker), in the same patients. The AUC 95% CI and the 95% CI of the differences in AUC between models were obtained with 1,000 stratified bootstrap samples.
 
 ```{r}
-#| label: data-integration-selected-model
+#| label: data-integration-comparison
 #| include: false
 
-data_selected <- data_integration %>%
-  drop_na(logCEA_1, klrg1_basal)
+comparison_basal <- compare_firth_models(
+  data_integration,
+  list("1. CEA basal"                         = "logCEA_1",
+       "2. CEA basal + smoking"               = c("logCEA_1", "smoker"),
+       "3. CEA basal + KLRG1-CD28+ basal"     = c("logCEA_1", "klrg1_basal")))
 
-model_cea <- firth_model_eval(data_selected, "logCEA_1", time_point = "Basal")
-model_selected <- firth_model_eval(data_selected, c("logCEA_1", "klrg1_basal"), time_point = "Basal")
-
-data_selected$lp_selected <- model_selected$lp
-
-set.seed(123)
-CP_selected <- cutpointr(data_selected, lp_selected, response,
-                         boot_runs = 1000, boot_stratify = TRUE,
-                         method = maximize_metric, metric = sum_sens_spec,
-                         pos_class = "Responders", na.rm = TRUE)
-
-set.seed(123)
-CP_cea_selected <- cutpointr(data_selected, CEA_1, response,
-                             boot_runs = 1000, boot_stratify = TRUE,
-                             method = maximize_metric, metric = sum_sens_spec,
-                             pos_class = "Responders", na.rm = TRUE)
+comparison_postNAT <- compare_firth_models(
+  data_integration,
+  list("1. CEA basal"                                   = "logCEA_1",
+       "2. CEA basal + smoking"                         = c("logCEA_1", "smoker"),
+       "3. KLRG1-CD28+ basal + CD11b+PDL1+ change"      = c("klrg1_basal", "cd11_change")))
 ```
 
 ```{r}
 #| label: tbl-data-integration-comparison
-#| tbl-cap: "Comparison between basal CEA alone and the model with basal CEA and basal KLRG1-CD28+ in the same patients. AUC and optimal cut-off point with 95% bootstrap CI (cutpointr, 1,000 samples). The cut-off point of the combined model is expressed in the scale of the linear predictor."
+#| tbl-cap: "Comparison of the proposed models with basal CEA and with basal CEA + smoking in the same patients. Basal model: patients with CEA, smoking status and KLRG1-CD28+ available. Post-NAT model: patients with CEA, smoking status, KLRG1-CD28+ and CD11b+PDL1+ change available. AUC and AUC differences with 95% bootstrap CI (1,000 stratified samples)."
 
-ci_text <- function(CP, metric, digits = 2) {
-  ci <- boot_ci(CP, !!sym(metric), in_bag = FALSE, alpha = 0.05)$values
-  sprintf(paste0("%.", digits, "f (%.", digits, "f to %.", digits, "f)"), CP[[metric]][1], ci[1], ci[2])}
-
-comparison_table <- data.frame(
-  Model = c("CEA basal", "CEA basal + KLRG1-CD28+ basal"),
-  `n (Responders)` = paste0(model_selected$n, " (", model_selected$n_good, ")"),
-  `AUC (95% CI)` = c(ci_text(CP_cea_selected, "AUC"), ci_text(CP_selected, "AUC")),
-  `AUC LOOCV` = round(c(model_cea$auc_loocv, model_selected$auc_loocv), 2),
-  `AUC optimism-corrected` = round(c(model_cea$auc_optcorr, model_selected$auc_optcorr), 2),
-  `Optimal cut-off (95% CI)` = c(paste(ci_text(CP_cea_selected, "optimal_cutpoint", 1), "ng/mL"),
-                                 ci_text(CP_selected, "optimal_cutpoint")),
-  Sensitivity = round(c(CP_cea_selected$sensitivity, CP_selected$sensitivity), 2),
-  Specificity = round(c(CP_cea_selected$specificity, CP_selected$specificity), 2),
-  check.names = FALSE)
-
-comparison_table %>%
-  kable(booktabs = TRUE, format = "html", align = "lccccccc") %>%
+bind_rows(comparison_basal$table %>% mutate(`Proposed model` = "Basal", .before = 1),
+          comparison_postNAT$table %>% mutate(`Proposed model` = "Post-NAT", .before = 1)) %>%
+  kable(booktabs = TRUE, format = "html", align = "llcccccc", row.names = FALSE) %>%
   kableExtra::kable_styling(
     bootstrap_options = c("striped", "hover", "condensed", "responsive"),
     full_width = FALSE, position = "center", font_size = 11) %>%
-  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke")
-```
-
-```{r}
-#| label: data-integration-comparison-tests
-
-#Likelihood ratio test (penalized): KLRG1-CD28+ añadido al modelo con CEA
-lr_klrg1 <- anova(model_selected$model, model_cea$model)
-lr_klrg1
-
-#Diferencia de AUC (bootstrap pareado estratificado)
-set.seed(123)
-auc_diff <- replicate(1000, {
-  idx <- c(sample(which(data_selected$good == 1), replace = TRUE), sample(which(data_selected$good == 0), replace = TRUE))
-  auc_value(model_selected$lp[idx], data_selected$good[idx]) - auc_value(model_cea$lp[idx], data_selected$good[idx])})
-
-cat("\n--- AUC difference (combined model - CEA) and 95% CI ---\n")
-round(c(difference = model_selected$auc - model_cea$auc, quantile(auc_diff, c(0.025, 0.975))), 3)
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::collapse_rows(columns = 1:2, valign = "top")
 ```
 
 ```{r}
 #| label: fig-data-integration-roc
-#| fig-cap: "ROC curves of basal CEA alone and of the model with basal CEA and basal KLRG1-CD28+ in the same 54 patients (17 Responders)."
-#| fig-width: 6
+#| fig-cap: "ROC curves of basal CEA, basal CEA + smoking and the proposed models in the same patients. A - basal model (CEA + KLRG1-CD28+). B - post-NAT model (KLRG1-CD28+ basal + CD11b+PDL1+ change)."
+#| fig-width: 12
 #| fig-height: 6.5
 
-plot_roc_models(
-  scores = list("CEA basal" = model_cea$lp,
-                "CEA basal + KLRG1-CD28+ basal" = model_selected$lp),
-  y      = data_selected$good)
+A <- plot_roc_models(comparison_basal$scores, comparison_basal$y,
+                     title = paste0("Basal (n = ", length(comparison_basal$y), ", ", sum(comparison_basal$y), " Responders)"))
+B <- plot_roc_models(comparison_postNAT$scores, comparison_postNAT$y,
+                     title = paste0("Post-NAT (n = ", length(comparison_postNAT$y), ", ", sum(comparison_postNAT$y), " Responders)"))
+
+ggarrange(A, B,
+          labels = c("A", "B"),
+          ncol = 2, nrow = 1)
 ```
 
-Adding basal KLRG1-CD28+ to basal CEA significantly improved the model (LR test p = 0.006) and increased the AUC from 0.71 to 0.81 (0.65 to 0.78 in the cross-validation). However, the 95% CI of the difference in AUC included zero (+0.10, 95% CI −0.01 to 0.22), and the CIs of both AUCs overlap. With the optimal cut-off point, the combined model detected more Responders than CEA alone (sensitivity 88% vs 59%) with the same specificity (73%). The cut-off points of both models were unstable (95% CI of 1–8 ng/mL for CEA and −1.16 to 0.81 for the linear predictor of the combined model).
+**Basal model.** In the same 49 patients (16 Responders), adding smoking to basal CEA did not improve the discrimination (AUC 0.77 vs 0.78; difference +0.01, 95% CI -0.03 to +0.06), and smoking was not associated with the response in the model (p = 0.37). The model with basal CEA + basal KLRG1-CD28+ reached an AUC of 0.83 (LOOCV 0.79, optimism-corrected 0.81), higher than CEA alone (+0.06, 95% CI -0.03 to +0.16) and CEA + smoking (+0.05, 95% CI -0.06 to +0.17), although the 95% CIs of the differences included zero.
 
-**Interpretation.** The combination of basal CEA with basal KLRG1-CD28+ seems to improve the prediction of the response compared with CEA alone, and both variables can be measured before the start of treatment. However, these results come from a small cohort, the candidates were selected from many comparisons performed in the same patients, and the validation is only internal, so the performance in new patients will probably be lower. The model and its cut-off point should be validated in an independent cohort before any clinical use.
+**Post-NAT model.** In the same 40 patients (13 Responders), the model with basal KLRG1-CD28+ + CD11b+PDL1+ change reached an AUC of 0.86 (LOOCV 0.78, optimism-corrected 0.83), compared with 0.75 for CEA alone and 0.76 for CEA + smoking (differences +0.11, 95% CI -0.06 to +0.28, and +0.10, 95% CI -0.07 to +0.27).
+
+**Interpretation.** Basal KLRG1-CD28+ was the most consistent biomarker, as it was part of the best models both at basal and post-NAT. The proposed models showed higher AUCs than CEA alone and CEA + smoking, both in the apparent and in the internally validated AUCs, but the differences were not statistically significant, probably due to the small number of patients. These results come from a small cohort, the candidates were selected from many comparisons performed in the same patients, and the validation is only internal, so the performance in new patients will probably be lower. The models should be validated in an independent cohort before any clinical use.
 
 # Conclusions
 
