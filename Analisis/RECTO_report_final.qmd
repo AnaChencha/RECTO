@@ -171,7 +171,7 @@ The "Responders" group includes patients classified as TRG 1, as well as those u
 
 The "Non-responders" group comprises the remaining Mandard categories (TRG 2–5), patients who did not undergo surgery due to an incomplete response (refusal of surgery) in post-neoadjuvant assessments, and those who experienced a relapse under the W&W protocol.
 
-Based on this classification, the "Responders" group includes a total of 18 patients (11 TRG 1 and 7 without a Mandard score but with a follow-up of at least 1 year). The "Non-responders" group consists of 41 patients: 10 TRG2, 17 TRG3, 8 TRG4, 4 TRG5, and 2 who did not undergo surgery (1 W&W patient who relapsed and 1 patient who could not be operated on due to a poor response).
+Based on this classification, the "Responders" group includes a total of 18 patients (11 TRG 1 and 7 without a Mandard score but with a follow-up of at least 1 year). The median follow-up of all Responders was **16.2 months (min 9.3, max 37.9)**, and **17.3 months (min 13.5, max 37.9)** in the 7 W&W patients without a Mandard score. The "Non-responders" group consists of 41 patients: 10 TRG2, 17 TRG3, 8 TRG4, 4 TRG5, and 2 who did not undergo surgery (1 W&W patient who relapsed and 1 patient who could not be operated on due to a poor response).
 
 ![Flowchart of patients included in RECTO study.](../Docs/FlowChart_participants.jpg){width="100%"}
 
@@ -246,6 +246,8 @@ In terms of interpretation, a kappa value up to 0.20 was considered slight, 0.21
 
 The agreement between MRI and the response group was fair and statistically significant (kappa = 0.34, p = 0.01; n = 56), with a sensitivity of 0.44 (95% CI 0.20–0.70) and a specificity of 0.88 (95% CI 0.73–0.96). The agreement between endoscopy and the response group was slight and not significant (kappa = 0.13, p = 0.34; n = 53), with a sensitivity of 0.47 (95% CI 0.23–0.72) and a specificity of 0.67 (95% CI 0.49–0.81). It should be noted that patients without surgery (Watch and Wait) were classified as Responders based on a sustained clinical complete response, which is partly assessed by MRI and endoscopy; therefore, the agreement may be overestimated compared with the analysis restricted to patients with a Mandard score (MRI kappa = 0.10; endoscopy kappa = −0.05).
 
+Finally, a composite response combining both MRI and endoscopy was evaluated. Patients were classified as 'Responders' when both tests showed a 'complete' response, when one test showed a 'complete' response and the other a 'near-complete' response, or when only one of the two tests could be assessed and it showed a 'complete' response; the remaining patients were classified as 'Non-responders'. The composite response showed the highest agreement with the response group (kappa = 0.36, p = 0.006; n = 59), with a sensitivity of 0.56 (95% CI 0.31–0.78) and a specificity of 0.80 (95% CI 0.65–0.91). Compared with MRI alone, the composite response increased the sensitivity (0.56 vs 0.44) at the expense of a lower specificity (0.80 vs 0.88).
+
 **Kappa statistics: Response vs MRI Response and MRI sensibility and specificity**
 
 ```{r}
@@ -262,6 +264,7 @@ kappa_index <- recto_DB %>%
                                      respuesta_endoscopia == "Complete" ~ "Responders"),
     respuesta_RM_k = factor(respuesta_RM_k, levels = c("Responders", "Non-responders")),
     respuesta_endoscopia_k = factor(respuesta_endoscopia_k, levels = c("Responders", "Non-responders")),
+    response_composite = factor(response_composite, levels = c("Responders", "Non-responders")),
     response = factor(response, levels = c("Responders", "Non-responders")))
 
 kappa_complete1 <- kappa_index %>% 
@@ -298,6 +301,8 @@ epi.tests(tabla2_kappa)
 **Kappa statistics: Composite score (MRI and Endoscopy)**
 
 ```{r}
+#| label: kappa-index-composite
+
 kappa_complete3 <- kappa_index %>% 
   filter(!is.na(response_composite)) %>%
   select(response_composite, response)

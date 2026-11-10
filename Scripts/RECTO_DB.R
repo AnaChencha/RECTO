@@ -192,6 +192,7 @@ recto <- Recto %>%
     is.na(respuesta_RM) & respuesta_endoscopia == "Complete" ~"Responders",
     respuesta_RM == "Near-complete" & respuesta_endoscopia == "Complete" ~ "Responders",
     respuesta_RM == "Complete" & respuesta_endoscopia == "Near-complete" ~ "Responders",
+    is.na(respuesta_RM) & is.na(respuesta_endoscopia) ~ NA_character_,
     .default = "Non-responders"
   ) ) %>%  
   
