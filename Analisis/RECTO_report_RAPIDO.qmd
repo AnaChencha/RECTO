@@ -1146,9 +1146,9 @@ Table_batch %>%
                align = "lllcc", booktabs = TRUE, format = "html") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
   kableExtra::add_header_above(c(" " = 3, "p-value response" = 2)) %>%
-  kableExtra::collapse_rows(columns = 1:2, valign = "top") %>%
   kableExtra::column_spec(4, background = p_color(Table_batch$p_sex)) %>%
-  kableExtra::column_spec(5, background = p_color(Table_batch$p_sex_batch))
+  kableExtra::column_spec(5, background = p_color(Table_batch$p_sex_batch)) %>%
+  kableExtra::collapse_rows(columns = 1:2, valign = "top")
 ```
 
 After adjusting by batch, none of the differences observed at post-NAT remained: richness (Observed features p = 0.006 adjusted by sex vs p = 0.441 adjusted by sex and batch; Chao1 p = 0.008 vs 0.491) and beta diversity (weighted UniFrac p = 0.030 vs 0.235; Bray-Curtis p = 0.043 vs 0.478). Therefore, the differences in the microbiota diversity at post-NAT in the RAPIDO patients may be explained by the unbalanced distribution of the batches. At basal, the Shannon index became significant after adjusting by batch (p = 0.022), as in the whole cohort.

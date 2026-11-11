@@ -1878,9 +1878,9 @@ Table_batch %>%
                align = "lllcc", booktabs = TRUE, format = "html") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
   kableExtra::add_header_above(c(" " = 3, "p-value response" = 2)) %>%
-  kableExtra::collapse_rows(columns = 1:2, valign = "top") %>%
   kableExtra::column_spec(4, background = p_color(Table_batch$p_sex)) %>%
-  kableExtra::column_spec(5, background = p_color(Table_batch$p_sex_batch))
+  kableExtra::column_spec(5, background = p_color(Table_batch$p_sex_batch)) %>%
+  kableExtra::collapse_rows(columns = 1:2, valign = "top")
 ```
 
 After adjusting by batch, the higher richness of Responders at post-NAT was no longer observed (Chao1 p = 0.025 adjusted by sex vs p = 0.969 adjusted by sex and batch; Observed features p = 0.076 vs 0.827), so it may be explained by the batch. In contrast, at basal the differences in Shannon and Simpson indexes became significant after adjusting by batch (p = 0.006 and 0.034), so the higher evenness of Responders at basal is not explained by the batch. Beta diversity did not differ between response groups with or without the adjustment by batch.
