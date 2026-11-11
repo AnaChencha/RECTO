@@ -401,18 +401,6 @@ Table_TILs <- recto_DB %>%
 Table_TILs
 ```
 
-Evaluating sex differences, a greater proportion of females presented were categorized with "High" CD4+ TILs (see RECTO_report_sexdifferences.html). In this sense, the infiltration level of CD4, dichotomized as High or Low was adjusted by sex. No differences were observed according with the response. 
-
-```{r}
-recto_DB$nivel_infil_cd4 <- as.factor(recto_DB$nivel_infil_cd4)
-
-cd4_infiltration_adjusted_sex <- glm(nivel_infil_cd4 ~ response + sexo, 
-                       data = recto_DB, 
-                       family = binomial)
-
-summary(cd4_infiltration_adjusted_sex)
-```
-
 # Cytometry
 
 The following table compares the percentage of each cytometry population between Responders and Non-responders at baseline and post-NAT. Comparisons were performed with quantile regression on the median adjusted by sex (per ~ response + sex). P-values were obtained with 1,000 bootstrap samples and adjusted for multiple comparisons with the Benjamini-Hochberg method within each moment (p-adjusted). The number of patients varies between populations (basal: 13–17 Responders and 27–39 Non-responders; post-NAT: 12–16 Responders and 27–35 Non-responders).
@@ -1672,6 +1660,8 @@ Before calculating the diversity metrics, the ASV table was rarefied to the sequ
 
 Phylogenetic metrics (Faith's PD and UniFrac) use the ASV phylogenetic tree. The tree contains a few nodes with more than two branches (polytomies), which lead to incorrect UniFrac values in the phyloseq implementation; they were resolved into two-branch nodes joined by branches of length zero (ape::multi2di), which does not change the phylogenetic distances.
 
+The samples were sequenced in different batches, which correspond to the order of inclusion of the patients. As the batch was associated with the microbiota diversity, a sensitivity analysis adjusting by batch is shown in section c).
+
 ### a)Alpha-diversity
 
 Within sample diversity. Describes microbial diversity of a single sample. \*Concepts: species richness is the number of unique ASVs per sample, species eveness is the distribution of ASVs (abundance)\
@@ -1819,6 +1809,81 @@ plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired <- plot_paired_distance(
   (plot_unifrac_weighted_diversity_matrix_R_ASVs_basal | plot_unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_ASVs_paired) /
   (plot_unifrac_unweighted_diversity_matrix_R_ASVs_basal | plot_unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired)
 ```
+
+### c)Sensitivity analysis - sequencing batch
+
+The samples were sequenced in 5 batches, which correspond to the sequencing dates and therefore to the order of inclusion of the patients. The batch was strongly associated with the microbiota: alpha diversity differed between batches (Kruskal-Wallis p < 0.001 for Observed features and p = 0.003 for Shannon at basal; p < 0.001 at post-NAT), and the batch explained around 11% of the variation in community composition (PERMANOVA Jaccard ~ batch, R² = 0.107, p = 0.001, at both moments), more than the response. The distribution of the batches was similar between response groups at basal (Fisher p = 0.80), but less balanced at post-NAT (p = 0.17), where 9 of the 15 Responders were sequenced in batches 3–4, compared with 11 of the 38 Non-responders. To evaluate whether the differences between response groups are influenced by the batch, the comparisons of alpha diversity (quantile regression on the median) and beta diversity (PERMANOVA, marginal test) were repeated adjusting by sex and batch (as a categorical variable), and compared with the models adjusted only by sex (the ones shown in the figures). The paired analyses were not repeated, as the change is calculated within each patient. Since the batch is also related to the time of inclusion, and therefore to changes in clinical practice over time, this adjustment may also remove part of a real effect, so it is presented as a sensitivity analysis.
+
+```{r}
+#| label: Diversity-sensitivity-batch
+#| tbl-cap: Sensitivity analysis of alpha and beta diversity adjusting by sequencing batch. p-value of response in the quantile regression on the median (alpha diversity) and in the PERMANOVA marginal test (beta diversity), adjusted by sex (as in the figures) and by sex and batch. p-values \< 0.05 are highlighted in green.
+
+alpha_batch <- purrr::imap_dfr(
+  list(Basal = ps_ASVs_basal_rarefied, `Post-NAT` = ps_ASVs_pre_surgery_rarefied),
+  ~ {
+    otu_batch <- as(otu_table(.x), "matrix")
+    if (taxa_are_rows(.x)) {
+      otu_batch <- t(otu_batch)}
+    estimate_richness(.x, measures = c("Observed", "Chao1", "Shannon", "Simpson")) %>%
+      select(Observed, Chao1, Shannon, Simpson) %>%
+      mutate(`Faith's PD` = picante::pd(otu_batch, phy_tree(.x), include.root = TRUE)$PD) %>%
+      bind_cols(data.frame(sample_data(.x)) %>% select(response, Sex, Batch)) %>%
+      drop_na(response) %>%
+      mutate(moment = .y)}) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         Batch = factor(Batch)) %>%
+  pivot_longer(c(Observed, Chao1, Shannon, Simpson, `Faith's PD`), names_to = "Metric", values_to = "value") %>%
+  nest(data = -c(moment, Metric)) %>%
+  mutate(
+    p_sex = purrr::map_dbl(data, ~ {set.seed(123)
+      rq(value ~ response + Sex, data = .x, tau = 0.5) %>%
+        tidy(se.type = "boot", R = 1000) %>%
+        filter(term == "responseResponders") %>%
+        pull(p.value)}),
+    p_sex_batch = purrr::map_dbl(data, ~ {set.seed(123)
+      rq(value ~ response + Sex + Batch, data = .x, tau = 0.5) %>%
+        tidy(se.type = "boot", R = 1000) %>%
+        filter(term == "responseResponders") %>%
+        pull(p.value)}),
+    Analysis = "Alpha diversity (quantile regression)") %>%
+  select(Analysis, moment, Metric, p_sex, p_sex_batch)
+
+beta_batch <- tidyr::expand_grid(
+  moment = c("Basal", "Post-NAT"),
+  Metric = c("Jaccard", "Bray-Curtis", "Weighted UniFrac", "Unweighted UniFrac")) %>%
+  mutate(
+    test = purrr::map2(moment, Metric, ~ {
+      ps_batch <- if (.x == "Basal") ps_ASVs_basal_rarefied else ps_ASVs_pre_surgery_rarefied
+      matriz_batch <- switch(.y,
+                             "Jaccard" = beta_diversity_jaccard_matrix_R(ps_batch)$matrix,
+                             "Bray-Curtis" = beta_diversity_bray_curtis_matrix_R(ps_batch)$matrix,
+                             "Weighted UniFrac" = filogenetic_diversity_unifrac_matrix_R(ps_batch, method = "wunifrac")$matrix,
+                             "Unweighted UniFrac" = filogenetic_diversity_unifrac_matrix_R(ps_batch, method = "unifrac")$matrix)
+      metadata_batch <- data.frame(sample_data(ps_batch))[labels(matriz_batch), ] %>%
+        mutate(Batch = factor(Batch))
+      set.seed(123)
+      sex <- adonis2(matriz_batch ~ Sex + response, data = metadata_batch, by = "margin")
+      set.seed(123)
+      sex_batch <- adonis2(matriz_batch ~ Sex + Batch + response, data = metadata_batch, by = "margin")
+      tibble(p_sex = sex["response", "Pr(>F)"], p_sex_batch = sex_batch["response", "Pr(>F)"])})) %>%
+  unnest(test) %>%
+  mutate(Analysis = "Beta diversity (PERMANOVA)") %>%
+  select(Analysis, moment, Metric, p_sex, p_sex_batch)
+
+Table_batch <- bind_rows(alpha_batch, beta_batch) %>%
+  mutate(across(c(p_sex, p_sex_batch), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))))
+
+Table_batch %>%
+  knitr::kable(col.names = c("Analysis", "Moment", "Metric", "Adjusted by sex", "Adjusted by sex + batch"),
+               align = "lllcc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 3, "p-value response" = 2)) %>%
+  kableExtra::collapse_rows(columns = 1:2, valign = "top") %>%
+  kableExtra::column_spec(4, background = p_color(Table_batch$p_sex)) %>%
+  kableExtra::column_spec(5, background = p_color(Table_batch$p_sex_batch))
+```
+
+After adjusting by batch, the higher richness of Responders at post-NAT was no longer observed (Chao1 p = 0.025 adjusted by sex vs p = 0.969 adjusted by sex and batch; Observed features p = 0.076 vs 0.827), so it may be explained by the batch. In contrast, at basal the differences in Shannon and Simpson indexes became significant after adjusting by batch (p = 0.006 and 0.034), so the higher evenness of Responders at basal is not explained by the batch. Beta diversity did not differ between response groups with or without the adjustment by batch.
 
 ## 4.Core microbiome analysis
 
@@ -2643,7 +2708,7 @@ ggarrange(A, B,
 
 ## Tumour Infiltrating Lymphocytes (TILs)
 
-Responders showed a trend towards a higher CD8+ density (median 763 vs 493 cells/mm², p = 0.073) and a lower CD4/CD8 ratio (2.35 vs 3.17, p = 0.073) in the basal biopsy. The Immunoscore (ISB) and the infiltration levels did not differ between groups.
+Responders showed a trend towards a higher CD8+ density (median 763 vs 493 cells/mm², p = 0.073) and a lower CD4/CD8 ratio (2.35 vs 3.17, p = 0.073) in the basal biopsy. The Immunoscore (ISB) did not differ between groups.
 
 ## Cytometry
 
@@ -2661,7 +2726,7 @@ ctDNA did not differ between response groups, neither in the detection of varian
 
 ## Microbiota
 
-**Diversity.** Alpha diversity (calculated at ASV level) tended to be higher in Responders: at basal, the Shannon index was higher in Responders (Wilcoxon p = 0.016; adjusted by sex p = 0.082), with a similar trend in the Simpson index (p = 0.051), and at post-NAT, richness was higher in Responders (Observed p = 0.043 and Chao1 p = 0.040; adjusted by sex p = 0.076 and 0.025). The change of alpha diversity during treatment did not differ between groups. Beta diversity did not differ between Responders and Non-responders at any time point, with the response explaining only 2–3% of the variation in community composition (PERMANOVA R²). Treatment changed the community composition (paired PERMANOVA p ≤ 0.011 for Jaccard, Bray-Curtis and unweighted UniFrac), but the magnitude of the change did not differ between response groups.
+**Diversity.** Alpha diversity (calculated at ASV level) tended to be higher in Responders: at basal, the Shannon index was higher in Responders (Wilcoxon p = 0.016; adjusted by sex p = 0.082), with a similar trend in the Simpson index (p = 0.051), and at post-NAT, richness was higher in Responders (Observed p = 0.043 and Chao1 p = 0.040; adjusted by sex p = 0.076 and 0.025). The change of alpha diversity during treatment did not differ between groups. Beta diversity did not differ between Responders and Non-responders at any time point, with the response explaining only 2–3% of the variation in community composition (PERMANOVA R²). Treatment changed the community composition (paired PERMANOVA p ≤ 0.011 for Jaccard, Bray-Curtis and unweighted UniFrac), but the magnitude of the change did not differ between response groups. The sequencing batch was associated with the microbiota diversity: after adjusting by batch, the higher richness of Responders at post-NAT was no longer observed, whereas the higher Shannon and Simpson indexes at basal became significant (p = 0.006 and 0.034).
 
 **Dysbiosis.** Firmicutes were more abundant in Responders at basal and post-NAT (Wilcoxon p = 0.039 and 0.044, not significant after adjustment by sex), and the Firmicutes/Bacteroidetes ratio was higher in Responders after adjustment by sex (p = 0.037 at basal and 0.048 at post-NAT). The Bacteroides/Prevotella ratio did not differ between groups.
 
@@ -2702,4 +2767,4 @@ The main limitation of this study is its **sample size**, particularly the small
 
 **Selection of candidates and validation.** Many variables were compared between response groups in the same patients, and the candidate biomarkers were selected based on these results, so their performance is probably overestimated, especially for those selected among many comparisons (such as *Blautia_A*, identified by ANCOM-BC2). The models were only validated internally (cross-validation and bootstrap), and no independent validation cohort is available.
 
-**Technique-specific limitations.** The microbiota analysis is based on 16S rRNA sequencing, so the taxonomic resolution is limited at species level and the functional profiles are predicted rather than measured; around 20% of the reads were not represented in the PICRUSt2 predictions.
+**Technique-specific limitations.** The microbiota analysis is based on 16S rRNA sequencing, so the taxonomic resolution is limited at species level and the functional profiles are predicted rather than measured; around 20% of the reads were not represented in the PICRUSt2 predictions. In addition, the samples were sequenced in different batches, which correspond to the order of inclusion of the patients and were associated with the microbiota diversity; the higher richness of Responders at post-NAT was not maintained after adjusting by batch.

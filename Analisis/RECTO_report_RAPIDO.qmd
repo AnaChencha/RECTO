@@ -1,0 +1,1680 @@
+---
+title: "RECTO_report_RAPIDO"
+date: today
+format: 
+  html:
+    fontsize: medium
+    embed-resources: true
+    html-table-processing: none
+    self-contained-math: true
+    toc: true
+    toc-title: Contents
+    toc-depth: 4
+    toc-expand: 1
+    grid:
+      body-width: 1000px
+      margin-width: 250px 
+execute:
+  echo: false
+  warning: false
+editor_options:
+  chunk_output_type: console
+---
+
+Developed by: Ana Elsa Huerta Hernández and Irene Cáseda Moreno
+
+```{r}
+#| label: load-dependencies-functions
+#| include: false
+
+source(here::here("RECTO_dependencies.R"))
+source(here::here("functions", "RECTO_functions.R"))
+```
+
+```{r}
+#| label: load-datasets
+#| include: false
+
+#NOTA: subanálisis solo con los pacientes con esquema2 == "RAPIDO". Los objetos se filtran al cargarlos y se
+#mantienen los nombres de RECTO_report_final.qmd.
+
+recto_DB <- read_xlsx(
+  here("Datasets", "Recto_DB.xlsx"), col_names = TRUE) %>%
+  filter(esquema2 == "RAPIDO")
+
+pacientes_RAPIDO <- recto_DB$codigo_BB
+
+citometry_wide <- read_xlsx(
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE) %>%
+  filter(esquema2 == "RAPIDO")
+cytometry_long <- read_xlsx(
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset", col_names = TRUE) %>%
+  filter(esquema2 == "RAPIDO")
+cytometry_changes <- read_xlsx(
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_changes", col_names = TRUE) %>%
+  filter(esquema2 == "RAPIDO")
+
+corr_matrix_basal <- readRDS(
+  here("Datasets", "corr_matrix_basal.rds"))
+corr_matrix_basal <- corr_matrix_basal[rownames(corr_matrix_basal) %in% pacientes_RAPIDO, ]
+
+tils_lista <- readRDS(
+  here("Datasets", "tils_lista.rds"))
+
+```
+
+```{r}
+#| label: load-datasets-microbiome
+#| include: false
+
+ps_ASVs <- readRDS(
+  here("Datasets", "ps_ASVs.rds")) %>%
+  subset_samples(esquema2 == "RAPIDO")
+ps_ASVs <- prune_taxa(taxa_sums(ps_ASVs) > 0, ps_ASVs)
+
+ps_ASVs_basal_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_basal_rarefied.rds")) %>%
+  subset_samples(esquema2 == "RAPIDO")
+ps_ASVs_basal_rarefied <- prune_taxa(taxa_sums(ps_ASVs_basal_rarefied) > 0, ps_ASVs_basal_rarefied)
+ps_ASVs_pre_surgery_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_pre_surgery_rarefied.rds")) %>%
+  subset_samples(esquema2 == "RAPIDO")
+ps_ASVs_pre_surgery_rarefied <- prune_taxa(taxa_sums(ps_ASVs_pre_surgery_rarefied) > 0, ps_ASVs_pre_surgery_rarefied)
+ps_ASVs_paired_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_paired_rarefied.rds")) %>%
+  subset_samples(esquema2 == "RAPIDO")
+ps_ASVs_paired_rarefied <- prune_taxa(taxa_sums(ps_ASVs_paired_rarefied) > 0, ps_ASVs_paired_rarefied)
+
+ps_genus_basal <- readRDS(
+  here("Datasets", "ps_genus_basal_RAPIDO.rds"))
+ancombc2_genus_basal <- readRDS(
+  here("Datasets", "ancombc2_genus_basal_RAPIDO.rds"))
+ancombc2_df_genus_basal <- readRDS(
+  here("Datasets", "ancombc2_df_genus_basal_RAPIDO.rds"))
+ps_genus_pre_surgery <- readRDS(
+  here("Datasets", "ps_genus_pre_surgery_RAPIDO.rds"))
+ancombc2_genus_pre_surgery <- readRDS(
+  here("Datasets", "ancombc2_genus_pre_surgery_RAPIDO.rds"))
+ancombc2_df_genus_pre_surgery <- readRDS(
+  here("Datasets", "ancombc2_df_genus_pre_surgery_RAPIDO.rds"))
+ps_genus_paired <- readRDS(
+  here("Datasets", "ps_genus_paired.rds")) %>%
+  subset_samples(esquema2 == "RAPIDO")
+ps_genus_paired <- prune_taxa(taxa_sums(ps_genus_paired) > 0, ps_genus_paired)
+
+ps_phylum_basal <- readRDS(
+  here("Datasets", "ps_phylum_basal_RAPIDO.rds"))
+ps_phylum_pre_surgery <- readRDS(
+  here("Datasets", "ps_phylum_pre_surgery_RAPIDO.rds"))
+
+nsti_data <- read_excel(here("Datasets", "nsti_final.xlsx")) %>%
+  filter(esquema2 == "RAPIDO")
+
+ps_picrust_basal <- readRDS(
+  here("Datasets", "ps_picrust_basal_RAPIDO.rds"))
+ancombc_picrust_basal_adjSex <- readRDS(
+  here("Datasets", "ancombc_picrust_basal_adjSex_RAPIDO.rds"))
+
+ps_picrust_pre_surgery <- readRDS(
+  here("Datasets", "ps_picrust_pre_surgery_RAPIDO.rds"))
+ancombc_picrust_pre_surgery_adjSex <- readRDS(
+  here("Datasets", "ancombc_picrust_pre_surgery_adjSex_RAPIDO.rds"))
+
+ps_kegg_basal <- readRDS(
+  here("Datasets", "ps_kegg_basal_RAPIDO.rds"))
+ancombc_kegg_basal_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_basal_adjSex_RAPIDO.rds"))
+
+ps_kegg_pre_surgery <- readRDS(
+  here("Datasets", "ps_kegg_pre_surgery_RAPIDO.rds"))
+ancombc_kegg_pre_surgery_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_pre_surgery_adjSex_RAPIDO.rds"))
+
+ps_kegg_basal_level2 <- readRDS(
+  here("Datasets", "ps_kegg_basal_level2_RAPIDO.rds"))
+ancombc_kegg_basal_level2_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_basal_level2_adjSex_RAPIDO.rds"))
+
+ps_kegg_pre_surgery_level2 <- readRDS(
+  here("Datasets", "ps_kegg_pre_surgery_level2_RAPIDO.rds"))
+ancombc_kegg_pre_surgery_level2_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_pre_surgery_level2_adjSex_RAPIDO.rds"))
+
+ps_kegg_basal_level3 <- readRDS(
+  here("Datasets", "ps_kegg_basal_level3_RAPIDO.rds"))
+ancombc_kegg_basal_level3_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_basal_level3_adjSex_RAPIDO.rds"))
+
+ps_kegg_pre_surgery_level3 <- readRDS(
+  here("Datasets", "ps_kegg_pre_surgery_level3_RAPIDO.rds"))
+ancombc_kegg_pre_surgery_level3_adjSex <- readRDS(
+  here("Datasets", "ancombc_kegg_pre_surgery_level3_adjSex_RAPIDO.rds"))
+```
+
+# RAPIDO subanalysis
+
+In the whole cohort, the treatment scheme differed between response groups (most Responders received the RAPIDO scheme), so it is an important confounder that could not be adjusted for. This report is an exploratory subanalysis that includes only the patients treated with the RAPIDO scheme, so that all the patients received the same treatment. The same analyses as in the main report (RECTO_report_final) are performed, except ctDNA and data integration. The definition of the response groups is the same as in the main report:
+
+The "Responders" group includes patients classified as TRG 1, as well as those under a Watch and Wait (W&W) strategy with a follow-up of at least 1 year since the completion of neoadjuvant therapy who remain in complete response.
+
+The "Non-responders" group comprises the remaining Mandard categories (TRG 2–5), patients who did not undergo surgery due to an incomplete response (refusal of surgery) in post-neoadjuvant assessments, and those who experienced a relapse under the W&W protocol.
+
+A total of 42 patients were treated with the RAPIDO scheme, 3 of whom did not have an available response group and were excluded. Therefore, 39 patients were included in this subanalysis. The "Responders" group includes 16 patients (10 TRG 1 and 6 without a Mandard score but with a follow-up of at least 1 year). The median follow-up of all Responders was **17.3 months (min 9.3, max 37.9)**, and **18.8 months (min 13.5, max 37.9)** in the 6 W&W patients without a Mandard score. The "Non-responders" group consists of 23 patients, all of them with a Mandard score: 6 TRG2, 8 TRG3, 6 TRG4 and 3 TRG5.
+
+Given the small sample size, especially in the Responders group, the results of this subanalysis should be considered exploratory.
+
+# General table
+
+The following table describes the clinical and biochemical parameters of the participants. Biochemical parameters were only considered at baseline, before treatment, since most patients did not have blood tests available after neoadjuvant therapy.
+
+As in the whole cohort, basal CEA was lower in Responders (p = 0.002), as was the high CEA according to smoking status (p = 0.047), and the complete response by MRI was more frequent in Responders (p = 0.001). The proportion of females was lower in Responders (19% vs 48%, p = 0.063). Unlike in the whole cohort, obesity was not significantly associated with the response (p = 0.107).
+
+```{r}
+#| label: tbl-General-all
+#| tbl-cap: General characteristics of the patients treated with the RAPIDO scheme
+
+Table_general <- recto_DB %>% 
+  drop_na(response) %>% 
+  mutate(obesity = if_else(IMC_cat == "obesity", "Yes", "No")) %>% 
+  select(Response = response, follow_up, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Obesity (BMI ≥ 30)` = obesity, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Chemotherapy administered` = QTesquema, 
+    dMMR, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, TN, TN_size, `Tumour location` = localizacion, `Involved margin` = margen_afectacion, EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Albumin_1 = albumina_1, Neutrophils_1 = neutrofilos_1, Lymphocytes_1 = linfocitos_1, Platelets_1 = plaquetas_1, NLR_1, CEA_1, CEA_1_dic) %>% 
+  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
+                                        all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Table_general
+```
+
+## Basal CEA, tumour stage and smoking status
+
+Basal CEA was lower in Responders. To evaluate whether this difference could be explained by tumour burden or smoking status, quantile regression on the median of log(CEA + 1) was performed. Tumour burden was evaluated with the TN classification (TN_size: small = T1-T3 with N0-N1; big = T4 or N2) in all patients and with the basal tumour volume by MRI (cm^3^) in the patients with available data. Each factor was evaluated alone, both together, and together with response. P-values were obtained with 1,000 bootstrap samples.
+
+```{r}
+#| label: quantile-regression-CEA
+#| tbl-cap: Quantile regression on the median of log(CEA basal + 1) according to TN stage, MRI tumour volume, smoking status and response
+
+tau_val <- 0.5
+set.seed(123)
+
+CEA_datos <- recto_DB %>%
+  select(codigo_BB, CEA_1, response, TN_size, volumen_cm3_1, tabaco) %>%
+  drop_na(response, CEA_1) %>%
+  mutate(logCEA_1 = log1p(CEA_1),
+         volumen_cm3_1 = as.numeric(volumen_cm3_1),
+         response = factor(response, levels = c("Non-responders", "Responders")),
+         TN_size = factor(TN_size, levels = c("small", "big")),
+         tabaco = factor(tabaco, levels = c("2.no", "1.si", "3.exfumador")))
+
+CEA_ajustes <- tibble(
+  model = c("Response", "TN size", "Smoking", "TN size + smoking", "Response + TN size + smoking",
+            "MRI volume", "MRI volume + smoking", "Response + MRI volume + smoking"),
+  formula = c("logCEA_1 ~ response", "logCEA_1 ~ TN_size", "logCEA_1 ~ tabaco", "logCEA_1 ~ TN_size + tabaco",
+              "logCEA_1 ~ response + TN_size + tabaco", "logCEA_1 ~ volumen_cm3_1",
+              "logCEA_1 ~ volumen_cm3_1 + tabaco", "logCEA_1 ~ response + volumen_cm3_1 + tabaco")) %>%
+  mutate(
+    test = purrr::map(
+      formula,
+      ~ {
+        datos <- CEA_datos %>% drop_na(all_of(all.vars(as.formula(.x))))
+        modelo <- rq(as.formula(.x), data = datos, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000) %>%
+          mutate(n = nrow(datos))})) %>%
+  unnest(test) %>%
+  filter(term != "(Intercept)") %>%
+  select(model, n, term, estimate, p.value)
+CEA_ajustes
+
+```
+
+Basal CEA was lower in Responders (median 2 vs 5 ng/mL; estimate = −0.69, p = 0.018; n = 37). Neither the TN classification (p = 0.18), the basal tumour volume by MRI (p = 1.00) nor smoking status were significantly associated with basal CEA, and tumour volume was similar between Responders and Non-responders (median 5.1 vs 6.1 cm^3^). The lower basal CEA in Responders remained significant after adjusting for TN classification and smoking status (estimate = −0.91, p = 0.019; n = 34) and after adjusting for MRI tumour volume and smoking status (estimate = −0.92, p = 0.030; n = 27). Therefore, as in the whole cohort, the difference in basal CEA between Responders and Non-responders does not seem to be explained by tumour burden or smoking status.
+
+## Kappa statistic - Response vs MRI/Endoscopy
+
+Cohen’s kappa coefficient was calculated to evaluate the level of agreement between the response group (Responders vs Non-responders) and the response assessed by magnetic resonance imaging (MRI) or endoscopy after neoadjuvant therapy. This analysis included all patients with an available response group, both those with a Mandard score and those without surgery. MRI and endoscopic assessments were categorized into the 'Responders' group if they showed a 'complete' response, while those with 'near-complete' or 'partial' responses were assigned to the 'Non-responders' group.
+
+In terms of interpretation, a kappa value up to 0.20 was considered slight, 0.21–0.40 fair, and 0.41–0.60 moderate. Additionally, the sensitivity (ability to detect true positives) and specificity (ability to detect true negatives) of both MRI and endoscopy were evaluated.
+
+The agreement between MRI and the response group was moderate and statistically significant (kappa = 0.48, p < 0.001; n = 37), with a sensitivity of 0.43 (95% CI 0.18–0.71) and a specificity of 1.00 (95% CI 0.85–1.00): none of the Non-responders showed a complete response by MRI. The agreement between endoscopy and the response group was slight and not significant (kappa = 0.06, p = 0.74; n = 36), with a sensitivity of 0.53 (95% CI 0.27–0.79) and a specificity of 0.52 (95% CI 0.30–0.74). It should be noted that patients without surgery (Watch and Wait) were classified as Responders based on a sustained clinical complete response, which is partly assessed by MRI and endoscopy; therefore, the agreement may be overestimated compared with the analysis restricted to patients with a Mandard score (MRI kappa = 0.33; endoscopy kappa = −0.13).
+
+Finally, a composite response combining both MRI and endoscopy was evaluated. Patients were classified as 'Responders' when both tests showed a 'complete' response, when one test showed a 'complete' response and the other a 'near-complete' response, or when only one of the two tests could be assessed and it showed a 'complete' response; the remaining patients were classified as 'Non-responders'. The composite response showed a moderate agreement with the response group (kappa = 0.45, p = 0.004; n = 39), with a sensitivity of 0.56 (95% CI 0.30–0.80) and a specificity of 0.87 (95% CI 0.66–0.97). Compared with MRI alone, the composite response increased the sensitivity (0.56 vs 0.43) at the expense of a lower specificity (0.87 vs 1.00). Restricted to patients with a Mandard score, the composite kappa was 0.19.
+
+**Kappa statistics: Response vs MRI Response and MRI sensibility and specificity**
+
+```{r}
+#| label: kappa-index-mandard-MRI
+
+kappa_index <- recto_DB %>% 
+  drop_na(response) %>% 
+  mutate(
+    respuesta_RM_k = case_when(respuesta_RM == "Partial" ~ "Non-responders",
+                             respuesta_RM == "Near-complete" ~ "Non-responders",
+                             respuesta_RM == "Complete" ~ "Responders"),
+    respuesta_endoscopia_k = case_when(respuesta_endoscopia == "Partial" ~ "Non-responders",
+                                     respuesta_endoscopia == "Near-complete" ~ "Non-responders",
+                                     respuesta_endoscopia == "Complete" ~ "Responders"),
+    respuesta_RM_k = factor(respuesta_RM_k, levels = c("Responders", "Non-responders")),
+    respuesta_endoscopia_k = factor(respuesta_endoscopia_k, levels = c("Responders", "Non-responders")),
+    response_composite = factor(response_composite, levels = c("Responders", "Non-responders")),
+    response = factor(response, levels = c("Responders", "Non-responders")))
+
+kappa_complete1 <- kappa_index %>% 
+  filter(!is.na(respuesta_RM_k)) %>%
+  select(respuesta_RM_k, response)
+  
+tabla1_kappa <-  kappa_complete1 %>%
+  with(table(respuesta_RM_k, response))
+tabla1_kappa
+
+
+kappa2(kappa_complete1)
+epi.tests(tabla1_kappa)
+```
+
+**Kappa statistics: Response vs Endoscopy Response and Endoscopy sensibility and specificity.**
+
+```{r}
+#| label: kappa-index-mandard-endoscopy
+
+kappa_complete2 <- kappa_index %>% 
+  filter(!is.na(respuesta_endoscopia_k)) %>%
+  select(respuesta_endoscopia_k, response)
+
+tabla2_kappa <-  kappa_complete2 %>%
+  with(table(respuesta_endoscopia_k, response))
+tabla2_kappa
+
+
+kappa2(kappa_complete2)
+epi.tests(tabla2_kappa)
+```
+
+**Kappa statistics: Composite score (MRI and Endoscopy)**
+
+```{r}
+#| label: kappa-index-composite
+
+kappa_complete3 <- kappa_index %>% 
+  filter(!is.na(response_composite)) %>%
+  select(response_composite, response)
+
+tabla3_kappa <-  kappa_complete3 %>%
+  with(table(response_composite, response))
+tabla3_kappa
+
+
+kappa2(kappa_complete3)
+epi.tests(tabla3_kappa)
+```
+
+# Tumour Infiltrating Lymphocytes (TILs)
+
+For each biopsy, evaluable tumor fragments or regions of interest (ROIs) were manually selected, excluding areas of necrosis, acellular mucin, hemorrhage, processing artifacts, and non-tumoral tissue. Positive cells were quantified within the selected ROIs using QuPath software, generating a single measurement for each marker expressed as cell density (positive cells/mm²). Cell density was calculated by dividing the total number of immunoreactive cells detected within the ROIs by the total analyzed ROI area. The populations analysed were CD3+, CD4+, CD8+ and CD15+ cells.
+
+The biopsy Immunoscore (ISB) was calculated according to the methodology described by Sissy et al. (2020, 2023). Briefly, CD3+ and CD8+ cell densities were converted into percentiles, and the mean percentile value was subsequently transformed into a final percentile score representing the ISB.
+
+
+```{r}
+#| label: tbl-TILS
+#| tbl-cap: Tumour Infiltrating Lymphocytes (TILs)
+
+Table_TILs <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(Response = response, `CD3 density`= cd3_density, `CD4 density` = cd4_density, `CD8 density` = cd8_density, `CD15 density` = cd15_density, ISB_category, ratio_CD4_CD8) %>% 
+  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
+                                        all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Table_TILs
+```
+
+Unlike in the whole cohort, in the RAPIDO patients the density of CD8+ TILs was higher in Responders (median 763 vs 427 cells/mm², p = 0.018) and, consequently, the CD4/CD8 ratio was lower (median 2.09 vs 3.83, p = 0.015). The ISB category was also different between groups (p = 0.046): only 14% of Responders had a low ISB, compared with 55% of Non-responders. CD3+, CD4+ and CD15+ densities did not differ between groups.
+
+# Cytometry
+
+The following table compares the percentage of each cytometry population between Responders and Non-responders at baseline and post-NAT. Comparisons were performed with quantile regression on the median adjusted by sex (per ~ response + sex). P-values were obtained with 1,000 bootstrap samples and adjusted for multiple comparisons with the Benjamini-Hochberg method within each moment (p-adjusted). The number of patients varies between populations (basal: 11–15 Responders and 13–21 Non-responders; post-NAT: 10–14 Responders and 16–20 Non-responders).
+
+## Table Basal-Post-NAT
+
+```{r}
+#| label: Table-cytometry
+#| tbl-cap: Basal and post-neoadjuvant therapy (post-NAT) cytometry biomarkers. Median (Q1, Q3). p-value - quantile regression on the median adjusted by sex. p-adjusted - Benjamini-Hochberg within each moment. p-values \< 0.05 are highlighted in green
+
+set.seed(123)
+
+cytometry_B_PT <- cytometry_long %>%
+  filter(moment %in% c("Basal", "Post_NAT")) %>%
+  drop_na(response, per) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         sexo = factor(sexo, levels = c("Male", "Female")))
+
+cytometry_medianas <- cytometry_B_PT %>%
+  group_by(moment, Cells, response) %>%
+  summarise(median_IQR = sprintf("%.2f (%.2f, %.2f)", median(per), quantile(per, 0.25), quantile(per, 0.75)),
+            .groups = "drop") %>%
+  pivot_wider(names_from = response, values_from = median_IQR)
+
+cytometry_regquant <- cytometry_B_PT %>%
+  nest(data = -c(moment, Cells)) %>%
+  arrange(moment, Cells) %>%
+  mutate(
+    test = purrr::map(
+      data,
+      ~ {modelo <- rq(per ~ response + sexo, data = .x, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000)})) %>%
+  unnest(test) %>%
+  filter(term %in% c("responseResponders", "sexoFemale")) %>%
+  mutate(
+    coef_name = case_when(
+      term == "responseResponders" ~ "response",
+      term == "sexoFemale" ~ "sexo"))%>%
+  select(moment, Cells, coef_name, estimate, p.value) %>%
+  pivot_wider(
+    names_from = coef_name,
+    values_from = c(estimate, p.value),
+    names_sep = "_") %>%
+  group_by(moment) %>%
+  mutate(p.adjust = p.adjust(p.value_response, method = "BH")) %>%
+  ungroup()
+
+Table_cytometry <- cytometry_medianas %>%
+  left_join(cytometry_regquant %>% select(moment, Cells, p.value_response, p.adjust), by = c("moment", "Cells")) %>%
+  mutate(across(c(p.value_response, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))),
+         Cells = factor(Cells, levels = unique(cytometry_long$Cells))) %>%
+  pivot_wider(names_from = moment,
+              values_from = c(`Non-responders`, Responders, p.value_response, p.adjust),
+              names_glue = "{moment}_{.value}",
+              names_vary = "slowest") %>%
+  arrange(Cells)
+
+Table_cytometry %>%
+  knitr::kable(col.names = c("Cells", rep(c("Non-responders", "Responders", "p-value", "p-adjusted"), 2)),
+               align = "lcccccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Basal" = 4, "Post-NAT" = 4)) %>%
+  kableExtra::column_spec(4, background = p_color(Table_cytometry$Basal_p.value_response)) %>%
+  kableExtra::column_spec(5, background = p_color(Table_cytometry$Basal_p.adjust)) %>%
+  kableExtra::column_spec(8, background = p_color(Table_cytometry$Post_NAT_p.value_response)) %>%
+  kableExtra::column_spec(9, background = p_color(Table_cytometry$Post_NAT_p.adjust))
+
+```
+
+As in the whole cohort, at baseline the KLRG1-CD28+ population was lower in Responders (median 2.24% vs 3.91%, p = 0.016), although it was not significant after adjusting for multiple comparisons (p-adjusted = 0.330). The CD4+ T cells (P2_cd8neg_cd4pos) were close to significance at baseline (median 26.95% vs 36.88%, p = 0.057). Unlike in the whole cohort, in the post-NAT sample CD11b+PDL1+ was not different between groups (median 1.13% vs 1.45%, p = 0.294), and no post-NAT population showed differences between response groups (the lowest p-value was that of CD11b+CD14+CD33+HLA-DR-, p = 0.079).
+
+## Changes Basal vs Post-NAT
+
+In this section, the change of each population between basal and post-NAT is compared between Responders and Non-responders, that is, whether the change of a population during the neoadjuvant therapy is different between both groups. Only patients with both samples (basal and post-NAT) were included: 31 patients (13 Responders and 18 Non-responders), although the number varies between populations (6–13 Responders and 12–18 Non-responders; see the table below).
+
+The change was calculated for each patient and population as the **log2 ratio**: log2(Post-NAT % / Basal %). A value of 0 indicates no change, +1 indicates that the percentage doubles and -1 that it decreases by half. The log2 ratio was used instead of the absolute difference (Post-NAT % - Basal %) for the following reasons:
+
+-   The populations are measured on very different scales (from less than 1% to more than 60%), and the absolute difference depends on the basal level: patients with higher basal percentages show larger absolute changes. In most populations the absolute difference was negatively correlated with the basal value (Spearman rho down to -0.79). The log2 ratio measures proportional changes, which are comparable between patients and populations with different basal levels.
+-   The relative change ((Post-NAT - Basal) / Basal x 100) is asymmetric: it is limited to -100% when the population decreases, but it has no upper limit when it increases, and it reaches very high values when the basal percentage is small. The log2 ratio is symmetric (doubling and halving have the same magnitude, +1 and -1). In the Wilcoxon test, the relative change and the log2 ratio give the same result, because both order the patients in the same way.
+
+The log2 ratio was compared between Responders and Non-responders with a Wilcoxon rank-sum test, and p-values were adjusted for multiple comparisons with the Benjamini-Hochberg method (p-adjusted). This analysis was not adjusted by sex: since the change is calculated within each patient (each patient is compared with himself/herself), the factors that do not change over time, such as sex, are cancelled out. Additionally, it was verified that sex was not associated with the log2 ratio in any population (quantile regression log2 ratio ~ response + sex, all p-values for sex \> 0.05; minimum p = 0.084).
+
+```{r}
+#| label: Cytometry-populations-changes-basal-postNAT
+#| tbl-cap: Change of each cytometry population between basal and post-NAT (log2 ratio Post-NAT/Basal) in patients with paired samples. Median (Q1, Q3). n - number of patients with paired samples. p-value - Wilcoxon rank-sum test. p-adjusted - Benjamini-Hochberg. p-values \< 0.05 are highlighted in green
+
+changes_BvsPT <- cytometry_changes %>%
+  drop_na(response, log2_ratio) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         sexo = factor(sexo, levels = c("Male", "Female")))
+
+cambios_medianas <- changes_BvsPT %>%
+  group_by(Cells, response) %>%
+  summarise(n = n(),
+            median_IQR = sprintf("%.2f (%.2f, %.2f)", median(log2_ratio), quantile(log2_ratio, 0.25), quantile(log2_ratio, 0.75)),
+            .groups = "drop") %>%
+  pivot_wider(names_from = response, values_from = c(n, median_IQR), names_vary = "slowest")
+
+citometria_cambios_BvsPT <- changes_BvsPT %>%
+  nest(data = -Cells) %>%
+  mutate(test = purrr::map(.x=data, ~wilcox.test(log2_ratio~response, data=.x) %>% tidy))%>%
+  unnest(test) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  select(Cells, p.value, p.adjust)
+
+Table_cambios <- cambios_medianas %>%
+  left_join(citometria_cambios_BvsPT, by = "Cells") %>%
+  mutate(across(c(p.value, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))),
+         Cells = factor(Cells, levels = unique(cytometry_long$Cells))) %>%
+  arrange(Cells)
+
+Table_cambios %>%
+  knitr::kable(col.names = c("Cells", "n", "Non-responders", "n", "Responders", "p-value", "p-adjusted"),
+               align = "lcccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Non-responders" = 2, "Responders" = 2, "Wilcoxon" = 2)) %>%
+  kableExtra::column_spec(6, background = p_color(Table_cambios$p.value)) %>%
+  kableExtra::column_spec(7, background = p_color(Table_cambios$p.adjust))
+
+
+```
+
+```{r}
+#| label: Cytometry-populations-changes-sex
+
+#Sex and log2 ratio
+set.seed(123)
+citometria_cambios_sexo <- changes_BvsPT %>%
+  nest(data = -Cells) %>%
+  mutate(
+    test = purrr::map(
+      data,
+      ~ {modelo <- rq(log2_ratio ~ response + sexo, data = .x, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000)})) %>%
+  unnest(test) %>%
+  filter(term == "sexoFemale") %>%
+  select(Cells, estimate_sexo = estimate, p.value_sexo = p.value) %>%
+  arrange(p.value_sexo)
+
+citometria_cambios_sexo
+
+```
+
+As in the whole cohort, **CD11b+PDL1+** decreased in Responders (median log2 ratio -0.57; n = 12) and increased in Non-responders (median 1.29; n = 18) (p = 0.019), although it was not significant after adjusting for multiple comparisons (p-adjusted = 0.406). **KLRG1-CD28+** remained stable in Responders (median -0.01; n = 11) and decreased in Non-responders (median -0.23; n = 17), but the difference was only borderline (p = 0.066).
+
+When a population differs between response groups at basal, part of the difference in the change can be due to **regression to the mean**: patients with high basal values tend to decrease and patients with low basal values tend to increase, even without any effect of the treatment. In these paired patients, Responders had lower basal KLRG1-CD28+ (median 2.20% vs 3.94%, p = 0.003) and higher basal CD11b+PDL1+ (median 1.62% vs 0.46%, p = 0.017). Therefore, in these two populations an analysis of covariance (ANCOVA) adjusted by the basal value was also performed: log2(Post-NAT %) ~ response + log2(Basal %). This model evaluates whether patients starting from the same basal level reach different post-NAT levels. In the log2 scale, the residuals of both models followed a normal distribution (Shapiro-Wilk p = 0.99 and 0.96 for CD11b+PDL1+ and KLRG1-CD28+) and the variances were homogeneous between groups (Levene p = 0.37 and 0.61).
+
+```{r}
+#| label: Cytometry-populations-changes-basal-postNAT-ANCOVA
+
+#ANCOVA adjusting by basal moment
+cambios_ancova <- changes_BvsPT %>%
+  filter(Cells %in% c("cd11pos_pdl1pos", "klrg1neg_cd28pos")) %>%
+  nest(data = -Cells) %>%
+  mutate(
+    modelo = purrr::map(data, ~ lm(log2(Post_NAT) ~ response + log2(Basal), data = .x)),
+    n = purrr::map_int(modelo, nobs),
+    shapiro_residuals = purrr::map_dbl(modelo, ~ shapiro.test(resid(.x))$p.value),
+    levene = purrr::map2_dbl(modelo, data, ~ car::leveneTest(resid(.x) ~ .y$response)$`Pr(>F)`[1]),
+    p.interaction = purrr::map_dbl(data, ~ lm(log2(Post_NAT) ~ response * log2(Basal), data = .x) %>%
+                                     tidy() %>%
+                                     filter(term == "responseResponders:log2(Basal)") %>%
+                                     pull(p.value)),
+    test = purrr::map(modelo, ~ tidy(.x, conf.int = TRUE))) %>%
+  unnest(test) %>%
+  filter(term == "responseResponders") %>%
+  mutate(fold_change = 2^estimate,
+         fold_change_low = 2^conf.low,
+         fold_change_high = 2^conf.high) %>%
+  select(Cells, n, estimate, conf.low, conf.high, p.value, fold_change, fold_change_low, fold_change_high, shapiro_residuals, levene, p.interaction)
+cambios_ancova
+
+```
+
+After adjusting by the basal value, the difference in **CD11b+PDL1+** was no longer significant (p = 0.161; n = 30; Responders 0.56 times the post-NAT percentage of Non-responders, 95% CI 0.25–1.28). Unlike in the whole cohort, in the RAPIDO patients Responders had a higher basal CD11b+PDL1+, so the difference in the change of CD11b+PDL1+ may be partly explained by its different basal level (regression to the mean), although the direction of the effect was maintained and the sample size is small. In **KLRG1-CD28+**, the difference was not significant either (p = 0.219; n = 28; Responders 1.35 times the post-NAT percentage of Non-responders, 95% CI 0.83–2.21), and the relationship between basal and post-NAT values was different between response groups (interaction p = 0.005). Therefore, as in the whole cohort, the difference in the change of KLRG1-CD28+ is partly explained by its different basal level.
+
+## Graphs cytometry
+
+The populations that showed differences between Responders and Non-responders in any of the analyses of the whole cohort (KLRG1-CD28+ and CD11b+PDL1+) are plotted. For each population, the left plot shows the percentage at basal and post-NAT in each response group, with the p-value of the quantile regression adjusted by sex (table Basal-Post-NAT). The right plot shows the change between basal and post-NAT (log2 ratio) in patients with paired samples, with the p-values of the Wilcoxon test and of the ANCOVA adjusted by the basal value.
+
+```{r}
+#| label: Cytometry-graphs
+#| fig-cap: KLRG1-CD28+ (A, B) and CD11b+PDL1+ (C, D) populations in Responders and Non-responders. A and C - percentage at basal and post-NAT (p - quantile regression on the median adjusted by sex). B and D - change between basal and post-NAT, log2(Post-NAT/Basal), in patients with paired samples; 0 indicates no change, +1 that the percentage doubles and -1 that it decreases by half (p - Wilcoxon rank-sum test and ANCOVA adjusted by the basal value).
+#| fig-width: 12
+#| fig-height: 12
+
+graphs_B_PT <- cytometry_B_PT %>% 
+  mutate(moment = factor(moment, levels = c("Basal", "Post_NAT"), labels = c("Basal", "Post-NAT")))
+
+p_labels_moment <- function(cells){
+  cytometry_regquant %>% 
+    filter(Cells == cells) %>% 
+    mutate(x_pos = if_else(moment == "Basal", 1, 2),
+           label = paste0("p = ", sprintf("%.3f", p.value_response))) %>% 
+    select(x_pos, label)}
+
+p_labels_change <- function(cells){
+  tibble(x_pos = 1.5,
+         label = paste0("Wilcoxon p = ", sprintf("%.3f", citometria_cambios_BvsPT$p.value[citometria_cambios_BvsPT$Cells == cells]),
+                        "\nANCOVA (basal) p = ", sprintf("%.3f", cambios_ancova$p.value[cambios_ancova$Cells == cells])))}
+
+A <- cytometry_response_plot(
+  df       = graphs_B_PT, 
+  cells    = "klrg1neg_cd28pos", 
+  x        = "moment",
+  per      = "per", 
+  p_labels = p_labels_moment("klrg1neg_cd28pos"),
+  title    = "KLRG1-CD28+", 
+  y_lab    = "%KLRG1-CD28+ \n(from single viable cells)")
+
+B <- cytometry_response_plot(
+  df       = changes_BvsPT, 
+  cells    = "klrg1neg_cd28pos", 
+  x        = "response",
+  per      = "log2_ratio", 
+  p_labels = p_labels_change("klrg1neg_cd28pos"),
+  title    = "KLRG1-CD28+ change", 
+  y_lab    = "log2(Post-NAT/Basal) %KLRG1-CD28+") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
+
+C <- cytometry_response_plot(
+  df       = graphs_B_PT, 
+  cells    = "cd11pos_pdl1pos", 
+  x        = "moment",
+  per      = "per", 
+  p_labels = p_labels_moment("cd11pos_pdl1pos"),
+  title    = "CD11b+PDL1+", 
+  y_lab    = "%CD11b+PDL1+ \n(from single viable cells)")
+
+D <- cytometry_response_plot(
+  df       = changes_BvsPT, 
+  cells    = "cd11pos_pdl1pos", 
+  x        = "response",
+  per      = "log2_ratio", 
+  p_labels = p_labels_change("cd11pos_pdl1pos"),
+  title    = "CD11b+PDL1+ change", 
+  y_lab    = "log2(Post-NAT/Basal) %CD11b+PDL1+") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
+
+ggarrange(A, B, C, D,
+          labels = c("A", "B", "C", "D"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+```
+
+
+# Correlations
+
+Correlation analyses were performed between tissue-infiltrating lymphocytes (TILs) in the basal biopsy and the basal values of the two plasma immune populations that showed differences between response groups in the whole cohort (KLRG1-CD28+ at basal, and CD11b+PDL1+ at post-NAT and in the change between basal and post-NAT), using both Pearson and Spearman rank correlation methods. When variables exhibit outliers and deviate from a normal distribution, the Spearman correlation is preferred. While the Pearson method assesses linear relationships, Spearman evaluates monotonic associations; its calculation is not based on raw continuous values but on ranked data, determining whether changes in one variable are consistently associated with changes in another, regardless of linearity. A standard approach involves comparing results from both methods. P-values were adjusted for multiple comparisons with the FDR method, separately for each correlation method (2 populations × 6 TILs variables = 12 correlations). All the results are shown.
+
+## Basal
+
+**Correlations between TILs and KLRG1-CD28+ and CD11b+PDL1+ in the basal sample**
+
+```{r}
+#| label: Correlations-matrices-basal
+#| tbl-cap: Correlations between TILs and basal KLRG1-CD28+ and CD11b+PDL1+. p FDR - p-value adjusted with the FDR method. p-values \< 0.05 are highlighted in green.
+
+CIC_seleccion <- c("klrg1neg_cd28pos_Basal", "cd11pos_pdl1pos_Basal")
+
+tils_seleccion <- tils_lista[!tils_lista %in% c("infiltracion_cd3", "infiltracion_cd4", "infiltracion_cd8", "infiltracion_total", "cd3_percentil", "cd8_percentil")]
+
+tabla_pearson_basal <- calcular_cor(
+  df = corr_matrix_basal, 
+  variables_x = CIC_seleccion, 
+  variables_y = tils_seleccion, 
+  metodo = "pearson"
+)
+
+# Spearman
+tabla_spearman_basal <- calcular_cor(
+  df = corr_matrix_basal, 
+  variables_x = CIC_seleccion, 
+  variables_y = tils_seleccion, 
+  metodo = "spearman"
+)
+
+tabla_combinada <- tabla_pearson_basal %>% 
+  rename(
+    r_pearson = Coeficiente, 
+    p_pearson = p_original,
+    p_FDR_pearson = p_ajustado_FDR
+  ) %>% 
+  left_join(tabla_spearman_basal, 
+            by = c("CIC", "TILS")) %>% 
+  rename(
+    rho_spearman = Coeficiente, 
+    p_spearman = p_original,
+    p_FDR_spearman = p_ajustado_FDR
+  ) %>% 
+  mutate(
+    CIC = gsub("_Basal", "", CIC, fixed= FALSE),
+    n = purrr::map2_int(paste0(CIC, "_Basal"), TILS, ~ sum(complete.cases(corr_matrix_basal[[.x]], corr_matrix_basal[[.y]])))
+  ) %>% 
+  relocate(n, .after = TILS) %>% 
+  arrange(CIC, p_spearman)
+
+tabla_combinada %>% 
+  knitr::kable(col.names = c("CIC", "TILs", "n", "r", "p", "p FDR", "rho", "p", "p FDR"),
+               digits = 3, booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>% 
+  kableExtra::add_header_above(c(" " = 3, "Pearson" = 3, "Spearman" = 3)) %>%
+  kableExtra::column_spec(5, background = p_color(tabla_combinada$p_pearson)) %>%
+  kableExtra::column_spec(6, background = p_color(tabla_combinada$p_FDR_pearson)) %>%
+  kableExtra::column_spec(8, background = p_color(tabla_combinada$p_spearman)) %>%
+  kableExtra::column_spec(9, background = p_color(tabla_combinada$p_FDR_spearman))
+```
+
+As in the whole cohort, KLRG1-CD28+ showed a positive correlation with the CD4/CD8 ratio only with the Spearman method (rho = 0.41, p = 0.017; Pearson r = 0.13, p = 0.468; n = 33), and a borderline correlation with the CD4+ density (rho = 0.34, p = 0.051). The difference between both methods is due to a few patients with very high CD4/CD8 ratios, so the Spearman correlation is the most appropriate in this case. CD11b+PDL1+ was not correlated with any TILs variable. None of the correlations remained significant after FDR adjustment.
+
+To further explore the correlation between KLRG1-CD28+ and the CD4/CD8 ratio, patients were classified according to their CD4/CD8 ratio in tertiles (Low, Intermediate and High) and in two groups according to the median (Low and High), and the basal percentage of KLRG1-CD28+ was compared between groups with the Kruskal-Wallis test (tertiles, followed by a Dunn post-hoc test if significant) and the Wilcoxon rank-sum test (median). The percentage of KLRG1-CD28+ increased progressively with the CD4/CD8 ratio (median 2.28%, 3.76% and 4.70% in the Low, Intermediate and High tertiles; 2.56% vs 4.02% below and above the median), although the differences were borderline (Kruskal-Wallis p = 0.059; Wilcoxon p = 0.068). This trend is consistent with the Spearman correlation, which uses the continuous ratio and therefore has more power than the comparison between categories.
+
+```{r}
+#| label: KLRG1-ratio-CD4-CD8-groups
+#| fig-cap: Basal percentage of KLRG1-CD28+ according to the CD4/CD8 ratio in the basal biopsy. A - CD4/CD8 ratio in tertiles (Kruskal-Wallis test). B - CD4/CD8 ratio below and above the median (Wilcoxon rank-sum test). The range of the CD4/CD8 ratio in each group is shown in brackets.
+#| fig-width: 12
+#| fig-height: 6
+
+KLRG1_ratio <- corr_matrix_basal %>% 
+  select(ratio_CD4_CD8, klrg1neg_cd28pos_Basal) %>% 
+  drop_na() %>% 
+  mutate(
+    tercil = ntile(ratio_CD4_CD8, 3),
+    mediana = if_else(ratio_CD4_CD8 > median(ratio_CD4_CD8), 2, 1))
+
+etiquetas_grupo <- function(df, grupo, nombres){
+  df %>% 
+    group_by(.data[[grupo]]) %>% 
+    summarise(rango = paste0(nombres[dplyr::first(.data[[grupo]])], "\n(", sprintf("%.2f", min(ratio_CD4_CD8)), "-", sprintf("%.2f", max(ratio_CD4_CD8)), ")"),
+              .groups = "drop") %>% 
+    pull(rango)}
+
+KLRG1_ratio <- KLRG1_ratio %>% 
+  mutate(
+    tercil = factor(tercil, labels = etiquetas_grupo(KLRG1_ratio, "tercil", c("Low", "Intermediate", "High"))),
+    mediana = factor(mediana, labels = etiquetas_grupo(KLRG1_ratio, "mediana", c("Low", "High"))))
+
+kruskal_tercil <- kruskal.test(klrg1neg_cd28pos_Basal ~ tercil, data = KLRG1_ratio)
+wilcox_mediana <- wilcox.test(klrg1neg_cd28pos_Basal ~ mediana, data = KLRG1_ratio)
+
+if (kruskal_tercil$p.value < 0.05) {
+  post_hoc_tercil <- KLRG1_ratio %>%
+    rstatix::dunn_test(klrg1neg_cd28pos_Basal ~ tercil, p.adjust.method = "fdr")
+  post_hoc_tercil}
+
+grafico_ratio <- function(df, grupo, p_valor, test, colores){
+  ggplot(df, aes(x = .data[[grupo]], y = klrg1neg_cd28pos_Basal, fill = .data[[grupo]])) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, color = "grey30") +
+    geom_jitter(width = 0.15, size = 2.5, alpha = 0.6, color = "black") +
+    scale_fill_manual(values = colores) +
+    labs(x = "CD4/CD8 ratio", y = "Basal %KLRG1-CD28+ \n(from single viable cells)",
+         subtitle = paste0(test, " p = ", sprintf("%.3f", p_valor))) +
+    theme_classic() +
+    theme(
+      legend.position = "none",
+      axis.text.x     = element_text(family = "Avenir Next", size = 13),
+      axis.text.y     = element_text(family = "Avenir Next", size = 13),
+      axis.title      = element_text(family = "Avenir Next", size = 14, face = "bold"),
+      plot.subtitle   = element_text(family = "Avenir Next", size = 13))}
+
+set.seed(123)
+A <- grafico_ratio(KLRG1_ratio, "tercil", kruskal_tercil$p.value, "Kruskal-Wallis", c("#C6DBEF", "#6BAED6", "#2171B5"))
+B <- grafico_ratio(KLRG1_ratio, "mediana", wilcox_mediana$p.value, "Wilcoxon", c("#C6DBEF", "#2171B5"))
+
+ggarrange(A, B,
+          labels = c("A", "B"),
+          ncol = 2, nrow = 1)
+```
+
+```{r}
+#| label: Correlation-TILs-cytometry
+#| fig-cap: Correlations between TILs and basal KLRG1-CD28+ and CD11b+PDL1+. First graph Pearson. Second graph spearman. Coefficients are shown in each cell (* p < 0.05).
+#| fig-width: 15
+#| fig-height: 6
+
+A <- tabla_pearson_basal %>% 
+  mutate(
+    CIC = gsub("_Basal", "", CIC, fixed= FALSE),
+    label = paste0(sprintf("%.2f", Coeficiente), if_else(p_original < 0.05, "*", ""))
+  ) %>% 
+  ggplot(
+    aes(x= TILS, y = CIC, fill = Coeficiente)
+  ) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = label), size = 4) +
+  scale_fill_gradient2(
+    low = "#2166AC",
+    mid = "white",
+    high = "#B2182B",
+    midpoint = 0,
+    limits = c(-1,1), 
+    name = "Coeficient"
+  ) +
+  labs(x = "TILs", y = "CIC", title = "Pearson")+
+  theme(
+    axis.text.x = element_text(angle = 45, hjust= 1, size = 12),
+    axis.title = element_text(size = 14, face = "bold"),
+    axis.text.y = element_text(size = 12)
+  )
+
+B <- tabla_spearman_basal %>% 
+  mutate(
+    CIC = gsub("_Basal", "", CIC, fixed= FALSE),
+    label = paste0(sprintf("%.2f", Coeficiente), if_else(p_original < 0.05, "*", ""))
+  ) %>% 
+  ggplot(
+    aes(x= TILS, y = CIC, fill = Coeficiente)
+  ) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = label), size = 4) +
+  scale_fill_gradient2(
+    low = "#2166AC",
+    mid = "white",
+    high = "#B2182B",
+    midpoint = 0,
+    limits = c(-1,1), 
+    name = "Coeficient"
+  ) +
+  labs(x = "TILs", y = "CIC", title = "Spearman")+
+  theme(
+    axis.text.x = element_text(angle = 45, hjust= 1, size = 12),
+    axis.title = element_text(size = 14, face = "bold"),
+    axis.text.y = element_text(size = 12)
+  )
+
+
+ggarrange(A, B, 
+          labels = c("A", "B"),
+          ncol = 2, nrow = 1, common.legend = TRUE, legend = "right")
+
+```
+
+## ISB Category
+
+Because ISB (immune score from biopsy) percentage is categorized in three groups, the associations of this score with basal KLRG1-CD28+ and CD11b+PDL1+ were evaluated with Kruskal test. When the Kruskal test was statistically significant, a Dunn post-hoc test was performed. Neither KLRG1-CD28+ (p = 0.958) nor CD11b+PDL1+ (p = 0.589) differed between ISB categories.
+
+```{r}
+recto_ISB <- recto_DB %>% 
+  select(codigo_BB, ISB_category) %>% 
+  drop_na(ISB_category) %>% 
+  mutate(
+    ISB_category = factor(ISB_category, levels = c("ISB low", "ISB intermediate", "ISB high"))
+  )
+
+datos_grafico <- recto_ISB %>% 
+  inner_join(citometry_wide, by = "codigo_BB") %>% 
+  drop_na(codigo_BB) %>% 
+  select(codigo_BB, ISB_category, all_of(CIC_seleccion)) %>% 
+  pivot_longer(
+    cols = !c("codigo_BB", "ISB_category"),
+    names_to = "Cells",
+    values_to = "value"
+  ) %>% 
+  drop_na(value)
+
+corr_matrix <- datos_grafico %>% 
+  group_by(Cells) %>% 
+  rstatix::kruskal_test(value ~ ISB_category) %>% 
+  adjust_pvalue(method = "fdr") %>%
+  arrange(p) 
+corr_matrix
+
+celulas_significativas <- corr_matrix %>% 
+  dplyr::filter(p < 0.05) %>% 
+  pull(Cells)
+
+if (length(celulas_significativas) > 0) {
+  post_hoc <- datos_grafico %>%
+    dplyr::filter(Cells %in% celulas_significativas) %>%
+    group_by(Cells) %>%
+    rstatix::dunn_test(value ~ ISB_category, p.adjust.method = "fdr") %>%
+    dplyr::filter(p.adj < 0.05)
+  post_hoc}
+```
+
+### Graph: CIC vs ISB
+
+```{r}
+#| label: Correlation-ICI-ISBCat
+#| fig-cap: Basal KLRG1-CD28+ and CD11b+PDL1+ according to the ImmunoScore from biopsy (ISB) category. 
+#| fig-width: 10
+#| fig-height: 6
+
+ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
+  geom_boxplot(outlier.shape = NA, alpha = 0.7) + 
+  geom_jitter(width = 0.2, alpha = 0.5, color = "black") + 
+  facet_wrap(~ Cells, scales = "free_y") + 
+  theme_minimal() +
+  labs(
+    title = "Basal KLRG1-CD28+ and CD11b+PDL1+ by ISB Category",
+    x = "ISB Category",
+    y = "% of Circulating Immune Cells"
+  ) +
+  theme(
+    legend.position = "none", axis.title = element_text(size = 14),
+    axis.text.x = element_text(size = 12, angle = 45, hjust= 1))
+```
+# Microbiota
+
+Microbiota analysis is performed for: basal samples, post-NAT samples and basal vs post-NAT samples. Considering only the patients treated with the RAPIDO scheme, 33 basal samples were analysed: 13 Responders (10 male and 3 female) and 20 Non-responders (10 male and 10 female). At post-NAT, 34 samples were analysed: 14 Responders (12 male and 2 female) and 20 Non-responders (10 male and 10 female). In the paired analysis, 30 patients had both samples: 12 Responders (10 male and 2 female) and 18 Non-responders (9 male and 9 female).
+
+The microbiota objects of the whole cohort were subset to the RAPIDO patients, and the taxa without reads in these patients were removed. Differential abundance (ANCOMBC2) and PICRUSt2 analyses were re-run in the RAPIDO patients (Scripts/RECTO_microbiota.R, section "Subanalysis RAPIDO"); the paired ANCOMBC2 analysis was not performed in this subanalysis.
+
+## 1.Alpha rarefaction curves
+
+Rarefaction curves determine if the sequencing run captured the true biological diversity of the samples. It is a statistical simulation technique. The software evaluates each sample by simulating what happens if you progressively downsample your dataset. The results are plotted. The core objective is to assess whether the curves reach an assymptote (a plateau), which indicates saturation.
+
+```{r}
+#| label: Alpha-rarefaction-curves-R
+
+rarecurve(
+  x = t(as(otu_table(ps_ASVs), "matrix")),
+  step = 250,
+  label = FALSE, 
+  xlab = "Sequencing Depth (Number of Reads)",
+  ylab = "Species Richness (Observed OTUs)")
+
+```
+
+```{r}
+#| fig-width: 10
+#| label: Alpha-rarefaction-curves-QIIME2
+
+knitr::include_graphics(here("Docs", "Microbiota", "Alpha-rarefaction-curves-QIIME2.png"))
+```
+
+
+## 2.Phylogenetic tree (MAFFT + FastTree)
+
+The phylogenetic tree describes how the ASVs are related, which is a mandatory prerequisite for running beta and alpha diversity algorithms.\
+- **Multi-sequence alignment with MAFFT (Multiple Alignment Using Fast Fourier Transformation)**: algorithm that converts the primary nucleotide sequences into Fast Fourier Transforms to rapidly detect matching structural blocks and gap placements.\
+- **FastTree**: it infers approximately-maximum-likelihood (ML) phylogenetic trees. It first builds an initial tree using a heuristic neighbour-joining approach, and then refines its topology through nearest-neighbour interchanges (NNIs) and subtree-prune-regraft (SPR) moves under minimum-evolution and maximum-likelihood criteria. FastTree outputs are unrooted phylogenetic trees. To be usable for downstream metrics, the tree must have a root. The pipeline performs a midpoint rooting calculation: it measures the single longest tip-to-tip genetic distance anywhere across the entire tree, calculates the exact halfway point of that span, and places the root there.
+
+### Trees
+
+The genus-level trees were obtained by pruning the ASV tree, keeping one representative ASV per genus.
+
+#### Phylum
+
+```{r}
+#| fig-width: 10
+#| label: Phylogenetic-tree-phylum-basal-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of genera detected in baseline (left) and post-NAT (right) samples, with branches coloured by phylum (the six most frequent phyla; the rest grouped as Other). Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_no_colors_genus_basal <- tree_no_colors(ps_genus_basal, title = "Basal")
+phylogenetic_tree_no_colors_genus_pre_surgery <- tree_no_colors(ps_genus_pre_surgery, title = "Post-NAT")
+
+(phylogenetic_tree_no_colors_genus_basal | phylogenetic_tree_no_colors_genus_pre_surgery) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+#### Genus
+
+**Genus basal and post-NAT**
+
+```{r}
+#| fig-width: 12
+#| fig-height: 11
+#| label: Phylogenetic-tree-genus-basal-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of genera in baseline (top) and post-NAT (bottom) samples. Left: outer ring showing the difference in prevalence between groups (% of Responders minus % of Non-responders in which each taxon was detected; green, more prevalent in Responders; red, more prevalent in Non-responders; colour scale truncated at ±50 percentage points). Right: branches coloured by phylum and genera significantly enriched in Responders (green) or Non-responders (red) according to ANCOM-BC2. Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_prevalence_genus_basal <- tree_prevalence(ps_genus_basal, title = "Basal")
+phylogenetic_tree_biomarkers_genus_basal <- tree_biomarkers(ps_genus_basal, ancombc2_df_genus_basal, rank = "Genus", title = "Basal")
+phylogenetic_tree_prevalence_genus_pre_surgery <- tree_prevalence(ps_genus_pre_surgery, title = "Post-NAT")
+phylogenetic_tree_biomarkers_genus_pre_surgery <- tree_biomarkers(ps_genus_pre_surgery, ancombc2_df_genus_pre_surgery, rank = "Genus", title = "Post-NAT")
+
+(phylogenetic_tree_prevalence_genus_basal | phylogenetic_tree_biomarkers_genus_basal) /
+  (phylogenetic_tree_prevalence_genus_pre_surgery | phylogenetic_tree_biomarkers_genus_pre_surgery) +
+  plot_layout(guides = "collect") & theme(legend.position = "right")
+```
+
+**Genus paired**
+
+```{r}
+#| fig-width: 10
+#| label: Phylogenetic-tree-moment-genus-paired
+#| fig-cap: "Phylogenetic tree (cladogram) of genera detected in patients with paired samples, shown separately for Responders and Non-responders. Tips are coloured according to the time point in which each taxon was detected (abundance > 0 in at least one sample): Basal only, Post-NAT only, or Both. Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_moment_genus_good <- tree_colors_moment(ps_genus_paired, "Responders", title = "Responders")
+phylogenetic_tree_moment_genus_bad <- tree_colors_moment(ps_genus_paired, "Non-responders", title = "Non-responders")
+
+(phylogenetic_tree_moment_genus_good | phylogenetic_tree_moment_genus_bad) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+## 3.Core diversity metrics
+
+Alpha and beta diversity metrics are calculated at ASV level, which is the standard approach: grouping the ASVs into higher taxonomic levels (e.g. genus) merges different ASVs into a single feature, which underestimates richness and hides the differences within each taxon. Differential abundance, core microbiome and dysbiosis analyses are performed at genus level, as genera are more interpretable biologically.
+
+Before calculating the diversity metrics, the ASV table was rarefied to the sequencing depth of the sample with the lowest number of reads (92,637 reads; random subsampling without replacement, seed 123), so that all samples have the same number of reads. Rarefaction is needed because richness metrics (Observed features, Chao1, Faith's PD) and presence/absence distances (Jaccard, unweighted UniFrac) increase with sequencing depth: the deeper a sample is sequenced, the more rare ASVs are detected. In the whole cohort, sequencing depth ranged from 92,637 to 464,119 reads and was correlated with the number of observed ASVs (Spearman rho = 0.58 at basal and 0.40 at post-NAT). As the minimum depth is high, rarefaction retained a median of 96% of the observed ASVs per sample (range 92-100%). In this subanalysis, the rarefied tables of the whole cohort were subset to the RAPIDO samples (so the depth is the same as in the main report), and the ASVs without reads in these samples were removed.
+
+Phylogenetic metrics (Faith's PD and UniFrac) use the ASV phylogenetic tree. The tree contains a few nodes with more than two branches (polytomies), which lead to incorrect UniFrac values in the phyloseq implementation; they were resolved into two-branch nodes joined by branches of length zero (ape::multi2di), which does not change the phylogenetic distances.
+
+The samples were sequenced in different batches, which correspond to the order of inclusion of the patients. As the batch was associated with the microbiota diversity, a sensitivity analysis adjusting by batch is shown in section c).
+
+### a)Alpha-diversity
+
+Within sample diversity. Describes microbial diversity of a single sample. \*Concepts: species richness is the number of unique ASVs per sample, species eveness is the distribution of ASVs (abundance)\
+- **Observed features**: number of ASVs per sample: sample richness metrics\
+- **Chao1 richness estimator**: it uses a mathematical formula based on singletons and doubletons to predict how many "additional" species exist in the gut that the sequencer missed. It estimates true species richness, accounting for unobserved data.\
+- **Shannon index**: it measures the uncertainty of an cosystem using log-relative abundances. It mathematically compreses the gat between the highly dominant bacteria and rare ones. It accounts for both species richness and eveness, it is sensitive to rare taxa.\
+- **Simpson index**: it calculates the probability that any two randomly selected bacteria from a sample belong to the exact same species. It ranges from 0 (same diversity) to 1 (no diversity). It measures evenness, but is less sensitive to rare taxa.\
+- **Faith's Filogenetic Diversity**: the tree-derived alpha diversity. It sums up the total length of all the connected evolutionary branches. Low values indicate poor species richness.
+
+Statistical comparison of alfa diversity metrics between the groups at basal and at post-NAT is performed using the Wilcoxon test (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates).
+
+In the paired analysis, the change between basal and post-NAT is calculated for each patient, taking basal as reference: log2(post-NAT / basal) for Observed features, Chao1 and Faith's PD, and the difference post-NAT - basal for Shannon and Simpson (Shannon is already a logarithmic index and Simpson is bounded between 0 and 1, so a ratio is not meaningful). The change is compared between Responders and Non-responders with the Wilcoxon test. This analysis was not adjusted by sex: since the change is calculated within each patient, the factors that do not change over time, such as sex, are cancelled out. Additionally, it was verified that sex was not associated with the change in any metric (quantile regression change ~ response + sex, all p-values for sex \> 0.05).
+
+```{r}
+#| fig-width: 12
+#| fig-height: 22
+#| label: Alpha-diversity-R-ASVs
+#| fig-cap: "Alpha diversity at ASV level (rarefied to 92,637 reads). Rows: Observed features, Chao1, Shannon, Simpson and Faith's phylogenetic diversity. Columns: basal samples, post-NAT samples, and change between basal and post-NAT in patients with paired samples (log2(post-NAT / basal) for Observed features, Chao1 and Faith's PD; post-NAT - basal for Shannon and Simpson). The dashed line marks no change."
+alpha_diversity_observed_features_R_ASVs_basal <- alpha_diversity_observed_features_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_observed_features_R_ASVs_pre_surgery <- alpha_diversity_observed_features_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Post-NAT")
+alpha_diversity_observed_features_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Observed", title = "Change")
+
+alpha_diversity_chao1_R_ASVs_basal <- alpha_diversity_chao1_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_chao1_R_ASVs_pre_surgery <- alpha_diversity_chao1_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Post-NAT")
+alpha_diversity_chao1_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Chao1", title = "Change")
+
+alpha_diversity_shannon_R_ASVs_basal <- alpha_diversity_shannon_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_shannon_R_ASVs_pre_surgery <- alpha_diversity_shannon_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Post-NAT")
+alpha_diversity_shannon_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Shannon", title = "Change")
+
+alpha_diversity_simpson_R_ASVs_basal <- alpha_diversity_simpson_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_simpson_R_ASVs_pre_surgery <- alpha_diversity_simpson_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Post-NAT")
+alpha_diversity_simpson_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Simpson", title = "Change")
+
+filogenetic_diversity_faith_R_ASVs_basal <- filogenetic_diversity_faith_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+filogenetic_diversity_faith_R_ASVs_pre_surgery <- filogenetic_diversity_faith_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Post-NAT")
+filogenetic_diversity_faith_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Faith_PD", title = "Change")
+
+(alpha_diversity_observed_features_R_ASVs_basal | alpha_diversity_observed_features_R_ASVs_pre_surgery | alpha_diversity_observed_features_R_ASVs_change) /
+  (alpha_diversity_chao1_R_ASVs_basal | alpha_diversity_chao1_R_ASVs_pre_surgery | alpha_diversity_chao1_R_ASVs_change) /
+  (alpha_diversity_shannon_R_ASVs_basal | alpha_diversity_shannon_R_ASVs_pre_surgery | alpha_diversity_shannon_R_ASVs_change) /
+  (alpha_diversity_simpson_R_ASVs_basal | alpha_diversity_simpson_R_ASVs_pre_surgery | alpha_diversity_simpson_R_ASVs_change) /
+  (filogenetic_diversity_faith_R_ASVs_basal | filogenetic_diversity_faith_R_ASVs_pre_surgery | filogenetic_diversity_faith_R_ASVs_change)
+```
+
+In the RAPIDO patients, Responders had a higher alpha diversity than Non-responders, mainly at post-NAT. At post-NAT, richness was higher in Responders (median Observed features 976 vs 700), and the difference remained significant after adjusting by sex (Observed features: Wilcoxon p = 0.002, adjusted p = 0.006; Chao1: p = 0.002 and 0.008). Shannon (p = 0.015) and Faith's PD (p = 0.033) were also higher in Responders at post-NAT, but not after adjusting by sex (p = 0.155 and 0.211). At basal, Observed features, Chao1, Shannon and Simpson were higher in Responders with the Wilcoxon test (p = 0.033, 0.033, 0.011 and 0.043), but none of them remained significant after adjusting by sex (p between 0.078 and 0.177). The change in alpha diversity between basal and post-NAT was not different between groups (all p > 0.2), although richness tended to increase in Responders and to remain stable in Non-responders. Sex was not associated with the change in any metric (all p-values for sex > 0.7).
+
+### b)Beta-diversity
+
+Between sample diversity. Describes the difference in microbial composition between 2 or more samples.\
+- Jaccard distance: qualitative. Strict presence/absence metric. It tracks which unique ASVs are shared between two samples.\
+- Bray-Curtis dissimilarity: quantitative. It is an abundance-weighted metric, that sums the absolute differences in read counts for each individual bacterial variant between the samples.\
+- **UniFrac (Unique Fraction)**: the tree-derived beta diversity. It measures the fraction of unique evolutionary branch lenght that is not shared between two samples. The software highlights the branches were bacteria of each group are found and then calculates the total lenght of the branches combined and the lenght of the branches of each group. The fraction is calculated = length of the branch of the group / total length of the branches. There are two flavors of UniqFrac: unweigthed (qualitative), which considers the presence/absence of microbial branches of the tree and weigthed (quantitative), which factors the relative abundance (sequence counts) of the reads.\
+All of them output a standardized distance ratio that ranges from 0 (perfect convergence, the two samples are entirely identical) to 1 (absolute divergence, the two samples are completely distant).
+
+The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups. PERMANOVA is presented unadjusted and adjusted by sex, as sex is associated with community composition in our samples (whole cohort, PERMANOVA ~ sex: Jaccard p = 0.011 at basal and p = 0.002 at post-NAT; unweighted UniFrac p = 0.008 and p = 0.011; Bray-Curtis p = 0.001 at post-NAT; RAPIDO patients: Jaccard p = 0.070 and p = 0.028; unweighted UniFrac p = 0.033 and p = 0.071; Bray-Curtis p = 0.535 and p = 0.063). In the adjusted model, the effect of response is tested after accounting for the variability explained by sex (marginal test), so the result does not depend on the order of the variables in the model.
+
+In the paired analysis, the global effect of treatment is assessed with a paired PERMANOVA (basal vs post-NAT, permutations restricted within patient). In addition, the distance between the basal and post-NAT samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Responders and Non-responders using the Wilcoxon test. As in the alpha diversity, this comparison was not adjusted by sex, as the distance is calculated within each patient and sex was not associated with it in any metric (quantile regression distance ~ response + sex, all p-values for sex \> 0.05).
+
+```{r}
+#| fig-width: 15
+#| fig-height: 20
+#| label: Beta-diversity-R-ASVs
+#| fig-cap: "Beta diversity at ASV level (rarefied to 92,637 reads). Rows: Jaccard, Bray-Curtis, weighted UniFrac and unweighted UniFrac. Columns: principal coordinates analysis (PCoA) of basal and post-NAT samples, and distance between the basal and post-NAT samples of each patient with paired samples."
+beta_diversity_jaccard_matrix_R_ASVs_basal <- beta_diversity_jaccard_matrix_R(ps_ASVs_basal_rarefied)
+plot_beta_diversity_jaccard_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
+  adjust = "Sex",
+  title = "Jaccard distance - Basal")
+
+beta_diversity_jaccard_matrix_R_ASVs_pre_surgery <- beta_diversity_jaccard_matrix_R(ps_ASVs_pre_surgery_rarefied)
+plot_beta_diversity_jaccard_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
+  adjust = "Sex",
+  title = "Jaccard distance - Post-NAT")
+
+beta_diversity_jaccard_matrix_R_ASVs_paired <- beta_diversity_jaccard_matrix_R(ps_ASVs_paired_rarefied)
+plot_beta_diversity_jaccard_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Jaccard distance - Change")
+
+beta_diversity_bray_curtis_matrix_R_ASVs_basal <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_basal_rarefied)
+plot_beta_diversity_bray_curtis_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+
+beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_pre_surgery_rarefied)
+plot_beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Post-NAT")
+
+beta_diversity_bray_curtis_matrix_R_ASVs_paired <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_paired_rarefied)
+plot_beta_diversity_bray_curtis_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Bray Curtis distance - Change")
+
+unifrac_weighted_diversity_matrix_R_ASVs_basal <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_basal_rarefied, method = "wunifrac")
+plot_unifrac_weighted_diversity_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
+  adjust = "Sex",
+  title = "Unifrac weighted - Basal")
+
+unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_pre_surgery_rarefied, method = "wunifrac")
+plot_unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
+  adjust = "Sex",
+  title = "Unifrac weighted - Post-NAT")
+
+unifrac_weighted_diversity_matrix_R_ASVs_paired <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_paired_rarefied, method = "wunifrac")
+plot_unifrac_weighted_diversity_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Unifrac weighted - Change")
+
+unifrac_unweighted_diversity_matrix_R_ASVs_basal <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_basal_rarefied, method = "unifrac")
+plot_unifrac_unweighted_diversity_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
+  adjust = "Sex",
+  title = "Unifrac unweighted - Basal")
+
+unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_pre_surgery_rarefied, method = "unifrac")
+plot_unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
+  adjust = "Sex",
+  title = "Unifrac unweighted - Post-NAT")
+
+unifrac_unweighted_diversity_matrix_R_ASVs_paired <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_paired_rarefied, method = "unifrac")
+plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Unifrac unweighted - Change")
+
+(plot_beta_diversity_jaccard_matrix_R_ASVs_basal | plot_beta_diversity_jaccard_matrix_R_ASVs_pre_surgery | plot_beta_diversity_jaccard_matrix_R_ASVs_paired) /
+  (plot_beta_diversity_bray_curtis_matrix_R_ASVs_basal | plot_beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery | plot_beta_diversity_bray_curtis_matrix_R_ASVs_paired) /
+  (plot_unifrac_weighted_diversity_matrix_R_ASVs_basal | plot_unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_ASVs_paired) /
+  (plot_unifrac_unweighted_diversity_matrix_R_ASVs_basal | plot_unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired)
+```
+
+In the RAPIDO patients, response explained a small proportion of the variability in community composition (R² 3.4–9.1%). At basal, no metric reached significance (unadjusted p between 0.051 and 0.132). At post-NAT, community composition was different between groups with Jaccard (p = 0.011), unweighted UniFrac (p = 0.036) and weighted UniFrac (p = 0.040), but after adjusting by sex only weighted UniFrac (p = 0.030) and Bray-Curtis (p = 0.043) remained significant (Jaccard p = 0.055, unweighted UniFrac p = 0.097).
+
+In the paired analysis, the microbiota changed between basal and post-NAT (paired PERMANOVA: Jaccard and unweighted UniFrac p = 0.001, Bray-Curtis p = 0.014; weighted UniFrac p = 0.183). Unlike in the whole cohort, the distance between the basal and post-NAT samples of each patient was smaller in Responders, that is, the microbiota of Responders changed less with the treatment (median Jaccard distance 0.49 vs 0.59, p = 0.004; Bray-Curtis 0.37 vs 0.49, p = 0.031; unweighted UniFrac 0.21 vs 0.28, p = 0.009; weighted UniFrac p = 0.545). Sex was not associated with the intra-patient distance in any metric (all p-values for sex > 0.1).
+
+### c)Sensitivity analysis - sequencing batch
+
+The samples were sequenced in 5 batches, which correspond to the sequencing dates and therefore to the order of inclusion of the patients. The batch was strongly associated with the microbiota also in the RAPIDO patients: alpha diversity differed between batches (Kruskal-Wallis p = 0.006 for Observed features at basal and p = 0.002 at post-NAT), and the batch explained 11–14% of the variation in community composition (PERMANOVA Jaccard ~ batch, R² = 0.114 at basal and 0.144 at post-NAT), more than the response. The distribution of the batches was similar between response groups at basal (Fisher p = 0.59), but not at post-NAT (p = 0.014), where 9 of the 14 Responders were sequenced in batches 3–4, compared with 2 of the 20 Non-responders. To evaluate whether the differences between response groups are influenced by the batch, the comparisons of alpha diversity (quantile regression on the median) and beta diversity (PERMANOVA, marginal test) were repeated adjusting by sex and batch (as a categorical variable), and compared with the models adjusted only by sex (the ones shown in the figures). The paired analyses were not repeated, as the change is calculated within each patient. Since the batch is also related to the time of inclusion, and therefore to changes in clinical practice over time, this adjustment may also remove part of a real effect, so it is presented as a sensitivity analysis.
+
+```{r}
+#| label: Diversity-sensitivity-batch
+#| tbl-cap: Sensitivity analysis of alpha and beta diversity adjusting by sequencing batch. p-value of response in the quantile regression on the median (alpha diversity) and in the PERMANOVA marginal test (beta diversity), adjusted by sex (as in the figures) and by sex and batch. p-values \< 0.05 are highlighted in green.
+
+alpha_batch <- purrr::imap_dfr(
+  list(Basal = ps_ASVs_basal_rarefied, `Post-NAT` = ps_ASVs_pre_surgery_rarefied),
+  ~ {
+    otu_batch <- as(otu_table(.x), "matrix")
+    if (taxa_are_rows(.x)) {
+      otu_batch <- t(otu_batch)}
+    estimate_richness(.x, measures = c("Observed", "Chao1", "Shannon", "Simpson")) %>%
+      select(Observed, Chao1, Shannon, Simpson) %>%
+      mutate(`Faith's PD` = picante::pd(otu_batch, phy_tree(.x), include.root = TRUE)$PD) %>%
+      bind_cols(data.frame(sample_data(.x)) %>% select(response, Sex, Batch)) %>%
+      drop_na(response) %>%
+      mutate(moment = .y)}) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         Batch = factor(Batch)) %>%
+  pivot_longer(c(Observed, Chao1, Shannon, Simpson, `Faith's PD`), names_to = "Metric", values_to = "value") %>%
+  nest(data = -c(moment, Metric)) %>%
+  mutate(
+    p_sex = purrr::map_dbl(data, ~ {set.seed(123)
+      rq(value ~ response + Sex, data = .x, tau = 0.5) %>%
+        tidy(se.type = "boot", R = 1000) %>%
+        filter(term == "responseResponders") %>%
+        pull(p.value)}),
+    p_sex_batch = purrr::map_dbl(data, ~ {set.seed(123)
+      rq(value ~ response + Sex + Batch, data = .x, tau = 0.5) %>%
+        tidy(se.type = "boot", R = 1000) %>%
+        filter(term == "responseResponders") %>%
+        pull(p.value)}),
+    Analysis = "Alpha diversity (quantile regression)") %>%
+  select(Analysis, moment, Metric, p_sex, p_sex_batch)
+
+beta_batch <- tidyr::expand_grid(
+  moment = c("Basal", "Post-NAT"),
+  Metric = c("Jaccard", "Bray-Curtis", "Weighted UniFrac", "Unweighted UniFrac")) %>%
+  mutate(
+    test = purrr::map2(moment, Metric, ~ {
+      ps_batch <- if (.x == "Basal") ps_ASVs_basal_rarefied else ps_ASVs_pre_surgery_rarefied
+      matriz_batch <- switch(.y,
+                             "Jaccard" = beta_diversity_jaccard_matrix_R(ps_batch)$matrix,
+                             "Bray-Curtis" = beta_diversity_bray_curtis_matrix_R(ps_batch)$matrix,
+                             "Weighted UniFrac" = filogenetic_diversity_unifrac_matrix_R(ps_batch, method = "wunifrac")$matrix,
+                             "Unweighted UniFrac" = filogenetic_diversity_unifrac_matrix_R(ps_batch, method = "unifrac")$matrix)
+      metadata_batch <- data.frame(sample_data(ps_batch))[labels(matriz_batch), ] %>%
+        mutate(Batch = factor(Batch))
+      set.seed(123)
+      sex <- adonis2(matriz_batch ~ Sex + response, data = metadata_batch, by = "margin")
+      set.seed(123)
+      sex_batch <- adonis2(matriz_batch ~ Sex + Batch + response, data = metadata_batch, by = "margin")
+      tibble(p_sex = sex["response", "Pr(>F)"], p_sex_batch = sex_batch["response", "Pr(>F)"])})) %>%
+  unnest(test) %>%
+  mutate(Analysis = "Beta diversity (PERMANOVA)") %>%
+  select(Analysis, moment, Metric, p_sex, p_sex_batch)
+
+Table_batch <- bind_rows(alpha_batch, beta_batch) %>%
+  mutate(across(c(p_sex, p_sex_batch), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))))
+
+Table_batch %>%
+  knitr::kable(col.names = c("Analysis", "Moment", "Metric", "Adjusted by sex", "Adjusted by sex + batch"),
+               align = "lllcc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 3, "p-value response" = 2)) %>%
+  kableExtra::collapse_rows(columns = 1:2, valign = "top") %>%
+  kableExtra::column_spec(4, background = p_color(Table_batch$p_sex)) %>%
+  kableExtra::column_spec(5, background = p_color(Table_batch$p_sex_batch))
+```
+
+After adjusting by batch, none of the differences observed at post-NAT remained: richness (Observed features p = 0.006 adjusted by sex vs p = 0.441 adjusted by sex and batch; Chao1 p = 0.008 vs 0.491) and beta diversity (weighted UniFrac p = 0.030 vs 0.235; Bray-Curtis p = 0.043 vs 0.478). Therefore, the differences in the microbiota diversity at post-NAT in the RAPIDO patients may be explained by the unbalanced distribution of the batches. At basal, the Shannon index became significant after adjusting by batch (p = 0.022), as in the whole cohort.
+
+## 4.Core microbiome analysis
+
+Core microbiome features are identified as taxa present in \>=70% of samples of a group with a relative abundance \>=0.1%. Each taxon is classified according to its Core Status:
+
+- **Shared Core**: taxon that meets the core criteria in both Responders and Non-responders.
+- **Core in Responders only**: taxon that meets the core criteria in Responders, and is found in 30-70% of Non-responders. It is not exclusive to Responders, as it is also present in the other group.
+- **Core in Non-responders only**: taxon that meets the core criteria in Non-responders, and is found in 30-70% of Responders. It is not exclusive to Non-responders, as it is also present in the other group.
+- **Responders Exclusive**: taxon that meets the core criteria in Responders, and is found in \<30% of Non-responders.
+- **Non-responders Exclusive**: taxon that meets the core criteria in Non-responders, and is found in \<30% of Responders.
+
+
+### Genus
+
+#### Genus basal
+
+```{r}
+#| label: core-microbiome-analysis-genus-basal
+
+core_table_genus_basal <- core_microbiome(ps_genus_basal, prevalence_filter = 0.70, abundance_filter = 0.001)
+
+core_table_genus_basal %>%
+  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
+  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.3: Core microbiome membership at genus level. Basal") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+
+plot_core_microbiome(ps_genus_basal, title = "Bacterial Core Structure - Genus Level Basal")
+```
+
+#### Genus post-NAT
+
+```{r}
+#| label: core-microbiome-analysis-genus-pre-surgery
+
+core_table_genus_pre_surgery <- core_microbiome(ps_genus_pre_surgery, prevalence_filter = 0.70, abundance_filter = 0.001)
+
+core_table_genus_pre_surgery %>%
+  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
+  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.4: Core microbiome membership at genus level. Post-NAT") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+
+plot_core_microbiome(ps_genus_pre_surgery, title = "Bacterial Core Structure - Genus Level Post-NAT")
+```
+
+## 5.Dysbiosis analysis
+
+Dysbiosis is evaluated through two classical ratios between dominant gut bacterial groups, calculated from relative abundances (read counts of each taxon divided by the total reads of the sample):\
+- **Firmicutes/Bacteroidetes (F/B) ratio**: calculated at phylum level. With the GTDB-based taxonomy (Greengenes2), Firmicutes is split into several phyla (Bacillota, Bacillota_A, Bacillota_B, Bacillota_C, Bacillota_G, Bacillota_I...), which are summed together, and Bacteroidetes corresponds to Bacteroidota.\
+- **Bacteroides/Prevotella (B/P) ratio**: calculated at genus level. Bacteroides includes all *Bacteroides* and *Phocaeicola* genera within the Bacteroidaceae family, as *Phocaeicola* groups species classically considered *Bacteroides* (e.g. *B. vulgatus*, *B. dorei*). Genera named *Bacteroides* outside Bacteroidaceae (e.g. *Bacteroides_F*, Lachnospiraceae) are excluded. Prevotella includes the *Prevotella* genus only (*Paraprevotella* and *Alloprevotella* are excluded).
+
+Since some samples have zero abundance of one of the groups (mainly *Prevotella*), a pseudocount of 10^-6^ is added to both numerator and denominator before calculating the ratio. This value is below the smallest non-zero relative abundance observed in the datasets (≈ 2.5 × 10^-6^, one read in the largest libraries), so it avoids dividing by zero without distorting the observed abundances. Note that, for samples in which one of the groups is absent, the ratio is not a measured value but depends on the pseudocount: e.g. a sample with a Bacteroides relative abundance of 0.25 and no Prevotella gives log10(0.25 / 10^-6^) ≈ 5.4. This explains the cluster of points around 5.4 in the Bacteroides/Prevotella plots, which corresponds to the samples without *Prevotella* (6 out of 33 at basal). This pattern is expected, as *Prevotella* tends to be either abundant or absent in the human gut. These samples are placed among those with the highest ratios whatever the pseudocount chosen, so the tests used (Wilcoxon, based on ranks, and quantile regression on the median, robust to extreme values) are barely affected by its exact value. Ratios are log10-transformed and compared between Responders and Non-responders using the Wilcoxon test (unadjusted) and quantile regression on the median adjusted by sex (bootstrap standard errors, 1000 replicates). To see which group drives the ratio, the relative abundance (%) of each group (numerator and denominator) is also shown and compared with the same tests.
+
+### Phylum: Firmicutes & Bacteroidetes
+
+```{r}
+#| fig-width: 17
+#| fig-height: 12
+#| label: firmicutes-bacteroidetes-ratio
+#| fig-cap: "Relative abundance (%) of Firmicutes (left) and Bacteroidetes (centre), and Firmicutes/Bacteroidetes ratio (log10, right) according to the response at basal (top) and post-NAT (bottom). Firmicutes includes all Bacillota phyla (GTDB taxonomy) and Bacteroidetes corresponds to Bacteroidota. A pseudocount of 10^-6^ was added to both relative abundances to calculate the ratio. P-values: Wilcoxon test and quantile regression on the median adjusted by sex."
+
+firmicutes_bacteroidetes_ratio_basal_df <- firmicutes_bacteroidetes_ratio(ps_phylum_basal)
+plot_firmicutes_bacteroidetes_ratio_basal <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_basal_df, moment = "basal", adjust = "Sex", title = "F/B ratio - Basal")
+plot_firmicutes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Firmicutes", moment = "basal", adjust = "Sex", title = "Firmicutes - Basal")
+plot_bacteroidetes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Bacteroidetes", moment = "basal", adjust = "Sex", title = "Bacteroidetes - Basal")
+
+firmicutes_bacteroidetes_ratio_pre_surgery_df <- firmicutes_bacteroidetes_ratio(ps_phylum_pre_surgery)
+plot_firmicutes_bacteroidetes_ratio_pre_surgery <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", title = "F/B ratio - Post-NAT")
+plot_firmicutes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Firmicutes", moment = "pre_surgery", adjust = "Sex", title = "Firmicutes - Post-NAT")
+plot_bacteroidetes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Bacteroidetes", moment = "pre_surgery", adjust = "Sex", title = "Bacteroidetes - Post-NAT")
+
+(plot_firmicutes_basal | plot_bacteroidetes_basal | plot_firmicutes_bacteroidetes_ratio_basal) /
+  (plot_firmicutes_pre_surgery | plot_bacteroidetes_pre_surgery | plot_firmicutes_bacteroidetes_ratio_pre_surgery)
+```
+
+As in the whole cohort, Firmicutes was more abundant in Responders (median relative abundance 43% vs 33% at basal, Wilcoxon p = 0.018; 46% vs 37% at post-NAT, p = 0.003), although not after adjusting by sex (p = 0.084 and 0.093). In the RAPIDO patients, the F/B ratio was also higher in Responders, both at basal (Wilcoxon p = 0.048, adjusted by sex p = 0.048) and at post-NAT (p = 0.009, adjusted p = 0.037). Bacteroidetes did not differ between groups.
+
+### Genus: Bacteroides & Prevotella
+
+```{r}
+#| fig-width: 17
+#| fig-height: 12
+#| label: bacteroides-prevotella-ratio
+#| fig-cap: "Relative abundance (%) of Bacteroides (left) and Prevotella (centre), and Bacteroides/Prevotella ratio (log10, right) according to the response at basal (top) and post-NAT (bottom). Bacteroides includes Bacteroides and Phocaeicola genera within Bacteroidaceae; Prevotella includes the Prevotella genus only. A pseudocount of 10^-6^ was added to both relative abundances to calculate the ratio. P-values: Wilcoxon test and quantile regression on the median adjusted by sex."
+
+bacteroides_prevotella_ratio_basal_df <- bacteroides_prevotella_ratio(ps_genus_basal)
+plot_bacteroides_prevotella_ratio_basal <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_basal_df, moment = "basal", adjust = "Sex", title = "B/P ratio - Basal")
+plot_bacteroides_basal <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_basal_df, taxon = "Bacteroides", moment = "basal", adjust = "Sex", title = "Bacteroides - Basal")
+plot_prevotella_basal <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_basal_df, taxon = "Prevotella", moment = "basal", adjust = "Sex", title = "Prevotella - Basal")
+
+bacteroides_prevotella_ratio_pre_surgery_df <- bacteroides_prevotella_ratio(ps_genus_pre_surgery)
+plot_bacteroides_prevotella_ratio_pre_surgery <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", title = "B/P ratio - Post-NAT")
+plot_bacteroides_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_pre_surgery_df, taxon = "Bacteroides", moment = "pre_surgery", adjust = "Sex", title = "Bacteroides - Post-NAT")
+plot_prevotella_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_pre_surgery_df, taxon = "Prevotella", moment = "pre_surgery", adjust = "Sex", title = "Prevotella - Post-NAT")
+
+(plot_bacteroides_basal | plot_prevotella_basal | plot_bacteroides_prevotella_ratio_basal) /
+  (plot_bacteroides_pre_surgery | plot_prevotella_pre_surgery | plot_bacteroides_prevotella_ratio_pre_surgery)
+```
+
+Neither the Bacteroides/Prevotella ratio nor its components differed between groups (all p > 0.4 after adjusting by sex; Bacteroides at post-NAT Wilcoxon p = 0.066).
+
+## 6.Differential Abundance Analysis - ANCOMBC2
+
+**ANCOMBC2 (Analysis of Composition of Microbiome with Bias Correction 2)**:\
+- Estimates and introduces a **sample specific bias-correction** offset directly into a log-linear model to reconstruct the true absolute abundances.\
+- Adds a **variance regularization factor** to prevent rare, low-abundance taxa with tiny std errors from atificially scoring as highly significant.\
+- Conducts a built-in **sensitivity analysis** for pseudo-count additions to prevent false positives caused by zero-count transformations.\
+- Controls the mixed directional **False Discovery Rate (FDR)** to differential abundance using a log-linear regression framewor.\
+The formulae that ANCOMBC2 uses is: **log(E\[Yij\]) = bi0 + XTjbi + log (dj)**
+
+For running ANCOMBC2, a **phyloseq object** is required. The phyloseq object requires a **otu_table** (raw DADA2 sequence counts, must contain raw, un-rarefied and un-normalized sequence counts), a **tax_table** (greengenes taxonomy table) and a **sample_data** (metadata). The core function is ancombc2() and contain different parameters:\
+- **fix_formula**: linear regression formula. Always place the primary group of interest at the end.\
+- **p_ajd_method**: "holm" (conservative method) /"hochberg" (not recommended for bacterial matrices)/"BH" (balaned discovery engine, gold standard for large cohorts)\
+- **prv_cut**: minimum zero prevalence threshold per taxon. Filtering fraction 0-1. Setting into 0.10 tells to keep only bacteria that are present in at least 10% of the total samples. This filter applies to the total sample population across the entire dataset, not within individual groups. This filter is applied after the structural zero filtering, so they will not be removed.\
+- **lib_cut**: minimum library read size per sample\
+- **group**: primary group column of interest. The reference group is determined by alpabetic order\
+- **struc_zero** = TRUE: enable structural zero classification\
+- **neg_lb** = TRUE: apply negative lower bound bias screening\
+- **conserve** = TRUE: conserved flag for tight mFDR control\
+- **alpha** = 0.05: statistical significance threshold\
+- pseudo_sens = TRUE: detects sampling zeros
+
+In microbiome data, a zero can be:\
+- **Sampling zero**: the microbe is there, but sequencing missed it\
+- **Structural zero**: the microbe is absent in that group
+
+**Structural zeros**: The problem is that ANCOMBC employs a log-linear regression model, that cannot be calculated for zeros (log(0)). Therefore, the programme uses a two-step workflow:\
+1. **Pre-modeling detection**: it isolates the taxa that are completely or nearly absent in one group but present in another\
+2. **Bypass**: it completely removes these taxa from the complex log-linear regression loop. Instead, it automatically falls them as differentially abundant by defaut, records them in a dedicated matrix, and assigns them a p-value of 0.\
+Three parameters inside the ancombc2() function control these structural zeros:\
+- **struc_zero = TRUE**: activates the presence/absence filtering pipeline\
+- **neg_lb = TRUE**: classifictaion for structural zeros. If a taxon is absent in group B but present in group A, it concludes that group B has a lower abundance, sets the LFC to a negative value and the p-value to 0\
+- **group**: variable employed to the absence/presence filtering\
+The numerical values for LFC and p-values assigned to structural zeros are not calculated from the regression model. No p-value calculation should be done, neither LFC value. Instead, the prevalence should be reported: 0% from group A and X% from group B
+
+**Sampling zeros**:\
+Because sampling zeros are mixed with real, the programme cannot use a **presence/absence filter**. Instead, a pseudocount is applied to the matrix, so the model can be calculated. To ensure that the arbitrary choice of that pseudosens value did not create a "fake" discovery, it returns the regression model 50 consecutive items, incrementing the pseudocount from 0.01 to 0.5. If a taxon remained statistically significant regardless on the pseudocount value, it is marked as TRUE. Controlled by **pseudo_sens**.
+
+**Significance criterion**: ANCOMBC2 returns two significance outputs: *diff* (q-value < 0.05 after FDR correction) and *diff_robust* (significant according to *diff* and, in addition, passing the sensitivity analysis to the pseudocount). In this report we present the results based on *diff*. None of the significant taxa in the comparisons between response groups (nor in the comparisons between sexes) passed the sensitivity analysis, meaning that their significance depends on the pseudocount added to the zeros. This is expected given the high proportion of zeros in microbiome data and the sample size. Therefore, the differentially abundant taxa reported should be considered exploratory.
+
+We observed difference in the abundance of some bacteria between sexes. Accordingly, the comparisons between response groups at basal and post-NAT were adjusted by sex. 
+
+**Boxplots of the significant taxa**: for each taxon identified as differentially abundant by ANCOMBC2, the relative abundance (%) is plotted for every sample, calculated as the reads of the taxon divided by the total reads of the sample. All samples are included, also those in which the taxon was not detected (relative abundance = 0). Above each box, the prevalence of the taxon in each group is shown: number of samples in which the taxon is present / total number of samples of the group (%).\
+The y axis uses a **pseudo-logarithmic scale** (pseudo-log). A logarithmic scale is useful for microbiome data, because relative abundances range over several orders of magnitude (from 0.001% to more than 10%), but it cannot represent zeros (log(0) is not defined). The pseudo-log transformation (asinh(x / 2σ) / ln(10)) behaves as a log10 scale for values much greater than σ and as a linear scale close to 0, so zeros are displayed at the bottom of the axis. We used σ = 0.001%, which approximately corresponds to a single read in a sample of 100,000 reads. No pseudocount is added to the data: only the axis is transformed.\
+Below each relative abundance boxplot, a second boxplot shows the bias-corrected log abundances estimated by ANCOMBC2, which are the values on which the model is based. Since the logarithm of zero is not defined, samples in which the taxon was not detected are not shown in this second plot (only the samples in which the taxon is present), and its values are not adjusted by sex. Comparing both plots helps to understand the LFC: in all the significant taxa, the group indicated by the LFC is the one with the highest median bias-corrected abundance among the samples in which the taxon is present, also when the LFC direction is discordant with the prevalence.\
+These boxplots are descriptive. The statistical test is the one performed by ANCOMBC2 (bias-corrected log fold change, adjusted by sex), which is mainly driven by the abundance of the taxon in the samples in which it is present. For this reason, the direction of the LFC may not always match the prevalence: for example, a taxon can be present in fewer samples of one group but reach higher abundances in them, resulting in a positive LFC for that group.\
+To help the interpretation, the results tables include the prevalence of each taxon in each group and a column "LFC vs prevalence": *Concordant* when the group in which the taxon is enriched (according to the LFC) is also the group with the highest prevalence, and *Discordant* otherwise (rows highlighted). Discordant taxa are not necessarily wrong, but should be interpreted with caution. The LFC of each taxon is also shown in the title of each boxplot panel.
+
+### Genus
+
+#### Genus basal
+
+```{r}
+#| label: ANCOMBC2-genus-basal
+
+ancombc2_lfc_table_genus_basal <- ancombc2_lfc_table(ancombc2_df_genus_basal)
+ancombc2_lfc_table_genus_basal
+
+ancombc2_str_zero_table(ancombc2_df_genus_basal)
+
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5
+
+ancombc2_lfc_graph(ancombc2_df_genus_basal)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 8
+
+ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, title = "Genus Basal")
+ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, values = "bias_corrected", title = "Genus Basal")
+```
+
+#### Genus post-NAT
+
+```{r}
+#| label: ANCOMBC2-genus-pre-surgery
+
+ancombc2_lfc_table_genus_pre_surgery <- ancombc2_lfc_table(ancombc2_df_genus_pre_surgery)
+ancombc2_lfc_table_genus_pre_surgery
+
+ancombc2_str_zero_table(ancombc2_df_genus_pre_surgery)
+
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 8
+
+ancombc2_lfc_graph(ancombc2_df_genus_pre_surgery)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+
+ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, title = "Genus Post-NAT")
+ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, values = "bias_corrected", title = "Genus Post-NAT")
+```
+
+In the RAPIDO patients, 10 genera were differentially abundant between response groups at basal (5 enriched in Responders and 5 in Non-responders) and 19 at post-NAT (11 enriched in Responders and 8 in Non-responders), adjusted by sex. As in the whole cohort, none of them passed the sensitivity analysis, so they should be considered exploratory. *Blautia_A_141780* was enriched in Responders at both moments, with a concordant prevalence (basal: 77% of Responders vs 20% of Non-responders, LFC 2.05; post-NAT: 71% vs 25%, LFC 2.54), and *Hungatella_A_128155* was enriched in Non-responders at both moments (basal LFC −2.08; post-NAT LFC −2.26). Other genera with a large difference in prevalence were *Caproiciproducens* in Responders at basal (62% vs 30%) and *Coprococcus_A_121497* in Responders at post-NAT (79% vs 25%). Some taxa (2 at basal and 10 at post-NAT) showed an LFC direction discordant with the prevalence and should be interpreted with caution.
+
+## 7.PICRUSt2 functional metagenome prediction
+
+PICRUST2 (Phylogenetic Investigation of Communities by Reconstruction of Unobserved States) predicts the functional metabolic potential of a microbial community using the 16S rRNA sequencing data:\
+1. Phylogenetic placement: the software takes the ASVs and aligns them into a reference tree. This determines how close the microbes are to reference studied microbes.\
+2. Hidden state prediction: for the microbes that have been never fully sequenced, PICRUST2 uses a predictive evolutionary model.\
+3. Pathway reconstruction: once the program estimates the gene counts (enzymes and EC numbers) for every microbe, it groups those individual genes into the metabolic pathway.
+
+Three functional databases are employed:\
+- KEGG Orthologs (KO): global dataset of molecular-level gene families. KO term groups together genes across different bacterial species that perform the same functional role\
+- Enzyme Comission (EC numbers): numerical classification system for enzymes based on precise chemical reactions they catalize\
+- Pathway abundances: rely on MetaCyc database. This table measures complete metabolic workflows\
+When typing the command, the threads control has to be specified: 20 CPU threads.
+
+The numbers obtained are the predicted genomic copy number of that specific gene/enzyme/pathway in each sample, adjusted for 16S rRNA gene copy-number variations:\
+- Genes/enzymes: total number of copies of that gene/enzyme across all the bacteria found in that patient's sample\
+- Pathway: total predicted capacity of the community to execute that pathway\
+Because thes values are scaled predictions of genomic content, they should be treated as arbitrary abundance units used to measure relative differences between the patients groups.
+
+### Nearest Sequence Taxon Index (NSTI)
+
+The NSTI is calculated by PICRUSt2 for each ASV, as the phylogenetic distance to its nearest sequenced reference genome. For each sample, the abundance-weighted NSTI is obtained as the mean NSTI of its ASVs weighted by their relative abundance, considering only the ASVs included in the PICRUSt2 output. Values below 0.15 indicate high accuracy of the functional predictions, and values above 2 are considered unreliable.
+
+The PICRUSt2 coverage is the percentage of the reads of each sample that correspond to ASVs included in the PICRUSt2 output. In the RAPIDO samples, on average 80% of the reads of each sample (range 70–89%) were covered. In the whole cohort, the remaining reads belong to 264 ASVs (3% of the 8812 ASVs) not included by PICRUSt2, mainly one ASV assigned to *Klebsiella granulomatis* (16% of the reads on average), whose functions are therefore not represented in the predicted functional profiles (MetaCyc pathways and KEGG orthologs).
+
+```{r}
+#| label: NSTI
+
+NSTI_global <- nsti_data %>%
+  summarise(Mean = mean(NSTI_weighted, na.rm = TRUE)) %>% pull(Mean)
+NSTI_response <- nsti_data %>%
+  group_by(response) %>% summarise (Mean = mean(NSTI_weighted, na.rm = TRUE), .groups = "drop")
+mean_good <- NSTI_response %>% filter(response == "Responders") %>% pull(Mean)
+mean_bad <- NSTI_response %>% filter(response == "Non-responders") %>% pull(Mean)
+NSTI_moment <- nsti_data %>% group_by (response, moment) %>% summarise (Mean = mean(NSTI_weighted, na.rm = TRUE), .groups = "drop")
+mean_good_basal <- NSTI_moment %>% filter(response == "Responders" & moment == "basal") %>% pull(Mean)
+mean_bad_basal <- NSTI_moment %>% filter(response == "Non-responders" & moment == "basal") %>% pull(Mean)
+mean_good_pre_surgery <- NSTI_moment %>% filter(response == "Responders" & moment == "pre_surgery") %>% pull(Mean)
+mean_bad_pre_surgery <- NSTI_moment %>% filter(response == "Non-responders" & moment == "pre_surgery") %>% pull(Mean)
+
+coverage_global <- nsti_data %>%
+  summarise(Mean = mean(PICRUSt2_coverage, na.rm = TRUE)) %>% pull(Mean)
+coverage_response <- nsti_data %>%
+  group_by(response) %>% summarise (Mean = mean(PICRUSt2_coverage, na.rm = TRUE), .groups = "drop")
+coverage_good <- coverage_response %>% filter(response == "Responders") %>% pull(Mean)
+coverage_bad <- coverage_response %>% filter(response == "Non-responders") %>% pull(Mean)
+coverage_moment <- nsti_data %>% group_by (response, moment) %>% summarise (Mean = mean(PICRUSt2_coverage, na.rm = TRUE), .groups = "drop")
+coverage_good_basal <- coverage_moment %>% filter(response == "Responders" & moment == "basal") %>% pull(Mean)
+coverage_bad_basal <- coverage_moment %>% filter(response == "Non-responders" & moment == "basal") %>% pull(Mean)
+coverage_good_pre_surgery <- coverage_moment %>% filter(response == "Responders" & moment == "pre_surgery") %>% pull(Mean)
+coverage_bad_pre_surgery <- coverage_moment %>% filter(response == "Non-responders" & moment == "pre_surgery") %>% pull(Mean)
+
+NSTI_table <- data.frame(
+  `Cohort Stratum` = c(
+    "Global Cohort (All samples)", "Responders (Total)", "Non-responders (Total)", "Responders - Basal", "Responders - Post-NAT", "Non-responders - Basal", "Non-responders - Post-NAT"),
+  `Mean NSTI Score` = c(NSTI_global, mean_good, mean_bad, mean_good_basal, mean_good_pre_surgery, mean_bad_basal, mean_bad_pre_surgery),
+  `Mean PICRUSt2 coverage (%)` = round(c(coverage_global, coverage_good, coverage_bad, coverage_good_basal, coverage_good_pre_surgery, coverage_bad_basal, coverage_bad_pre_surgery), 1),
+  `Predictive Accuracy`= rep("High Accuracy (NSTI < 0.15)", 7),
+  check.names = FALSE)
+
+knitr::kable(NSTI_table, digits = 4, booktabs = TRUE, format = "html",
+             caption = "Table 6.0: Abundance-weighted Nearest Sequenced Taxon Index (NSTI) values across clinical response groups and intervention timepoints.") %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::pack_rows("Overall Cohort Profile", 1, 1) %>%
+  kableExtra::pack_rows("Stratification by Therapeutic Outcome", 2, 3) %>%
+  kableExtra::pack_rows("Dynamic Temporal Evolution", 4, 7)
+
+```
+
+### Metacyc - Metabolic pathways
+
+Differential abundance of the predicted MetaCyc pathways between response groups was tested with ANCOM-BC2 adjusted by sex (`response + Sex`), with FDR correction (q < 0.05), a 10% prevalence filter and detection of structural zeros. Before the analysis, pathways with a mean relative abundance below 0.001% were removed, retaining 430 of the 657 predicted pathways at basal and 424 at post-NAT in the RAPIDO samples. This filter was added because, in the whole cohort and without it, the pathways reported as significant had near-zero predicted abundances (median relative abundance around 2·10⁻⁶ %, with 56% of zero values) and none of them passed the ANCOM-BC2 sensitivity analysis to the pseudo-count addition. They were therefore considered artefacts of the functional prediction rather than biologically meaningful differences.
+
+After filtering, no MetaCyc pathway was significantly different between Responders and Non-responders, neither at basal (minimum q = 0.953) nor at post-NAT (minimum q = 0.727). The tables show the 10 pathways with the lowest nominal p-value for exploratory purposes only: none of them remains significant after FDR correction, and the number of pathways with nominal p < 0.05 (8 at basal and 24 at post-NAT) is within what would be expected by chance.
+
+To assess whether the global functional profile differs between response groups, a principal coordinates analysis (PCoA) based on Bray-Curtis distances of the relative abundance of all predicted pathways was performed, with PERMANOVA (999 permutations) without adjustment and adjusted by sex (marginal effects).
+
+#### Basal
+
+```{r}
+#| label: picrust-basal
+
+picrust_top_table(ancombc_picrust_basal_adjSex, ps_picrust_basal, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway",
+                  caption = "MetaCyc pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_picrust_basal_rel <- transform_sample_counts(ps_picrust_basal, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_picrust_basal_rel),
+  ps = ps_picrust_basal_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+```
+
+#### Post-NAT
+
+```{r}
+#| label: picrust-pre-surgery
+
+picrust_top_table(ancombc_picrust_pre_surgery_adjSex, ps_picrust_pre_surgery, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway",
+                  caption = "MetaCyc pathways with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_picrust_pre_surgery_rel <- transform_sample_counts(ps_picrust_pre_surgery, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_picrust_pre_surgery_rel),
+  ps = ps_picrust_pre_surgery_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Post-NAT")
+```
+
+### Kyoto Encyclopedia of Genes and Genomes (KEGG) Orthology (KO)
+
+The KEGG Orthology (KO) database maps molecular-level functional orthologs across bacterial genomes, providing a fine-grained genomic gene-centric overview of the microbiome's metabolic potential. Analyses are conducted at three functional resolution levels:\
+1. **KO Genes/Enzymes (Individual KOs):** Specific functional ortholog groups representing exact enzymatic functions or functional protein families.\
+2. **Level 2 Categories:** Broad functional categories (e.g., Amino acid metabolism, Carbohydrate metabolism).\
+3. **Level 3 Categories:** Specific metabolic pathways (e.g., Glycolysis / Gluconeogenesis, Fatty acid metabolism).
+
+The same approach as for MetaCyc was applied at each level: ANCOM-BC2 adjusted by sex, FDR correction (q < 0.05), 10% prevalence filter, detection of structural zeros and removal of the functions with a mean relative abundance below 0.001%. The number of functions analysed was 4363 KOs at basal and 4369 at post-NAT, 45 and 44 level 2 categories, and 240 and 238 level 3 pathways.
+
+No KEGG function was significantly different between Responders and Non-responders at any level or timepoint (minimum q: KOs 0.687 at basal and 0.108 at post-NAT; level 2 0.945 and 0.085; level 3 0.901 and 0.269). For each level, the tables show the 10 functions with the lowest nominal p-value for exploratory purposes only. As for MetaCyc, a Bray-Curtis PCoA with PERMANOVA (unadjusted and adjusted by sex) is shown for each level.
+
+No individual predicted function differed between response groups. However, unlike in the whole cohort, the global predicted functional profile at post-NAT was different between Responders and Non-responders in the RAPIDO patients (Bray-Curtis PERMANOVA adjusted by sex: MetaCyc p = 0.012, KOs p = 0.013, level 2 p = 0.042 and level 3 p = 0.023; R² 0.07–0.08), whereas at basal no differences were observed (all p > 0.1). This global difference at post-NAT is not explained by any specific function, and it should be interpreted with caution, as the differences in the taxonomic diversity at post-NAT were not maintained after adjusting by the sequencing batch (see Core diversity metrics, section c). This is consistent with the functional redundancy of the gut microbiota, in which different taxa share the same metabolic functions. It should also be considered that PICRUSt2 infers the functional potential from 16S rRNA data, so it has limited resolution to detect subtle functional differences, and that around 20% of the reads were not represented in the predictions (see NSTI section). Therefore, the predicted functions do not provide candidate biomarkers of response, which should be sought among the differentially abundant taxa.
+
+#### Individual KOs
+
+##### Basal
+
+```{r}
+#| label: kegg-plots-KO-basal
+
+picrust_top_table(ancombc_kegg_basal_adjSex, ps_kegg_basal, desc_rank = "Species", feature_label = "KEGG Ortholog (KO)", show_id = TRUE,
+                  caption = "KEGG orthologs with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_basal_rel <- transform_sample_counts(ps_kegg_basal, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_rel),
+  ps = ps_kegg_basal_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+```
+
+##### Post-NAT
+
+```{r}
+#| label: kegg-plots-KO-pre_surgery
+
+picrust_top_table(ancombc_kegg_pre_surgery_adjSex, ps_kegg_pre_surgery, desc_rank = "Species", feature_label = "KEGG Ortholog (KO)", show_id = TRUE,
+                  caption = "KEGG orthologs with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_pre_surgery_rel <- transform_sample_counts(ps_kegg_pre_surgery, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_rel),
+  ps = ps_kegg_pre_surgery_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Post-NAT")
+```
+
+#### Level 2
+
+##### Basal
+
+```{r}
+#| label: kegg-plots-level2-basal
+
+picrust_top_table(ancombc_kegg_basal_level2_adjSex, ps_kegg_basal_level2, desc_rank = "Phylum", feature_label = "KEGG Level 2",
+                  caption = "KEGG level 2 categories with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_basal_level2_rel <- transform_sample_counts(ps_kegg_basal_level2, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_level2_rel),
+  ps = ps_kegg_basal_level2_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+```
+
+##### Post-NAT
+
+```{r}
+#| label: kegg-plots-level2-pre_surgery
+
+picrust_top_table(ancombc_kegg_pre_surgery_level2_adjSex, ps_kegg_pre_surgery_level2, desc_rank = "Phylum", feature_label = "KEGG Level 2",
+                  caption = "KEGG level 2 categories with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_pre_surgery_level2_rel <- transform_sample_counts(ps_kegg_pre_surgery_level2, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_level2_rel),
+  ps = ps_kegg_pre_surgery_level2_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Post-NAT")
+```
+
+#### Level 3
+
+##### Basal
+
+```{r}
+#| label: kegg-plots-level3-basal
+
+picrust_top_table(ancombc_kegg_basal_level3_adjSex, ps_kegg_basal_level3, desc_rank = "Class", feature_label = "KEGG Level 3",
+                  caption = "KEGG level 3 pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_basal_level3_rel <- transform_sample_counts(ps_kegg_basal_level3, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_level3_rel),
+  ps = ps_kegg_basal_level3_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+```
+
+##### Post-NAT
+
+```{r}
+#| label: kegg-plots-level3-pre_surgery
+
+picrust_top_table(ancombc_kegg_pre_surgery_level3_adjSex, ps_kegg_pre_surgery_level3, desc_rank = "Class", feature_label = "KEGG Level 3",
+                  caption = "KEGG level 3 pathways with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_pre_surgery_level3_rel <- transform_sample_counts(ps_kegg_pre_surgery_level3, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_level3_rel),
+  ps = ps_kegg_pre_surgery_level3_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Post-NAT")
+```
+
+# Conclusions
+
+This subanalysis includes only the 39 patients treated with the RAPIDO scheme (16 Responders and 23 Non-responders), which removes the confounding effect of the treatment scheme observed in the whole cohort. The results are compared with those of the main report (RECTO_report_final).
+
+## Clinical variables and CEA
+
+**Basal CEA.** As in the whole cohort, basal CEA was lower in Responders (median 2 vs 5 ng/mL, p = 0.002). This difference was not explained by tumour burden or smoking status, as it remained significant after adjusting for the TN classification and smoking (p = 0.019) and for the MRI tumour volume and smoking (p = 0.030). Therefore, the association between basal CEA and the response is not due to the treatment scheme.
+
+**Other variables.** Glucose (p = 0.070) and obesity (p = 0.107) were no longer significantly associated with the response. The proportion of females was lower in Responders (19% vs 48%, p = 0.063).
+
+## MRI and endoscopy
+
+The agreement between MRI and the response group was moderate (kappa = 0.48, p < 0.001), with a specificity of 1.00 (no Non-responder showed a complete response by MRI) and a low sensitivity (0.43). The agreement with endoscopy was slight and not significant (kappa = 0.06). The composite response showed a moderate agreement (kappa = 0.45, p = 0.004), increasing the sensitivity to 0.56 at the expense of a lower specificity (0.87). As in the whole cohort, the agreement may be overestimated by the Watch and Wait patients (patients with a Mandard score: MRI kappa = 0.33, endoscopy −0.13, composite 0.19).
+
+## Tumour Infiltrating Lymphocytes (TILs)
+
+In the RAPIDO patients, the trend observed in the whole cohort became significant: Responders had a higher CD8+ density (median 763 vs 427 cells/mm², p = 0.018) and a lower CD4/CD8 ratio (2.09 vs 3.83, p = 0.015) in the basal biopsy, and fewer Responders had a low ISB (14% vs 55%, p = 0.046). These comparisons were not adjusted by sex.
+
+## Cytometry
+
+**Basal and post-NAT.** Basal KLRG1-CD28+ was lower in Responders (median 2.24% vs 3.91%, quantile regression adjusted by sex p = 0.016), as in the whole cohort, so it is not explained by the treatment scheme. Post-NAT CD11b+PDL1+ was no longer different between groups (p = 0.294). None of the populations remained significant after adjusting for multiple comparisons.
+
+**Changes Basal vs Post-NAT.** CD11b+PDL1+ decreased in Responders and increased in Non-responders (median log2 ratio −0.57 vs 1.29, p = 0.019), as in the whole cohort. However, in the RAPIDO patients Responders had a higher basal CD11b+PDL1+, and the difference was not significant after adjusting for the basal value (ANCOVA p = 0.161), so part of it may be explained by regression to the mean. KLRG1-CD28+ tended to remain stable in Responders and to decrease in Non-responders (p = 0.066), and this difference was not significant after adjusting for the basal value (p = 0.219).
+
+## Correlations
+
+Basal KLRG1-CD28+ was positively correlated with the CD4/CD8 ratio in the basal biopsy (Spearman rho = 0.41, p = 0.017), with a progressive increase across the tertiles of the CD4/CD8 ratio (p = 0.059). This correlation was stronger than in the whole cohort (rho = 0.33) and is consistent with the lower values of both KLRG1-CD28+ and the CD4/CD8 ratio in Responders. CD11b+PDL1+ was not correlated with TILs, and none of the populations differed between ISB categories.
+
+## Microbiota
+
+**Diversity.** Alpha diversity was higher in Responders, mainly at post-NAT, where richness remained significant after adjusting by sex (Observed features p = 0.006, Chao1 p = 0.008). At basal, Observed features, Chao1, Shannon and Simpson were higher in Responders with the Wilcoxon test, but not after adjusting by sex. Beta diversity at post-NAT differed between groups (weighted UniFrac p = 0.030 and Bray-Curtis p = 0.043 adjusted by sex; R² 4–9%), but not at basal. Unlike in the whole cohort, the microbiota of Responders changed less with the treatment (smaller distance between the basal and post-NAT samples of each patient: Jaccard p = 0.004, Bray-Curtis p = 0.031, unweighted UniFrac p = 0.009). However, the sequencing batches were unbalanced between response groups at post-NAT, and none of the differences in alpha and beta diversity at post-NAT remained after adjusting by batch, so they may be explained by the batch. At basal, the Shannon index was higher in Responders after adjusting by batch (p = 0.022).
+
+**Dysbiosis.** Firmicutes were more abundant in Responders at basal and post-NAT (Wilcoxon p = 0.018 and 0.003, not significant after adjustment by sex), and the Firmicutes/Bacteroidetes ratio was higher in Responders, also after adjustment by sex (p = 0.048 at basal and 0.037 at post-NAT). The Bacteroides/Prevotella ratio did not differ between groups.
+
+**Differentially abundant taxa.** ANCOM-BC2 adjusted by sex identified 10 genera at basal and 19 at post-NAT with q \< 0.05, none of which passed the sensitivity analysis to the pseudo-count. *Blautia_A* was again the most consistent candidate: it was enriched in Responders at both time points, with a higher prevalence (77% vs 20% at basal; 71% vs 25% at post-NAT). *Hungatella_A* was enriched in Non-responders at both time points, as in the whole cohort. *Butyrivibrio_A* was enriched in Responders only at basal, and *Slackia* only at post-NAT, with a discordant prevalence.
+
+**Predicted functional profile.** No individual predicted function differed between response groups, but the global functional profile at post-NAT was different between groups (PERMANOVA adjusted by sex p = 0.012–0.042), although, as for diversity, it may be influenced by the sequencing batch.
+
+**Summary.** In the RAPIDO patients, the differences in the microbiota between Responders and Non-responders seemed larger than in the whole cohort, especially at post-NAT: Responders had a higher richness, a different community composition, a higher Firmicutes/Bacteroidetes ratio and a more stable microbiota during treatment. However, the differences in diversity at post-NAT were not maintained after adjusting by the sequencing batch, which was unbalanced between groups. *Blautia_A* remained the most consistent genus associated with a good response.
+
+## Summary
+
+The main candidate biomarkers of the whole cohort that can be measured before treatment, basal CEA, basal KLRG1-CD28+ and *Blautia_A*, were also associated with the response in the RAPIDO patients, so they are not explained by the treatment scheme. In addition, CD8+ TILs and the CD4/CD8 ratio were more clearly associated with the response in the RAPIDO patients than in the whole cohort. The higher post-NAT microbiota diversity of Responders was not maintained after adjusting by the sequencing batch. In contrast, the association of the change of CD11b+PDL1+ with the response was weaker and could be partly explained by its basal level.
+
+# Limitations
+
+**Sample size.** Only 39 patients were included (16 Responders), and the number of patients with each technique was lower (e.g. 13 Responders with basal microbiota, 11–15 Responders with basal cytometry). The statistical power is very limited, none of the results remained significant after adjusting for multiple comparisons, and the results should be considered exploratory.
+
+**Sex.** Only 3 of the 16 Responders were female, so sex and response are partly confounded. The adjustment by sex is unstable with so few females in the Responders group, and the TILs comparisons were not adjusted by sex.
+
+**Watch and Wait patients.** 6 of the 16 Responders were Watch and Wait patients classified by the clinical response, which may overestimate the agreement between the clinical and the pathological response.
+
+**Microbiota.** The rarefaction depth and the analyses at genus level are the same as in the main report. The paired differential abundance analysis (ANCOM-BC2) was not performed in this subanalysis. The limitations of 16S rRNA sequencing and PICRUSt2 described in the main report also apply. In addition, the sequencing batches (which correspond to the order of inclusion of the patients) were unbalanced between response groups at post-NAT and were associated with the microbiota diversity; the differences in diversity at post-NAT were not maintained after adjusting by batch.
+
+**Comparison with the whole cohort.** The RAPIDO patients are a subgroup of the whole cohort, so the results are not independent, and the differences between both analyses can be due to the lower sample size rather than to the treatment scheme.
