@@ -222,11 +222,12 @@ maf_df2 <- maf_oncoclass %>%
            Variant_Type == "MNV" ~ "DNP",
            is.na(Variant_Type) ~ "SNP")) %>% 
   select(-Variant.Effect, -response) %>% 
-  mutate(Variant_Classification = case_when(Tumor_Sample_Barcode == "BT837.D2" ~ "Silent",
+  #BT837.D2 y BT1298.D3 solo tienen variantes "Uncertain": se dejan como sin variantes para que aparezcan en el oncoplot
+  mutate(Variant_Classification = case_when(Tumor_Sample_Barcode %in% c("BT837.D2", "BT1298.D3") ~ "Silent",
                                             TRUE ~ Variant_Classification),
-         Variant_Type = case_when(Tumor_Sample_Barcode == "BT837.D2" ~ "SNP",
+         Variant_Type = case_when(Tumor_Sample_Barcode %in% c("BT837.D2", "BT1298.D3") ~ "SNP",
                                   TRUE ~ Variant_Type),
-         Hugo_Symbol = case_when(Tumor_Sample_Barcode == "BT837.D2" ~ "NO_VARIANTS",
+         Hugo_Symbol = case_when(Tumor_Sample_Barcode %in% c("BT837.D2", "BT1298.D3") ~ "NO_VARIANTS",
                                  TRUE ~ Hugo_Symbol))
 
 maf_basal2 <- maf_df2 %>% 

@@ -1,0 +1,1024 @@
+---
+title: "RECTO_report_ctDNA"
+date: today
+format: 
+  html:
+    fontsize: medium
+    embed-resources: true
+    html-table-processing: none
+    self-contained-math: true
+    toc: true
+    toc-title: Contents
+    toc-depth: 4
+    toc-expand: 1
+    grid:
+      body-width: 1000px
+      margin-width: 250px 
+execute:
+  echo: false
+  warning: false
+editor_options:
+  chunk_output_type: console
+---
+
+Developed by: Ana Elsa Huerta Hernández and Irene Cáseda Moreno
+
+```{r}
+#| label: load-dependencies-functions
+#| include: false
+
+source(here::here("RECTO_dependencies.R"))
+source(here::here("functions", "RECTO_functions.R"))
+```
+
+```{r}
+#| label: load-datasets
+#| include: false
+
+#NOTA: archivo de pruebas de la sección ctDNA de RECTO_report_final.qmd. Los cambios que funcionen se
+#pasarán después a RECTO_report_final.qmd.
+
+ctDNA_QC <- read_xlsx(
+  here("Datasets", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "ctDNA_QC", col_names = TRUE)
+ctDNA_selected <- read_xlsx(
+  here("Datasets", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_selected", col_names = TRUE)
+MAF_clinical_variables_all <- read_xlsx(
+  here("Datasets", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_all")
+MAF_clinical_variables_basal <- read_xlsx(
+  here("Datasets", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_basal")
+MAF_clinical_variables_postNAT <- read_xlsx(
+  here("Datasets", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_postNAT")
+MAF_clinical_variables_paired <- read_xlsx(
+  here("Datasets", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_paired")
+onco_maf_basal2 <- read.maf(here("Datasets", "maf_dataset_basal2.maf"), 
+                           vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
+                           clinicalData = MAF_clinical_variables_basal)
+onco_maf_postNAT2 <- read.maf(here("Datasets", "maf_dataset_postNAT2.maf"), 
+                             vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
+                             clinicalData = MAF_clinical_variables_postNAT)
+onco_maf_pareado <- read.maf(here("Datasets", "maf_dataset_pareada.maf"), 
+                              vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
+                              clinicalData = MAF_clinical_variables_paired)
+
+```
+
+# ctDNA
+
+In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analytical post-NAT samples.As a quality control (QC) criterion, we applied a filter requiring a minimum average limit of detection (LOD) of (\le ) 0.5. Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD \> 0.5). Out of the 45 post-NAT samples, 29 passed the filter and 15 were excluded. Consequently, of the 28 baseline samples that passed QC, all have available clinical response data (10 Responders and 18 Non-responders). Of the 29 post-NAT samples that passed QC, all have available response data (10 Responders, 19 Non-responders, and 3 missing response). Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Responders and 12 Non-responders.
+
+## QC parameters
+
+A comparison between the samples that passed the filter and those that did not is presented.
+
+```{r}
+#| label: tbl-ctDNA-parameters-selection
+
+Table_QC <- MAF_clinical_variables_all %>% 
+  select(detection_class, response, Sample.Type, sexo, edad_diagnostico, LOD_sec, 
+         ng_ul, ng_total, CFDNA_percentage) 
+```
+
+```{r}
+#| label: tbl-ctDNA-basal
+#| tbl-cap: Basal sequencing samples. Comparison between those meeting the established QC criteria and those that did not.
+
+Table_QC_basal <- Table_QC %>% 
+  filter(Sample.Type == "basal") %>% 
+  select(-Sample.Type) %>% 
+  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous2",
+                                                all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Table_QC_basal
+```
+
+```{r}
+#| label: tbl-ctDNA-PT
+#| tbl-cap: Post-NAT sequencing samples. Comparison between those meeting the established QC criteria and those that did not.
+
+Table_QC_PT <- Table_QC %>% 
+  filter(Sample.Type == "post_NAT") %>% 
+  select(-Sample.Type) %>% 
+  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous2",
+                                                all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Table_QC_PT
+```
+
+```{r}
+#| label: fig-correlation-ctDNAQC
+#| fig-cap: Correlation between the detection limit and the available ng of DNA.
+#| fig-width: 15
+#| fig-height: 15
+
+res <- cor.test(
+  log10(ctDNA_QC$LOD_sec), 
+  log10(ctDNA_QC$ng_ul),
+  use = "complete.obs",
+  method = "pearson")
+
+r <- res$estimate
+p <- res$p.value
+
+text_label <- paste0("r = ", round(r,2), "\np = ", signif(p, 3))
+
+A <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(LOD_sec), y=log10(ng_ul), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red"))+
+  annotate("text", 
+           x= 1,
+           y= 1,
+           label = text_label,
+           hjust = 0,
+           vjust = 0,
+           size = 5) +
+  theme(axis.line.x = element_line(color = "black", linewidth = 0.5),
+        axis.line.y = element_line(color = "black", linewidth = 0.5),
+        panel.background = element_blank(),
+        axis.text = element_text(size = 16, face = "bold"),
+        axis.title = element_text(size = 16, face = "bold"))
+
+res2 <- cor.test(
+  log10(ctDNA_QC$LOD_sec), 
+  log10(ctDNA_QC$CFDNA_percentage),
+  use = "complete.obs",
+  method = "pearson")
+
+r2 <- res2$estimate
+p2 <- res2$p.value
+
+text_label2 <- paste0("r = ", round(r2,2), "\np = ", signif(p2, 3))
+
+B <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(LOD_sec), y=log10(CFDNA_percentage), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red"))+
+  annotate("text", 
+           x= 1.4,
+           y= 1.99,
+           label = text_label2,
+           hjust = 0,
+           vjust = 0,
+           size = 5) +
+  theme(axis.line.x = element_line(color = "black", linewidth = 0.5),
+        axis.line.y = element_line(color = "black", linewidth = 0.5),
+        panel.background = element_blank(),
+        axis.text = element_text(size = 16, face = "bold"),
+        axis.title = element_text(size = 16, face = "bold"))
+
+res3 <- cor.test(
+  log10(ctDNA_QC$LOD_sec), 
+  log10(ctDNA_QC$ng_total),
+  use = "complete.obs",
+  method = "pearson")
+
+r3 <- res3$estimate
+p3 <- res3$p.value
+
+text_label3 <- paste0("r = ", round(r3,2), "\np = ", signif(p3, 3))
+
+C <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(LOD_sec), y=log10(ng_total), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red"))+
+  annotate("text", 
+           x= 1.4,
+           y= 2.5,
+           label = text_label3,
+           hjust = 0,
+           vjust = 0,
+           size = 5) +
+  theme(axis.line.x = element_line(color = "black", linewidth = 0.5),
+        axis.line.y = element_line(color = "black", linewidth = 0.5),
+        panel.background = element_blank(),
+        axis.text = element_text(size = 16, face = "bold"),
+        axis.title = element_text(size = 16, face = "bold"))
+
+res4 <- cor.test(
+  log10(ctDNA_QC$CFDNA_percentage), 
+  log10(ctDNA_QC$ng_total),
+  use = "complete.obs",
+  method = "pearson")
+
+r4 <- res4$estimate
+p4 <- res4$p.value
+
+text_label4 <- paste0("r = ", round(r4,2), "\np = ", signif(p4, 3))
+
+D <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(CFDNA_percentage), y=log10(ng_total), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red"))+
+  annotate("text", 
+           x= 1.8,
+           y= 2.5,
+           label = text_label4,
+           hjust = 0,
+           vjust = 0,
+           size = 5) +
+  theme(
+    axis.line.x = element_line(color = "black", linewidth = 0.5),
+    axis.line.y = element_line(color = "black", linewidth = 0.5),
+    panel.background = element_blank(),
+    axis.text = element_text(size = 16, face = "bold"),
+    axis.title = element_text(size = 16, face = "bold"))
+
+ggarrange(A, B, C, D, 
+          labels = c("A", "B", "C", "D"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+```
+
+## Oncoplots
+
+```{r}
+#| label: oncoplots-df
+
+clin <- onco_maf_pareado@clinical.data
+
+# Ordenar por Response y luego por código_BB
+clin <- clin[order(clin$Response, clin$codigo_BB), ]
+
+
+# Actualizar el objeto maf con el clinical ordenado
+sample_order <- clin$Tumor_Sample_Barcode
+```
+
+```{r}
+#| label: oncoplots-colors-annotations-for-plots
+
+annotation_col <- list(
+  Response =c('Non-responders' = "red", 'Responders' = "chartreuse4"),
+  TNM_cT = c("T2" = "steelblue","T3" = "steelblue2", "T4" = "royalblue4"),
+  TNM_cN = c("N0" = "turquoise1", "N1" = "turquoise3", "N2" = "turquoise4", "Nx" = "turquoise"),
+  Sex = c("Male" = "goldenrod1", "Female" = "orange"),
+  BMI_cat = c("underweight" = "magenta4", "normalweight" = "magenta3", "overweight" = "magenta2", "obesity" = "hotpink2"),
+  Scheme = c("RAPIDO" = "lightsalmon1", "CONCOMITANT" = "coral3"))
+
+col2 = c("orange", "orchid3", "indianred2", "gray92", "brown4")
+
+names(col2) = c('Likely_Oncogenic', 'Moderate_Oncogenic_Support', 'Oncogenic', 'Silent', 'Multi_Hit')
+
+```
+
+```{r}
+#| label: oncoplot-basal
+#| fig-cap: Oncoplot basal samples
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(
+  onco_maf_basal2, 
+  legendFontSize = 1.3, 
+  showTumorSampleBarcodes =FALSE, 
+  drawColBar = TRUE, 
+  colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT", 
+                       "TNM_cN", "Sex", 
+                       "BMI_cat", "Scheme"), 
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col, 
+  anno_height = 2.5) 
+
+```
+
+```{r}
+#| label: oncoplot-PT
+#| fig-cap: Oncoplot post_NAT samples
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(
+  onco_maf_postNAT2, 
+  legendFontSize = 1.3, 
+  showTumorSampleBarcodes = FALSE, 
+  drawColBar = TRUE, colors = col2, 
+  clinicalFeatures = c("Response", "TNM_cT", 
+                       "TNM_cN", "Sex", 
+                       "BMI_cat", "Scheme"), 
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col, 
+  anno_height = 2.5)
+
+```
+
+```{r}
+#| label: oncoplot-df
+
+ctDNA_selected_2 <- ctDNA_selected %>% 
+  mutate(
+    VAF = 
+      case_when(
+        ClinGen_CGC_VICC %in% c("Likely_Benign", "Benign", "Low_oncogenic_support", "Uncertain") ~ 0,
+                TRUE ~ VAF)) %>% 
+  group_by(Sample.ID) %>% 
+  mutate(VAF_2 = sum(VAF)) %>% 
+  ungroup()
+
+df_max <- ctDNA_selected_2 %>%
+  group_by(Sample.ID) %>%
+  slice_max(order_by = VAF, n = 1, with_ties = FALSE) %>%
+  ungroup() %>% 
+  rename(VAF_3 = VAF) %>% 
+  select(Sample.ID, VAF_3)
+
+ctDNA_selected_2 <- ctDNA_selected_2 %>% 
+  left_join(df_max, by = "Sample.ID")
+
+df_mostfreq <- ctDNA_selected_2 %>%
+  group_by(Sample.ID) %>%
+  slice_max(order_by = VAF, n = 1, with_ties = FALSE) %>%
+  ungroup() %>% 
+  drop_na(response) %>% 
+  mutate(
+    ClinGen_CGC_VICC = 
+      case_when(
+        is.na(ClinGen_CGC_VICC) ~ "no mutation", 
+        ClinGen_CGC_VICC == "Uncertain" ~ "no mutation",
+        TRUE ~ ClinGen_CGC_VICC),
+    Genes = 
+      case_when(
+        ClinGen_CGC_VICC == "no mutation" ~ NA,
+        TRUE ~ Genes),
+    ClinGen_CGC_VICC = 
+      factor(ClinGen_CGC_VICC,
+             levels = c("Oncogenic", "Likely_Oncogenic", "Moderate_Oncogenic_Support", "no mutation")))
+
+df_mostfreq_par <- df_mostfreq %>% 
+  group_by(codigo_BB) %>%
+  filter(n_distinct(Sample.Type) == 2) %>% 
+  ungroup() %>% 
+  mutate(ctDNA_status = if_else(VAF == 0, "negative", "positive")) 
+
+ctDNA_selected_wide <- ctDNA_selected_2 %>% 
+  distinct(Sample.ID, .keep_all = TRUE) %>% 
+  select(codigo_BB, Sample.Type, response,VAF_2, VAF_3) %>% 
+  pivot_wider(names_from = Sample.Type, values_from = c(VAF_2, VAF_3), names_sep = ".") %>% 
+  drop_na()
+
+my_comparisons_moment2 <- list(c("basal", "post_NAT"))
+
+```
+
+**Non-responders**
+
+In the Non-responders group, two patients have a ctDNA that become positive (any oncogenic, likely oncogenic or moderate oncogenic support variant) after the treatment(**see the following Oncoplot**).
+
+```{r}
+#| label: oncoplot-bad-responders
+
+Bad_response <- df_mostfreq_par %>%
+  filter(response == "Non-responders") %>% 
+  with(table(ctDNA_status, Sample.Type))
+Bad_response
+```
+
+**Responders**
+
+In the Responders group, one patient has a ctDNA that becomes positive (any oncogenic, likely oncogenic or moderate oncogenic support variant) after the treatment and the ctDNA of another one becomes negative (**see the following Oncoplot**).
+
+```{r}
+#| label: oncoplot-good-responders
+
+Good_response <- df_mostfreq_par %>%
+  filter(response == "Responders") %>% 
+  with(table(ctDNA_status, Sample.Type))
+Good_response
+```
+
+```{r}
+#| label: oncoplot-paired
+#| fig-cap: Oncoplot of patients with both samples (basal and post-NAT) samples sequenced.
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(
+  onco_maf_pareado,
+  sampleOrder = sample_order,  # ← ESTA ES LA CLAVE
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = TRUE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response"),
+  sortByAnnotation = FALSE,
+  annotationColor = annotation_col,
+  anno_height = 0.5)
+```
+
+## Oncoplots - restrictive filter for TP53 and GNAS
+
+In the following oncoplots a more restrictive filter has been applied to TP53 and GNAS variants: only those classified as Oncogenic (ClinGen/CGC/VICC), Passenger in BoostDM for clonal haematopoiesis (BoostDM_CH), Driver in BoostDM and not described as M-CHIP (PMID 34663986) have been kept. The variants of the other genes are filtered as in the previous oncoplots (Oncogenic, Likely oncogenic and Moderate oncogenic support). Samples without any remaining variant are shown as samples without variants.
+
+```{r}
+#| label: oncoplots-restrictive-df
+
+#En TP53 y GNAS solo se mantienen las variantes "Oncogenic", BoostDM_CH "Passenger", BoostDM "Driver" y no M-CHIP.
+#El resto de variantes de TP53 y GNAS (y las benignas/inciertas de todos los genes) pasan a "Silent".
+#Las muestras que se quedan sin variantes se dejan con una sola fila NO_VARIANTS para que aparezcan en el oncoplot.
+
+maf_restrictive <- ctDNA_selected %>%
+  drop_na(response) %>%
+  separate(Locus, into=c("Chromosome", "Start_Position"), sep= ":") %>%
+  rename(Tumor_Sample_Barcode = Sample.ID,
+         Hugo_Symbol = Genes,
+         Reference_Allele = Ref,
+         Tumor_Seq_Allele2 = Observed.Allele,
+         Variant_Type = Type,
+         Variant_Classification = ClinGen_CGC_VICC) %>%
+  select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, Reference_Allele,
+         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, BoostDM_CH, BoostDM, Present_PMID_34663986) %>%
+  mutate(Start_Position = as.numeric(Start_Position),
+         End_Position = Start_Position, .after = Start_Position) %>%
+  mutate(
+    Variant_Type = case_when(
+      Variant_Type == "SNV" ~ "SNP",
+      Variant.Effect == "frameshiftDeletion" ~ "DEL",
+      Variant.Effect == "frameshiftInsertion" ~ "INS",
+      Variant_Type == "MNV" ~ "DNP",
+      is.na(Variant_Type) ~ "SNP"),
+    Variant_Classification = case_when(
+      is.na(Variant_Classification) ~ "Silent",
+      Variant_Classification %in% c("Likely_Benign", "Low_oncogenic_support", "Uncertain", "Benign") ~ "Silent",
+      Hugo_Symbol %in% c("TP53", "GNAS") &
+        !(Variant_Classification == "Oncogenic" & BoostDM_CH %in% "Passenger" &
+            BoostDM %in% "Driver" & !Present_PMID_34663986 %in% "M-CHIP") ~ "Silent",
+      TRUE ~ Variant_Classification)) %>%
+  group_by(Tumor_Sample_Barcode) %>%
+  mutate(n_variants = sum(Variant_Classification != "Silent")) %>%
+  filter(Variant_Classification != "Silent" | (n_variants == 0 & row_number() == 1)) %>%
+  ungroup() %>%
+  mutate(
+    Hugo_Symbol = case_when(n_variants == 0 ~ "NO_VARIANTS",
+                            TRUE ~ Hugo_Symbol),
+    Chromosome = case_when(n_variants == 0 ~ "chr1",
+                           TRUE ~ Chromosome),
+    Start_Position = case_when(n_variants == 0 ~ 100000,
+                               TRUE ~ Start_Position),
+    End_Position = case_when(n_variants == 0 ~ 100000,
+                             TRUE ~ End_Position),
+    Reference_Allele = case_when(n_variants == 0 ~ NA,
+                                 TRUE ~ Reference_Allele),
+    Tumor_Seq_Allele2 = case_when(n_variants == 0 ~ NA,
+                                  TRUE ~ Tumor_Seq_Allele2),
+    Variant_Type = case_when(n_variants == 0 ~ "SNP",
+                             TRUE ~ Variant_Type))
+
+maf_restrictive_basal <- maf_restrictive %>%
+  filter(Sample.Type == "basal") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_restrictive_postNAT <- maf_restrictive %>%
+  filter(Sample.Type == "post_NAT") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_restrictive_pareada <- maf_restrictive %>%
+  group_by(codigo_BB) %>%
+  filter(n_distinct(Sample.Type) == 2) %>%
+  ungroup() %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type) %>%
+  mutate(Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D3", ".D2"),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, "-segunda tanda", ""),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D4", ".D2")) %>%
+  arrange(Tumor_Sample_Barcode)
+
+onco_maf_restrictive_basal <- read.maf(maf_restrictive_basal,
+                                       vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                       clinicalData = MAF_clinical_variables_basal, verbose = FALSE)
+onco_maf_restrictive_postNAT <- read.maf(maf_restrictive_postNAT,
+                                         vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                         clinicalData = MAF_clinical_variables_postNAT, verbose = FALSE)
+onco_maf_restrictive_pareado <- read.maf(maf_restrictive_pareada,
+                                         vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                         clinicalData = MAF_clinical_variables_paired, verbose = FALSE)
+```
+
+```{r}
+#| label: oncoplot-restrictive-basal
+#| fig-cap: Oncoplot basal samples (restrictive filter for TP53 and GNAS)
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(
+  onco_maf_restrictive_basal,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes =FALSE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+```
+
+```{r}
+#| label: oncoplot-restrictive-PT
+#| fig-cap: Oncoplot post_NAT samples (restrictive filter for TP53 and GNAS)
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(
+  onco_maf_restrictive_postNAT,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = FALSE,
+  drawColBar = TRUE, colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+```
+
+```{r}
+#| label: oncoplot-restrictive-paired
+#| fig-cap: Oncoplot of patients with both samples (basal and post-NAT) sequenced (restrictive filter for TP53 and GNAS).
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(
+  onco_maf_restrictive_pareado,
+  sampleOrder = sample_order,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = TRUE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response"),
+  sortByAnnotation = FALSE,
+  annotationColor = annotation_col,
+  anno_height = 0.5)
+```
+
+## Oncoplots - Oncogenic and non M-CHIP filter for TP53 and GNAS
+
+In the following oncoplots another filter has been applied to TP53 and GNAS variants: only those classified as Oncogenic (ClinGen/CGC/VICC) and not described as M-CHIP (PMID 34663986) have been kept, regardless of BoostDM. The variants of the other genes are filtered as in the previous oncoplots (Oncogenic, Likely oncogenic and Moderate oncogenic support). Samples without any remaining variant are shown as samples without variants.
+
+```{r}
+#| label: oncoplots-oncogenic-df
+
+#En TP53 y GNAS solo se mantienen las variantes "Oncogenic" y no M-CHIP (sin tener en cuenta BoostDM).
+#El resto de variantes de TP53 y GNAS (y las benignas/inciertas de todos los genes) pasan a "Silent".
+#Las muestras que se quedan sin variantes se dejan con una sola fila NO_VARIANTS para que aparezcan en el oncoplot.
+
+maf_oncogenic <- ctDNA_selected %>%
+  drop_na(response) %>%
+  separate(Locus, into=c("Chromosome", "Start_Position"), sep= ":") %>%
+  rename(Tumor_Sample_Barcode = Sample.ID,
+         Hugo_Symbol = Genes,
+         Reference_Allele = Ref,
+         Tumor_Seq_Allele2 = Observed.Allele,
+         Variant_Type = Type,
+         Variant_Classification = ClinGen_CGC_VICC) %>%
+  select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, Reference_Allele,
+         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, BoostDM_CH, BoostDM, Present_PMID_34663986) %>%
+  mutate(Start_Position = as.numeric(Start_Position),
+         End_Position = Start_Position, .after = Start_Position) %>%
+  mutate(
+    Variant_Type = case_when(
+      Variant_Type == "SNV" ~ "SNP",
+      Variant.Effect == "frameshiftDeletion" ~ "DEL",
+      Variant.Effect == "frameshiftInsertion" ~ "INS",
+      Variant_Type == "MNV" ~ "DNP",
+      is.na(Variant_Type) ~ "SNP"),
+    Variant_Classification = case_when(
+      is.na(Variant_Classification) ~ "Silent",
+      Variant_Classification %in% c("Likely_Benign", "Low_oncogenic_support", "Uncertain", "Benign") ~ "Silent",
+      Hugo_Symbol %in% c("TP53", "GNAS") &
+        !(Variant_Classification == "Oncogenic" & !Present_PMID_34663986 %in% "M-CHIP") ~ "Silent",
+      TRUE ~ Variant_Classification)) %>%
+  group_by(Tumor_Sample_Barcode) %>%
+  mutate(n_variants = sum(Variant_Classification != "Silent")) %>%
+  filter(Variant_Classification != "Silent" | (n_variants == 0 & row_number() == 1)) %>%
+  ungroup() %>%
+  mutate(
+    Hugo_Symbol = case_when(n_variants == 0 ~ "NO_VARIANTS",
+                            TRUE ~ Hugo_Symbol),
+    Chromosome = case_when(n_variants == 0 ~ "chr1",
+                           TRUE ~ Chromosome),
+    Start_Position = case_when(n_variants == 0 ~ 100000,
+                               TRUE ~ Start_Position),
+    End_Position = case_when(n_variants == 0 ~ 100000,
+                             TRUE ~ End_Position),
+    Reference_Allele = case_when(n_variants == 0 ~ NA,
+                                 TRUE ~ Reference_Allele),
+    Tumor_Seq_Allele2 = case_when(n_variants == 0 ~ NA,
+                                  TRUE ~ Tumor_Seq_Allele2),
+    Variant_Type = case_when(n_variants == 0 ~ "SNP",
+                             TRUE ~ Variant_Type))
+
+maf_oncogenic_basal <- maf_oncogenic %>%
+  filter(Sample.Type == "basal") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_oncogenic_postNAT <- maf_oncogenic %>%
+  filter(Sample.Type == "post_NAT") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_oncogenic_pareada <- maf_oncogenic %>%
+  group_by(codigo_BB) %>%
+  filter(n_distinct(Sample.Type) == 2) %>%
+  ungroup() %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type) %>%
+  mutate(Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D3", ".D2"),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, "-segunda tanda", ""),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D4", ".D2")) %>%
+  arrange(Tumor_Sample_Barcode)
+
+onco_maf_oncogenic_basal <- read.maf(maf_oncogenic_basal,
+                                       vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                       clinicalData = MAF_clinical_variables_basal, verbose = FALSE)
+onco_maf_oncogenic_postNAT <- read.maf(maf_oncogenic_postNAT,
+                                         vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                         clinicalData = MAF_clinical_variables_postNAT, verbose = FALSE)
+onco_maf_oncogenic_pareado <- read.maf(maf_oncogenic_pareada,
+                                         vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                         clinicalData = MAF_clinical_variables_paired, verbose = FALSE)
+```
+
+```{r}
+#| label: oncoplot-oncogenic-basal
+#| fig-cap: Oncoplot basal samples (Oncogenic and non M-CHIP filter for TP53 and GNAS)
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(
+  onco_maf_oncogenic_basal,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes =FALSE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+```
+
+```{r}
+#| label: oncoplot-oncogenic-PT
+#| fig-cap: Oncoplot post_NAT samples (Oncogenic and non M-CHIP filter for TP53 and GNAS)
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(
+  onco_maf_oncogenic_postNAT,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = FALSE,
+  drawColBar = TRUE, colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+```
+
+```{r}
+#| label: oncoplot-oncogenic-paired
+#| fig-cap: Oncoplot of patients with both samples (basal and post-NAT) sequenced (Oncogenic and non M-CHIP filter for TP53 and GNAS).
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot(
+  onco_maf_oncogenic_pareado,
+  sampleOrder = sample_order,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = TRUE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response"),
+  sortByAnnotation = FALSE,
+  annotationColor = annotation_col,
+  anno_height = 0.5)
+```
+
+## Variant Allele Frequency (VAF)
+
+```{r}
+#| label: VAF-percentages
+#| fig-cap: Summary of VAF of oncogenic, likely oncogenic and moderate oncogenic variants. 
+#| fig-width: 10
+#| fig-height: 11
+
+my_comparisons <- list(c("Non-responders", "Responders"))
+
+my_comparisons_moment <- list(c("Basal", "PostNAT"))
+
+A <- ctDNA_selected_2 %>% 
+  filter(Sample.Type == "basal") %>% 
+  drop_na(response) %>% 
+  ggplot(aes(x = response, y= VAF_2))+
+  geom_boxplot(outlier.shape = NA)+
+  geom_jitter(aes(color = response), width = 0.15, size = 3, alpha = 0.7)+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(x= "", y = "Basal VAF (summary of variants)")+
+  theme_classic()+
+  theme(
+    axis.text.x = element_text(size = 14),  
+    axis.text.y = element_text(size = 15),
+    axis.title = element_text(size = 15, face = "bold"),
+    plot.title = element_text(size = 18, face = "bold"), 
+    legend.text = element_text(size = 13), 
+    legend.title = element_blank(),)
+
+B <- ctDNA_selected_2 %>% 
+  filter(Sample.Type == "post_NAT") %>% 
+  drop_na(response) %>% 
+  ggplot(aes(x = response, y= VAF_2))+
+  geom_boxplot(outlier.shape = NA)+
+  geom_jitter(aes(color = response), width = 0.15, size = 3, alpha = 0.7)+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(x= "", y = "Post NAT VAF (summary of variants)")+
+  theme_classic()+
+  theme(
+    axis.text.x = element_text(size = 14),  
+    axis.text.y = element_text(size = 15),
+    axis.title = element_text(size = 15, face = "bold"),
+    plot.title = element_text(size = 18, face = "bold"), 
+    legend.text = element_text(size = 13), 
+    legend.title = element_blank(),)
+
+
+C <- ctDNA_selected_wide  %>% 
+  select(codigo_BB, response, VAF_2.basal, VAF_2.post_NAT) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Sample.Type", values_to = "VAF_2") %>%
+  mutate(Sample.Type = str_replace_all(Sample.Type, "VAF_2.", "")) %>% 
+  ggboxplot(x= "Sample.Type", y= "VAF_2", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment2, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "VAF (summary of variants)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+
+ggarrange(A, B, C,
+          labels = c("A", "B", "C"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+
+```
+
+```{r}
+#| label: VAF-percentages-most-frequent
+#| fig-cap: VAF of most frequent variant; oncogenic, likely oncogenic or moderate oncogenic variants. 
+#| fig-width: 10
+#| fig-height: 11
+
+my_comparisons <- list(c("Non-responders", "Responders"))
+my_comparisons_moment <- list(c("Basal", "PostNAT"))
+
+A <- ctDNA_selected_2 %>% 
+  drop_na(response) %>% 
+  filter(Sample.Type == "basal") %>% 
+  ggplot(aes(x = response, y= VAF_3))+
+  geom_boxplot(outlier.shape = NA)+
+  geom_jitter(aes(color = response), width = 0.15, size = 3, alpha = 0.7)+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(x= "", y = "Basal VAF (most frequent variant)")+
+  theme_classic()+
+  theme(
+    axis.text.x = element_text(size = 14),  
+    axis.text.y = element_text(size = 15),
+    axis.title = element_text(size = 15, face = "bold"),
+    plot.title = element_text(size = 18, face = "bold"), 
+    legend.text = element_text(size = 13), 
+    legend.title = element_blank(),)
+
+
+B <- ctDNA_selected_2 %>% 
+  drop_na(response) %>% 
+  filter(Sample.Type == "post_NAT") %>% 
+  ggplot(aes(x = response, y= VAF_3))+
+  geom_boxplot(outlier.shape = NA)+
+  geom_jitter(aes(color = response), width = 0.15, size = 3, alpha = 0.7)+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", 
+                     label = "p.format", size = 5, paired = FALSE)+
+  labs(x= "", y = "Post NAT VAF (most frequent variant)")+
+  theme_classic()+
+  theme(
+    axis.text.x = element_text(size = 14),  
+    axis.text.y = element_text(size = 15),
+    axis.title = element_text(size = 15, face = "bold"),
+    plot.title = element_text(size = 18, face = "bold"), 
+    legend.text = element_text(size = 13), 
+    legend.title = element_blank(),)
+
+
+C <- ctDNA_selected_wide  %>% 
+  select(codigo_BB, response, VAF_3.basal, VAF_3.post_NAT) %>% 
+  pivot_longer(-c(codigo_BB, response), names_to = "Sample.Type", values_to = "VAF_3") %>%
+  mutate(Sample.Type = str_replace_all(Sample.Type, "VAF_3.", "")) %>% 
+  ggboxplot(x= "Sample.Type", y= "VAF_3", facet.by= "response", 
+            width = 0.4, add = "point", color ="response", add.params = list(size = 3.5))+
+  scale_color_manual(values = c("red", "chartreuse4"))+
+  geom_line(aes(group = codigo_BB), color = "gray70") +
+  stat_compare_means(comparisons = my_comparisons_moment2, method = "wilcox.test", 
+                     label = "p.format", size = 5.5, paired = TRUE)+
+  labs(title = "", x= "", y = "VAF (most frequent variant)")+
+  theme(panel.background = element_blank(),
+        axis.line=element_line(color="black"),
+        axis.text.x = element_text(size = 14),  
+        axis.text.y = element_text(size = 15),
+        axis.title = element_text(size = 15, face = "bold"),
+        plot.title = element_text(size = 18, face = "bold"), 
+        strip.text = element_text(size = 16, face = "bold"),
+        legend.text = element_text(size = 13), 
+        legend.title = element_blank(), 
+        legend.position = "top", 
+        panel.border = element_rect(colour = "white",), 
+        strip.text.x = element_blank())
+
+ggarrange(A, B, C,
+          labels = c("A", "B", "C"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+
+```
+
+```{r}
+#| label: Genes-VAF-most-frequent
+#| fig-cap: Genes of the most frequent variant (oncogenic, likely oncogenic, moderate oncogenic support) selected 
+#| fig-width: 12
+#| fig-height: 12
+
+col3 = c("indianred2", "orange", "orchid3", "gray92")
+
+A <- df_mostfreq %>%
+  filter(Sample.Type == "basal" & response == "Non-responders") %>% 
+  ggplot(aes(x = reorder(codigo_BB, -VAF), y = VAF, fill = ClinGen_CGC_VICC, VAF))+
+  geom_bar(stat = "identity") + 
+  geom_text(aes(label = Genes), angle = 45, hjust = 0)+
+  scale_fill_manual(values = col3)+
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05)), limits = c(0, NA)) +
+  labs(title = "", x= "", y = "Non-responders: basal VAF \n(most frequent variant classification)")+
+  theme_classic()+
+  theme(axis.text.x = element_text(angle = 45, h= 1),
+        axis.text.y = element_text(size = 14),
+        axis.title = element_text(size = 14, face = "bold"))
+
+B <- df_mostfreq %>%
+  filter(Sample.Type == "basal" & response == "Responders") %>% 
+  ggplot(aes(x = reorder(codigo_BB, -VAF), y = VAF, fill = ClinGen_CGC_VICC, VAF))+
+  geom_bar(stat = "identity") + 
+  geom_text(aes(label = Genes), angle = 45, hjust = 0)+
+  scale_fill_manual(values = col3)+
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05)), limits = c(0, NA)) +
+  labs(title = "", x= "", y = "Responders: basal VAF \n(most frequent variant classification)")+
+  theme_classic()+
+  theme(axis.text.x = element_text(angle = 45, h= 1),
+        axis.text.y = element_text(size = 14),
+        axis.title = element_text(size = 14, face = "bold"))
+
+C <- df_mostfreq %>%
+  filter(Sample.Type == "post_NAT" & response == "Non-responders") %>% 
+  ggplot(aes(x = reorder(codigo_BB, -VAF), y = VAF, fill = ClinGen_CGC_VICC, VAF))+
+  geom_bar(stat = "identity") + 
+  geom_text(aes(label = Genes), angle = 45, hjust = 0)+
+  scale_fill_manual(values = col3)+
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05)), limits = c(0, NA)) +
+  labs(title = "", x= "", y = "Non-responders: post NAT VAF \n(most frequent variant classification)")+
+  theme_classic()+
+  theme(axis.text.x = element_text(angle = 45, h= 1),
+        axis.text.y = element_text(size = 14),
+        axis.title = element_text(size = 14, face = "bold"))
+
+D <- df_mostfreq %>%
+  filter(Sample.Type == "post_NAT" & response == "Responders") %>% 
+  ggplot(aes(x = reorder(codigo_BB, -VAF), y = VAF, fill = ClinGen_CGC_VICC, VAF))+
+  geom_bar(stat = "identity") + 
+  geom_text(aes(label = Genes), angle = 45, hjust = 0)+
+  scale_fill_manual(values = col3)+
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05)), limits = c(0, NA)) +
+  labs(title = "", x= "", y = "Responders: post NAT VAF \n(most frequent variant classification)")+
+  theme_classic()+
+  theme(axis.text.x = element_text(angle = 45, h= 1),
+        axis.text.y = element_text(size = 14),
+        axis.title = element_text(size = 14, face = "bold"))
+
+ggarrange(A, B, C, D,
+          labels = c("A", "B", "C", "D"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+```
+
+## KRAS
+
+```{r}
+#| label: Oncoplot-KRAS-df
+
+ctDNA_selected_3 <- ctDNA_selected_2 %>%
+  group_by(Sample.ID) %>% 
+  mutate(
+    kras_presente = if_else(any(Genes == "KRAS"), "si", "no"),
+    kras_presente =  case_when(is.na(Genes) ~ "no",
+                               TRUE ~ kras_presente) 
+    )%>% 
+    slice(1) %>% 
+    ungroup()
+```
+
+```{r}
+#| label: Oncoplot-KRAS-tbl-basal
+#| tbl-cap: Presence of any KRAS mutation in the basal sample.
+
+Tabla_kras_basal <- ctDNA_selected_3 %>% 
+  filter(Sample.Type == "basal") %>% 
+  select(response, kras_presente) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
+                                                all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Tabla_kras_basal
+
+```
+
+```{r}
+#| label: Oncoplot-KRAS-tbl-postNAT
+#| tbl-cap: Presence of any KRAS mutation in the postNAT sample.
+
+Tabla_kras_PT <- ctDNA_selected_3 %>% 
+  filter(Sample.Type == "post_NAT") %>% 
+  select(response, kras_presente) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
+                                         all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Tabla_kras_PT
+```
+
+## TP53
+
+```{r}
+#| label: Oncoplot-TP53-df
+
+ctDNA_selected_4 <- ctDNA_selected_2 %>%
+  group_by(Sample.ID) %>% 
+  mutate(
+    tp53_presente = if_else(any(Genes == "TP53"), "si", "no"),
+    tp53_presente =  case_when(is.na(Genes) ~ "no",
+                               TRUE ~ tp53_presente) 
+    )%>% 
+    slice(1) %>% 
+    ungroup()
+```
+
+```{r}
+#| label: Oncoplot-TP53-tbl-basal
+#| tbl-cap: Presence of any TP53 mutation in the basal sample.
+
+Tabla_tp53_basal <- ctDNA_selected_4 %>% 
+  filter(Sample.Type == "basal") %>% 
+  select(response, tp53_presente) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
+                                                all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Tabla_tp53_basal
+```
+
+```{r}
+#| label: Oncoplot-TP53-tbl-postNAT
+#| tbl-cap: Presence of any TP53 mutation in the postNAT sample.
+
+Tabla_tp53_PT <- ctDNA_selected_4 %>% 
+  filter(Sample.Type == "post_NAT") %>% 
+  select(response, tp53_presente) %>% 
+  tbl_summary(by = response, type = list(where(is.numeric) ~ "continuous2",
+                                         all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Tabla_tp53_PT
+```
+
+# Conclusions
+
+## ctDNA
+
+ctDNA did not differ between response groups, neither in the detection of variants nor in their VAF, at basal or post-NAT, and the presence of KRAS or TP53 mutations was not associated with the response. Most of the variants detected post-NAT were TP53 variants with a low VAF, present in both groups (70% of Responders and 79% of Non-responders). In addition, only 28 basal and 29 post-NAT samples passed the quality control, which limits these analyses.
+
