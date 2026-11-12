@@ -201,7 +201,7 @@ maf_df2 <- maf_oncoclass %>%
          Variant_Type = Type, 
          Variant_Classification = ClinGen_CGC_VICC) %>% 
   select(Tumor_Sample_Barcode, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, Reference_Allele,
-         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, response, BoostDM_CH, BoostDM, Present_PMID_34663986) %>% 
+         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, response) %>% 
   mutate(Start_Position = as.numeric(Start_Position),
          End_Position = Start_Position, .after = Start_Position) %>% 
   mutate(Chromosome = case_when(is.na(Chromosome) ~ "chr1", 
@@ -228,16 +228,6 @@ maf_df2 <- maf_oncoclass %>%
                                   TRUE ~ Variant_Type),
          Hugo_Symbol = case_when(Tumor_Sample_Barcode == "BT837.D2" ~ "NO_VARIANTS",
                                  TRUE ~ Hugo_Symbol))
-
-maf_df_restrictivo <- maf_df2 %>% 
-  mutate(Variant_Classification = case_when(Hugo_Symbol == "TP53" & Variant_Classification != "Oncogenic" &
-                                              BoostDM_CH == "Driver" | 
-                                              Present_PMID_34663986 == "M-CHIP" ~ "Silent",
-                                            TRUE ~ Variant_Classification),
-         Variant_Type = case_when(Hugo_Symbol == "TP53" & Variant_Classification != "Oncogenic" &
-                                    BoostDM_CH == "Driver" | 
-                                    Present_PMID_34663986 == "M-CHIP" ~ "SNP",
-                                  TRUE ~ Variant_Type))
 
 maf_basal2 <- maf_df2 %>% 
   filter(!Variant_Classification %in% c("Likely_Benign", "Low_oncogenic_support", "Uncertain", "Benign")) %>% 
