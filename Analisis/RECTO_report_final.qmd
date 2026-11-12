@@ -377,7 +377,8 @@ resonancia_ajustes <- recto_DB %>%
   mutate(
     p.adjust = p.adjust(p.value_response, method = "BH")) %>%
   arrange(p.value_response)
-resonancia_ajustes
+resonancia_ajustes %>%
+  print(n = 15)
 
 ```
 
