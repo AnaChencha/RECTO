@@ -905,7 +905,7 @@ ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
 
 # ctDNA
 
-In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analytical post-NAT samples.As a quality control (QC) criterion, we applied a filter requiring a minimum average limit of detection (LOD) of (\le ) 0.5. Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD \> 0.5). Out of the 45 post-NAT samples, 29 passed the filter and 15 were excluded. Consequently, of the 28 baseline samples that passed QC, all have available clinical response data (10 Responders and 18 Non-responders). Of the 29 post-NAT samples that passed QC, all have available response data (10 Responders, 19 Non-responders, and 3 missing response). Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Responders and 12 Non-responders.
+In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analysable post-NAT samples. As a quality control (QC) criterion, we applied a filter requiring an average limit of detection (LOD) ≤ 0.5. Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD \> 0.5). Out of the 44 analysable post-NAT samples, 29 passed the filter and 15 were excluded. All the samples that passed QC have available clinical response data: the 28 baseline samples correspond to 10 Responders and 18 Non-responders, and the 29 post-NAT samples to 10 Responders and 19 Non-responders. In total, 38 patients had at least one sample passing QC. Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Responders and 12 Non-responders.
 
 ## QC parameters
 
@@ -1227,7 +1227,7 @@ Bad_response
 
 **Responders**
 
-In the Responders group, one patient has a ctDNA that becomes positive (any oncogenic, likely oncogenic or moderate oncogenic support variant) after the treatment and the ctDNA of another one becomes negative (**see the following Oncoplot**).
+In the Responders group, two patients have a ctDNA that becomes positive (any oncogenic, likely oncogenic or moderate oncogenic support variant) after the treatment and the ctDNA of another two patients becomes negative (**see the following Oncoplot**).
 
 ```{r}
 #| label: oncoplot-good-responders
@@ -2724,7 +2724,7 @@ Basal KLRG1-CD28+ showed a weak positive correlation with the CD4/CD8 ratio in t
 
 ## ctDNA
 
-ctDNA did not differ between response groups, neither in the detection of variants nor in their VAF, at basal or post-NAT, and the presence of KRAS or TP53 mutations was not associated with the response. Most of the variants detected post-NAT were TP53 variants with a low VAF, present in both groups (70% of Responders and 79% of Non-responders). In addition, only 28 basal and 29 post-NAT samples passed the quality control, which limits these analyses.
+ctDNA did not differ between response groups, neither in the detection of variants nor in their VAF, at basal or post-NAT, and the presence of KRAS or TP53 mutations was not associated with the response. Most of the variants detected post-NAT were TP53 variants with a low VAF, present in both groups (70% of Responders and 68% of Non-responders). In addition, only 28 basal and 29 post-NAT samples passed the quality control, which limits these analyses.
 
 ## Microbiota
 
@@ -2761,7 +2761,7 @@ ctDNA did not differ between response groups, neither in the detection of varian
 
 # Limitations
 
-The main limitation of this study is its **sample size**, particularly the small number of Responders (18 in total, and 13–17 depending on the technique) and of women. This reduces the statistical power, so some associations may not have been detected and others only reached a trend; none of the differences in cytometry, TILs, correlations or microbiota remained significant after correction for multiple comparisons. It also limits the multivariable analyses: the adjustment was mainly restricted to sex, and the predictive models included a maximum of two variables, following the recommendation of around 10 events per variable.
+The main limitation of this study is its **sample size**, particularly the small number of Responders (18 in total, 10–17 depending on the technique, and only 7 in the paired ctDNA analyses) and of women. This reduces the statistical power, so some associations may not have been detected and others only reached a trend; none of the differences in cytometry, TILs, correlations or microbiota remained significant after correction for multiple comparisons. It also limits the multivariable analyses: the adjustment was mainly restricted to sex, and the predictive models included a maximum of two variables, following the recommendation of around 10 events per variable.
 
 **Missing data between techniques.** Not all the techniques were available for all patients (cytometry, MRI volume, TILs, microbiota and especially ctDNA, with only 28–29 samples passing the quality control), so each analysis includes a different subset of patients, and the models combining several techniques include fewer patients.
 

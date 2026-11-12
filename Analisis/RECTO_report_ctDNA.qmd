@@ -64,7 +64,7 @@ onco_maf_pareado <- read.maf(here("Datasets", "maf_dataset_pareada.maf"),
 
 # ctDNA
 
-In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analytical post-NAT samples.As a quality control (QC) criterion, we applied a filter requiring a minimum average limit of detection (LOD) of (\le ) 0.5. Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD \> 0.5). Out of the 45 post-NAT samples, 29 passed the filter and 15 were excluded. Consequently, of the 28 baseline samples that passed QC, all have available clinical response data (10 Responders and 18 Non-responders). Of the 29 post-NAT samples that passed QC, all have available response data (10 Responders, 19 Non-responders, and 3 missing response). Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Responders and 12 Non-responders.
+In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analysable post-NAT samples. As a quality control (QC) criterion, we applied a filter requiring an average limit of detection (LOD) ≤ 0.5. Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD \> 0.5). Out of the 44 analysable post-NAT samples, 29 passed the filter and 15 were excluded. All the samples that passed QC have available clinical response data: the 28 baseline samples correspond to 10 Responders and 18 Non-responders, and the 29 post-NAT samples to 10 Responders and 19 Non-responders. In total, 38 patients had at least one sample passing QC. Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Responders and 12 Non-responders.
 
 ## QC parameters
 
@@ -386,7 +386,7 @@ Bad_response
 
 **Responders**
 
-In the Responders group, one patient has a ctDNA that becomes positive (any oncogenic, likely oncogenic or moderate oncogenic support variant) after the treatment and the ctDNA of another one becomes negative (**see the following Oncoplot**).
+In the Responders group, two patients have a ctDNA that becomes positive (any oncogenic, likely oncogenic or moderate oncogenic support variant) after the treatment and the ctDNA of another two patients becomes negative (**see the following Oncoplot**).
 
 ```{r}
 #| label: oncoplot-good-responders
@@ -437,7 +437,7 @@ maf_restrictive <- ctDNA_selected %>%
          Variant_Type = Type,
          Variant_Classification = ClinGen_CGC_VICC) %>%
   select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, Reference_Allele,
-         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, BoostDM_CH, BoostDM, Present_PMID_34663986) %>%
+         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, BoostDM_CH, BoostDM, Present_PMID_34663986, response, VAF) %>%
   mutate(Start_Position = as.numeric(Start_Position),
          End_Position = Start_Position, .after = Start_Position) %>%
   mutate(
@@ -582,7 +582,7 @@ maf_oncogenic <- ctDNA_selected %>%
          Variant_Type = Type,
          Variant_Classification = ClinGen_CGC_VICC) %>%
   select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, Reference_Allele,
-         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, BoostDM_CH, BoostDM, Present_PMID_34663986) %>%
+         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, BoostDM_CH, BoostDM, Present_PMID_34663986, response, VAF) %>%
   mutate(Start_Position = as.numeric(Start_Position),
          End_Position = Start_Position, .after = Start_Position) %>%
   mutate(
@@ -703,6 +703,159 @@ oncoplot(
   sortByAnnotation = FALSE,
   annotationColor = annotation_col,
   anno_height = 0.5)
+```
+
+## Qualitative LB-RECIST criteria
+
+Patients with paired samples (basal and post-NAT, both passing QC; 19 patients, 7 Responders and 12 Non-responders) were classified into four groups according to the qualitative liquid biopsy RECIST (LB-RECIST) criteria, as described by Martelli et al. (Clinical validation of liquid biopsy-RECIST (LB-RECIST) in metastatic colorectal cancer patients: findings from the PLATFORM-B study. ESMO Open, 2025). Only the variants shown in the corresponding oncoplot were taken into account, so the classification was performed for each of the three filters (all oncogenic, likely oncogenic and moderate oncogenic support variants; restrictive filter for TP53 and GNAS; Oncogenic and non M-CHIP filter for TP53 and GNAS):
+
+-   **Group 1**: variants in both the basal and the post-NAT samples.
+-   **Group 2**: variants in the basal sample but not in the post-NAT sample.
+-   **Group 3**: no variants in the basal sample but variants in the post-NAT sample.
+-   **Group 4**: no variants in either the basal or the post-NAT sample.
+
+The groups were compared between Responders and Non-responders with Fisher's exact test. Given the small number of patients with paired samples, this analysis is exploratory.
+
+```{r}
+#| label: LB-RECIST-df
+
+#Muestras con variantes = las que tienen alguna variante no silente en el maf pareado (las que se grafican en el oncoplot).
+#Los nombres de las muestras del maf pareado ya están cambiados (.D2) y coinciden con MAF_clinical_variables_paired.
+
+LB_RECIST_groups <- function(maf_object) {
+
+  samples_all <- unique(c(as.character(maf_object@data$Tumor_Sample_Barcode),
+                          as.character(maf_object@maf.silent$Tumor_Sample_Barcode)))
+  samples_variants <- unique(as.character(maf_object@data$Tumor_Sample_Barcode))
+
+  MAF_clinical_variables_paired %>%
+    filter(Tumor_Sample_Barcode %in% samples_all) %>%
+    mutate(variants = if_else(Tumor_Sample_Barcode %in% samples_variants, "yes", "no")) %>%
+    select(codigo_BB, Response, Sample.Type, variants) %>%
+    pivot_wider(names_from = Sample.Type, values_from = variants) %>%
+    mutate(
+      LB_RECIST = case_when(
+        basal == "yes" & post_NAT == "yes" ~ "Group 1",
+        basal == "yes" & post_NAT == "no" ~ "Group 2",
+        basal == "no" & post_NAT == "yes" ~ "Group 3",
+        basal == "no" & post_NAT == "no" ~ "Group 4"),
+      LB_RECIST = factor(LB_RECIST, levels = c("Group 1", "Group 2", "Group 3", "Group 4")))
+}
+
+LB_RECIST_all <- LB_RECIST_groups(onco_maf_pareado)
+LB_RECIST_restrictive <- LB_RECIST_groups(onco_maf_restrictive_pareado)
+LB_RECIST_oncogenic <- LB_RECIST_groups(onco_maf_oncogenic_pareado)
+```
+
+```{r}
+#| label: tbl-LB-RECIST
+#| tbl-cap: Qualitative LB-RECIST groups in Responders and Non-responders with paired samples, according to the variants shown in each oncoplot. Group 1 - variants at basal and post-NAT; Group 2 - variants only at basal; Group 3 - variants only at post-NAT; Group 4 - no variants. p-value - Fisher's exact test.
+
+Table_LB_RECIST_all <- LB_RECIST_all %>%
+  select(Response, LB_RECIST) %>%
+  tbl_summary(by = Response, label = list(LB_RECIST ~ "LB-RECIST group")) %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_LB_RECIST_restrictive <- LB_RECIST_restrictive %>%
+  select(Response, LB_RECIST) %>%
+  tbl_summary(by = Response, label = list(LB_RECIST ~ "LB-RECIST group")) %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_LB_RECIST_oncogenic <- LB_RECIST_oncogenic %>%
+  select(Response, LB_RECIST) %>%
+  tbl_summary(by = Response, label = list(LB_RECIST ~ "LB-RECIST group")) %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+tbl_merge(
+  tbls = list(Table_LB_RECIST_all, Table_LB_RECIST_restrictive, Table_LB_RECIST_oncogenic),
+  tab_spanner = c("**All oncogenic variants**", "**Restrictive TP53 and GNAS**", "**Oncogenic and non M-CHIP TP53 and GNAS**"))
+```
+
+## Quantitative LB-RECIST criteria
+
+Patients with paired samples were also classified according to the quantitative LB-RECIST criteria (Martelli et al., 2025, ESMO Open), based on the sum of the VAF of the variants shown in the corresponding oncoplot (for all the variants, it corresponds to the summary of variants used in the VAF section), for each of the three filters. The relative change was calculated as (post-NAT sum - basal sum) / basal sum x 100:
+
+-   **CPD**: increase of the sum of VAF \> 10% or de novo ctDNA detection (no variants in the basal sample and variants in the post-NAT sample).
+-   **CSD**: increase or decrease of the sum of VAF up to 10%.
+-   **CPR**: decrease of the sum of VAF \> 10%, with variants still detected in the post-NAT sample.
+-   **CCR**: variants detected in the basal sample and no variants in the post-NAT sample.
+-   **CND**: no variants in either the basal or the post-NAT sample.
+
+The groups were compared between Responders and Non-responders with Fisher's exact test. As for the qualitative criteria, this analysis is exploratory.
+
+```{r}
+#| label: LB-RECIST-quantitative-df
+
+#Variantes graficadas en cada oncoplot: todas = Oncogenic, Likely_Oncogenic y Moderate_Oncogenic_Support;
+#restrictivo y Oncogenic/no M-CHIP = las que no son "Silent" en maf_restrictive y maf_oncogenic.
+#CPD = aumento de la suma de VAF > 10% o detección de novo (sin variantes en la basal y con variantes en la post-NAT),
+#según la lectura literal de Martelli et al. ("de novo ctDNA detection"); las variantes nuevas con ctDNA ya detectable en la
+#basal no se consideran CPD por sí mismas.
+
+variants_all <- ctDNA_selected %>% 
+  drop_na(response) %>% 
+  separate(Locus, into=c("Chromosome", "Start_Position"), sep= ":") %>% 
+  mutate(plotted = ClinGen_CGC_VICC %in% c("Oncogenic", "Likely_Oncogenic", "Moderate_Oncogenic_Support")) %>% 
+  select(codigo_BB, response, Sample.Type, Hugo_Symbol = Genes, Chromosome, Start_Position, VAF, plotted)
+
+variants_restrictive <- maf_restrictive %>% 
+  mutate(plotted = Variant_Classification != "Silent") %>% 
+  select(codigo_BB, response, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, VAF, plotted)
+
+variants_oncogenic <- maf_oncogenic %>% 
+  mutate(plotted = Variant_Classification != "Silent") %>% 
+  select(codigo_BB, response, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, VAF, plotted)
+
+LB_RECIST_quantitative <- function(variants_df) {
+  
+  variants_paired <- variants_df %>% 
+    group_by(codigo_BB) %>%
+    filter(n_distinct(Sample.Type) == 2) %>% 
+    ungroup() %>% 
+    mutate(VAF = if_else(plotted, VAF, 0))
+
+  variants_paired %>%
+    group_by(codigo_BB, response, Sample.Type) %>%
+    summarise(VAF_sum = sum(VAF), .groups = "drop") %>%
+    pivot_wider(names_from = Sample.Type, values_from = VAF_sum, names_prefix = "VAF_sum_") %>%
+    mutate(
+      VAF_change = (VAF_sum_post_NAT - VAF_sum_basal) / VAF_sum_basal * 100,
+      LB_RECIST = case_when(
+        VAF_sum_basal == 0 & VAF_sum_post_NAT == 0 ~ "CND",
+        VAF_sum_basal > 0 & VAF_sum_post_NAT == 0 ~ "CCR",
+        VAF_sum_basal == 0 | VAF_change > 10 ~ "CPD",
+        VAF_change < -10 ~ "CPR",
+        TRUE ~ "CSD"),
+      LB_RECIST = factor(LB_RECIST, levels = c("CPD", "CSD", "CPR", "CCR", "CND")))
+}
+
+LB_RECIST_quant_all <- LB_RECIST_quantitative(variants_all)
+LB_RECIST_quant_restrictive <- LB_RECIST_quantitative(variants_restrictive)
+LB_RECIST_quant_oncogenic <- LB_RECIST_quantitative(variants_oncogenic)
+```
+
+```{r}
+#| label: tbl-LB-RECIST-quantitative
+#| tbl-cap: Quantitative LB-RECIST groups in Responders and Non-responders with paired samples, according to the sum of VAF of the variants shown in each oncoplot. CPD - increase of the sum of VAF > 10% or de novo detection; CSD - change up to 10%; CPR - decrease > 10%; CCR - variants only at basal; CND - no variants. p-value - Fisher's exact test.
+
+Table_LB_RECIST_quant_all <- LB_RECIST_quant_all %>% 
+  select(response, LB_RECIST) %>% 
+  tbl_summary(by = response, label = list(LB_RECIST ~ "LB-RECIST group")) %>% 
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_LB_RECIST_quant_restrictive <- LB_RECIST_quant_restrictive %>% 
+  select(response, LB_RECIST) %>% 
+  tbl_summary(by = response, label = list(LB_RECIST ~ "LB-RECIST group")) %>% 
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_LB_RECIST_quant_oncogenic <- LB_RECIST_quant_oncogenic %>% 
+  select(response, LB_RECIST) %>% 
+  tbl_summary(by = response, label = list(LB_RECIST ~ "LB-RECIST group")) %>% 
+  add_p(test = all_categorical() ~ "fisher.test")
+
+tbl_merge(
+  tbls = list(Table_LB_RECIST_quant_all, Table_LB_RECIST_quant_restrictive, Table_LB_RECIST_quant_oncogenic),
+  tab_spanner = c("**All oncogenic variants**", "**Restrictive TP53 and GNAS**", "**Oncogenic and non M-CHIP TP53 and GNAS**"))
 ```
 
 ## Variant Allele Frequency (VAF)
@@ -1020,5 +1173,5 @@ Tabla_tp53_PT
 
 ## ctDNA
 
-ctDNA did not differ between response groups, neither in the detection of variants nor in their VAF, at basal or post-NAT, and the presence of KRAS or TP53 mutations was not associated with the response. Most of the variants detected post-NAT were TP53 variants with a low VAF, present in both groups (70% of Responders and 79% of Non-responders). In addition, only 28 basal and 29 post-NAT samples passed the quality control, which limits these analyses.
+ctDNA did not differ between response groups, neither in the detection of variants nor in their VAF, at basal or post-NAT, and the presence of KRAS or TP53 mutations was not associated with the response. Most of the variants detected post-NAT were TP53 variants with a low VAF, present in both groups (70% of Responders and 68% of Non-responders). In addition, only 28 basal and 29 post-NAT samples passed the quality control, which limits these analyses.
 
