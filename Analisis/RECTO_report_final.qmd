@@ -237,7 +237,7 @@ CEA_ajustes
 
 ```
 
-Neither the TN classification (p = 0.27), the basal tumour volume by MRI (p = 0.08) nor smoking status were significantly associated with basal CEA, and tumour volume was similar between Responders and Non-responders (median 6.0 vs 5.9 cm^3^). The lower basal CEA in Responders remained significant after adjusting for TN classification and smoking status (estimate = −0.57, p = 0.046; n = 52) and after adjusting for MRI tumour volume and smoking status (estimate = −0.77, p = 0.02; n = 39). Therefore, the difference in basal CEA between Responders and Non-responders does not seem to be explained by tumour burden or smoking status.
+Basal CEA was lower in Responders (estimate = −0.51, p = 0.043; n = 57). Neither the TN classification (p = 0.27), the basal tumour volume by MRI (p = 0.08) nor smoking status (p ≥ 0.32) were significantly associated with basal CEA, and tumour volume was similar between Responders and Non-responders (median 6.0 vs 5.9 cm^3^). After adjusting for TN classification and smoking status, the estimate of response did not change (estimate = −0.51), although the p-value was borderline (p = 0.056; n = 57), and the lower basal CEA in Responders remained significant after adjusting for MRI tumour volume and smoking status (estimate = −0.70, p = 0.045; n = 41). Therefore, the difference in basal CEA between Responders and Non-responders does not seem to be explained by tumour burden or smoking status.
 
 ## Kappa statistic - Response vs MRI/Endoscopy
 
@@ -245,9 +245,9 @@ Cohen’s kappa coefficient was calculated to evaluate the level of agreement be
 
 In terms of interpretation, a kappa value up to 0.20 was considered slight, 0.21–0.40 fair, and 0.41–0.60 moderate. Additionally, the sensitivity (ability to detect true positives) and specificity (ability to detect true negatives) of both MRI and endoscopy were evaluated.
 
-The agreement between MRI and the response group was fair and statistically significant (kappa = 0.34, p = 0.01; n = 56), with a sensitivity of 0.44 (95% CI 0.20–0.70) and a specificity of 0.88 (95% CI 0.73–0.96). The agreement between endoscopy and the response group was slight and not significant (kappa = 0.13, p = 0.34; n = 53), with a sensitivity of 0.47 (95% CI 0.23–0.72) and a specificity of 0.67 (95% CI 0.49–0.81). It should be noted that patients without surgery (Watch and Wait) were classified as Responders based on a sustained clinical complete response, which is partly assessed by MRI and endoscopy; therefore, the agreement may be overestimated compared with the analysis restricted to patients with a Mandard score (MRI kappa = 0.10; endoscopy kappa = −0.05).
+The agreement between MRI and the response group was fair and statistically significant (kappa = 0.32, p = 0.013; n = 58), with a sensitivity of 0.41 (95% CI 0.18–0.67) and a specificity of 0.88 (95% CI 0.74–0.96). The agreement between endoscopy and the response group was slight and not significant (kappa = 0.13, p = 0.34; n = 53), with a sensitivity of 0.47 (95% CI 0.23–0.72) and a specificity of 0.67 (95% CI 0.49–0.81). It should be noted that patients without surgery (Watch and Wait) were classified as Responders based on a sustained clinical complete response, which is partly assessed by MRI and endoscopy; therefore, the agreement may be overestimated compared with the analysis restricted to patients with a Mandard score (MRI kappa = 0.08; endoscopy kappa = −0.04).
 
-Finally, a composite response combining both MRI and endoscopy was evaluated. Patients were classified as 'Responders' when both tests showed a 'complete' response, when one test showed a 'complete' response and the other a 'near-complete' response, or when only one of the two tests could be assessed and it showed a 'complete' response; the remaining patients were classified as 'Non-responders'. The composite response showed the highest agreement with the response group (kappa = 0.36, p = 0.006; n = 59), with a sensitivity of 0.56 (95% CI 0.31–0.78) and a specificity of 0.80 (95% CI 0.65–0.91). Compared with MRI alone, the composite response increased the sensitivity (0.56 vs 0.44) at the expense of a lower specificity (0.80 vs 0.88).
+Finally, a composite response combining both MRI and endoscopy was evaluated. Patients were classified as 'Responders' when both tests showed a 'complete' response, when one test showed a 'complete' response and the other a 'near-complete' response, or when only one of the two tests could be assessed and it showed a 'complete' response; the remaining patients were classified as 'Non-responders'. The composite response showed a fair agreement with the response group, similar to that of MRI alone (kappa = 0.31, p = 0.017; n = 59), with a sensitivity of 0.50 (95% CI 0.26–0.74) and a specificity of 0.80 (95% CI 0.65–0.91). Compared with MRI alone, the composite response increased the sensitivity (0.50 vs 0.41) at the expense of a lower specificity (0.80 vs 0.88). Restricted to patients with a Mandard score, the composite kappa was −0.02.
 
 **Kappa statistics: Response vs MRI Response and MRI sensibility and specificity**
 
@@ -2539,7 +2539,7 @@ univariate_table %>%
   kableExtra::collapse_rows(columns = 1, valign = "top")
 ```
 
-Among the basal variables, lower basal CEA (OR 0.27 per unit of log(CEA + 1), p = 0.004), lower basal KLRG1-CD28+ (OR 0.63 per percentage point, p = 0.006), the presence of *Blautia_A* (OR 6.12, p = 0.006), lower glucose (OR 0.65 per 10 mg/dL, p = 0.025), high CEA according to smoking status (OR 0.17, p = 0.026) and obesity (OR 3.28, p = 0.038) were associated with being a Responder, with AUCs between 0.64 and 0.73. The RAPIDO scheme was also associated with the response (OR 5.20, p = 0.013), but it is a treatment and not a biomarker, so it was not considered as a candidate. Firmicutes (p = 0.052), the Shannon index (p = 0.070) and the CD4/CD8 ratio (p = 0.090) were close to significance. After neoadjuvant therapy, the decrease of CD11b+PDL1+ (OR 0.56 per unit of log2 ratio, p = 0.003), the composite response by MRI and endoscopy (OR 4.87, p = 0.007), the complete response by MRI (OR 5.10, p = 0.014) and the stability of KLRG1-CD28+ (OR 3.15 per unit of log2 ratio, p = 0.015) were associated with the response.
+Among the basal variables, lower basal CEA (OR 0.27 per unit of log(CEA + 1), p = 0.004), lower basal KLRG1-CD28+ (OR 0.63 per percentage point, p = 0.006), the presence of *Blautia_A* (OR 6.12, p = 0.006), lower glucose (OR 0.65 per 10 mg/dL, p = 0.025), high CEA according to smoking status (OR 0.19, p = 0.034) and obesity (OR 3.28, p = 0.038) were associated with being a Responder, with AUCs between 0.63 and 0.73. The RAPIDO scheme was also associated with the response (OR 5.20, p = 0.013), but it is a treatment and not a biomarker, so it was not considered as a candidate. Firmicutes (p = 0.052), the Shannon index (p = 0.070) and the CD4/CD8 ratio (p = 0.090) were close to significance. After neoadjuvant therapy, the decrease of CD11b+PDL1+ (OR 0.56 per unit of log2 ratio, p = 0.003), the stability of KLRG1-CD28+ (OR 3.15 per unit of log2 ratio, p = 0.015), the complete response by MRI (OR 4.74, p = 0.017) and the composite response by MRI and endoscopy (OR 3.94, p = 0.021) were associated with the response.
 
 ## Collinearity
 
@@ -2590,7 +2590,7 @@ vif_table <- function(vars, time_point) {
              VIF = round(vif_values, 2),
              check.names = FALSE, row.names = NULL)}
 
-candidates_basal <- c("logCEA_1", "klrg1_basal", "blautia_basal", "glucosa_1", "obesity")
+candidates_basal <- c("CEA_high", "klrg1_basal", "blautia_basal", "glucosa_1", "obesity")
 candidates_postNAT <- c("composite", "cd11_change", "klrg1_change")
 
 bind_rows(vif_table(candidates_basal, "Basal"),
@@ -2603,11 +2603,11 @@ bind_rows(vif_table(candidates_basal, "Basal"),
   kableExtra::collapse_rows(columns = 1, valign = "top")
 ```
 
-Two pairs of variables were highly correlated: basal CEA and high CEA according to smoking status (rho = 0.72), and the complete response by MRI and the composite response (rho = 0.79), as each pair measures the same information. Basal CEA was selected as a continuous variable, as it keeps more information than the dichotomized variable, and the composite response was selected instead of the response by MRI, as it showed a stronger association and a higher agreement with the response group (see Kappa statistic). Obesity and basal CEA were moderately and negatively correlated (rho = -0.34), and the rest of the candidates were weakly correlated (|rho| \< 0.45). The VIF of the selected candidates was below 2 in both time points, so no relevant collinearity was observed. The candidates for the models were basal CEA, basal KLRG1-CD28+, *Blautia_A*, glucose and obesity at basal, and the composite response, the CD11b+PDL1+ change and the KLRG1-CD28+ change at post-NAT.
+Two pairs of variables were highly correlated: basal CEA and high CEA according to smoking status (rho = 0.70), and the complete response by MRI and the composite response (rho = 0.79), as each pair measures the same information. High CEA according to smoking status was selected instead of the continuous CEA, as it is the way CEA is interpreted in clinical practice (normal or high, with a different threshold for current smokers), even though the dichotomized variable keeps less information than the continuous one. The composite response was selected instead of the response by MRI, as it combines both clinical assessments and showed a similar association and agreement with the response group (see Kappa statistic). The rest of the selected candidates were weakly correlated (|rho| \< 0.35), and their VIF was below 2 in both time points, so no relevant collinearity was observed. The candidates for the models were high basal CEA, basal KLRG1-CD28+, *Blautia_A*, glucose and obesity at basal, and the composite response, the CD11b+PDL1+ change and the KLRG1-CD28+ change at post-NAT.
 
 ## Selected models
 
-The candidate variables were evaluated alone and combined in pairs. Basal models only include variables measured before treatment. Post-NAT models include the post-NAT candidates alone, in pairs and combined with the basal candidates CEA and KLRG1-CD28+.
+The candidate variables were evaluated alone and combined in pairs. Basal models only include variables measured before treatment. Post-NAT models include the post-NAT candidates alone, in pairs and combined with the basal candidates high CEA and KLRG1-CD28+.
 
 ```{r}
 #| label: tbl-data-integration-models
@@ -2620,7 +2620,7 @@ models_vars <- c(
 models_vars_postNAT <- c(
   as.list(candidates_postNAT),
   combn(candidates_postNAT, 2, simplify = FALSE),
-  lapply(candidates_postNAT, function(v) c("logCEA_1", v)),
+  lapply(candidates_postNAT, function(v) c("CEA_high", v)),
   lapply(candidates_postNAT, function(v) c("klrg1_basal", v)))
 
 firth_models <- c(
@@ -2630,13 +2630,13 @@ firth_models <- c(
 firth_models_table(firth_models, var_labels)
 ```
 
-**Basal models.** Combining two basal candidates increased the AUC from 0.64–0.73 to 0.76–0.83. The best models were basal KLRG1-CD28+ combined with glucose (AUC 0.83, LOOCV 0.78; n = 55, 17 Responders), with *Blautia_A* (AUC 0.83, LOOCV 0.78; n = 48, 13 Responders) or with basal CEA (AUC 0.81, LOOCV 0.78; n = 54, 17 Responders), with both variables significant in the three models. Basal KLRG1-CD28+ was part of the best models and remained significant in all its combinations. The models with *Blautia_A* include fewer patients (50, with 13 Responders), since microbiota data were not available for all patients. In addition, *Blautia_A* was identified by ANCOM-BC2 among many genera compared in the same samples used here to build the models, so its performance is probably overestimated and should be confirmed in an independent cohort. Glucose was an unexpected finding. Therefore, **basal CEA + basal KLRG1-CD28+** was proposed as the basal model, as both variables are measured before treatment, CEA is already used in clinical practice, and it includes the largest number of patients among the best models.
+**Basal models.** Combining two basal candidates increased the AUC from 0.63–0.73 to 0.73–0.83. The best models were basal KLRG1-CD28+ combined with glucose (AUC 0.83, LOOCV 0.78; n = 55, 17 Responders), with *Blautia_A* (AUC 0.83, LOOCV 0.78; n = 48, 13 Responders) or with high basal CEA (AUC 0.79, LOOCV 0.72; n = 54, 17 Responders), with both variables significant in the three models. Basal KLRG1-CD28+ was part of the best models and remained significant in all its combinations. The models with *Blautia_A* include fewer patients (50, with 13 Responders), since microbiota data were not available for all patients. In addition, *Blautia_A* was identified by ANCOM-BC2 among many genera compared in the same samples used here to build the models, so its performance is probably overestimated and should be confirmed in an independent cohort. Glucose was an unexpected finding. Therefore, **high basal CEA + basal KLRG1-CD28+** was proposed as the basal model, as both variables are measured before treatment, CEA is already used in clinical practice (as normal or high), and it includes the largest number of patients among the best models.
 
-**Post-NAT models.** The best model was **basal KLRG1-CD28+ + CD11b+PDL1+ change** (AUC 0.88, LOOCV 0.82, optimism-corrected 0.87; n = 46, 14 Responders), with both variables significant (p = 0.004 and 0.002). The composite response alone had a lower discrimination (AUC 0.68), and its combination with the KLRG1-CD28+ change reached an AUC of 0.83. This model requires both blood samples, so it can only be applied at the end of neoadjuvant therapy.
+**Post-NAT models.** The best model was **basal KLRG1-CD28+ + CD11b+PDL1+ change** (AUC 0.88, LOOCV 0.82, optimism-corrected 0.87; n = 46, 14 Responders), with both variables significant (p = 0.004 and 0.002). The composite response alone had a lower discrimination (AUC 0.65), and its combination with the KLRG1-CD28+ change reached an AUC of 0.82. This model requires both blood samples, so it can only be applied at the end of neoadjuvant therapy.
 
-### Comparison with CEA and CEA + smoking
+### Comparison with CEA
 
-Basal CEA is already measured in clinical practice, and its interpretation takes into account the smoking status. Therefore, the proposed models were compared with two reference models: (1) basal CEA alone and (2) basal CEA + smoking (current smoker), in the same patients. The AUC 95% CI and the 95% CI of the differences in AUC between models were obtained with 1,000 stratified bootstrap samples.
+Basal CEA is already measured in clinical practice, and its interpretation takes into account the smoking status. Therefore, the proposed models were compared with two reference models, in the same patients: (1) high basal CEA according to smoking status (normal as reference), which is how CEA is interpreted in clinical practice, and (2) basal CEA as a continuous variable adjusted by smoking (current smoker), which keeps all the information of CEA. In the basal comparison, a fourth model with continuous basal CEA + basal KLRG1-CD28+ was added, to evaluate how much discrimination the proposed model loses when CEA is dichotomized. The AUC 95% CI and the 95% CI of the differences in AUC between models were obtained with 1,000 stratified bootstrap samples.
 
 ```{r}
 #| label: data-integration-comparison
@@ -2644,20 +2644,21 @@ Basal CEA is already measured in clinical practice, and its interpretation takes
 
 comparison_basal <- compare_firth_models(
   data_integration,
-  list("1. CEA basal"                         = "logCEA_1",
-       "2. CEA basal + smoking"               = c("logCEA_1", "smoker"),
-       "3. CEA basal + KLRG1-CD28+ basal"     = c("logCEA_1", "klrg1_basal")))
+  list("1. High CEA basal"                              = "CEA_high",
+       "2. CEA basal (continuous) + smoking"           = c("logCEA_1", "smoker"),
+       "3. High CEA basal + KLRG1-CD28+ basal"         = c("CEA_high", "klrg1_basal"),
+       "4. CEA basal (continuous) + KLRG1-CD28+ basal" = c("logCEA_1", "klrg1_basal")))
 
 comparison_postNAT <- compare_firth_models(
   data_integration,
-  list("1. CEA basal"                                   = "logCEA_1",
-       "2. CEA basal + smoking"                         = c("logCEA_1", "smoker"),
-       "3. KLRG1-CD28+ basal + CD11b+PDL1+ change"      = c("klrg1_basal", "cd11_change")))
+  list("1. High CEA basal"                              = "CEA_high",
+       "2. CEA basal (continuous) + smoking"           = c("logCEA_1", "smoker"),
+       "3. KLRG1-CD28+ basal + CD11b+PDL1+ change"     = c("klrg1_basal", "cd11_change")))
 ```
 
 ```{r}
 #| label: tbl-data-integration-comparison
-#| tbl-cap: "Comparison of the proposed models with basal CEA and with basal CEA + smoking in the same patients. Basal model: patients with CEA, smoking status and KLRG1-CD28+ available. Post-NAT model: patients with CEA, smoking status, KLRG1-CD28+ and CD11b+PDL1+ change available. AUC and AUC differences with 95% bootstrap CI (1,000 stratified samples)."
+#| tbl-cap: "Comparison of the proposed models with high basal CEA and with continuous basal CEA + smoking in the same patients. Basal model: patients with CEA, smoking status and KLRG1-CD28+ available; model 4 (continuous CEA + KLRG1-CD28+) is shown as a sensitivity analysis of the proposed model with CEA as a continuous variable. Post-NAT model: patients with CEA, smoking status, KLRG1-CD28+ and CD11b+PDL1+ change available. AUC and AUC differences with 95% bootstrap CI (1,000 stratified samples)."
 
 bind_rows(comparison_basal$table %>% mutate(`Proposed model` = "Basal", .before = 1),
           comparison_postNAT$table %>% mutate(`Proposed model` = "Post-NAT", .before = 1)) %>%
@@ -2671,7 +2672,7 @@ bind_rows(comparison_basal$table %>% mutate(`Proposed model` = "Basal", .before 
 
 ```{r}
 #| label: fig-data-integration-roc
-#| fig-cap: "ROC curves of basal CEA, basal CEA + smoking and the proposed models in the same patients. A - basal model (CEA + KLRG1-CD28+). B - post-NAT model (KLRG1-CD28+ basal + CD11b+PDL1+ change)."
+#| fig-cap: "ROC curves of high basal CEA, continuous basal CEA + smoking and the proposed models in the same patients. A - basal model (high CEA + KLRG1-CD28+, orange), and the same model with CEA as a continuous variable (blue). B - post-NAT model (KLRG1-CD28+ basal + CD11b+PDL1+ change)."
 #| fig-width: 12
 #| fig-height: 6.5
 
@@ -2685,11 +2686,11 @@ ggarrange(A, B,
           ncol = 2, nrow = 1)
 ```
 
-**Basal model.** In the same 49 patients (16 Responders), adding smoking to basal CEA did not improve the discrimination (AUC 0.77 vs 0.78; difference +0.01, 95% CI -0.03 to +0.06), and smoking was not associated with the response in the model (p = 0.37). The model with basal CEA + basal KLRG1-CD28+ reached an AUC of 0.83 (LOOCV 0.79, optimism-corrected 0.81), higher than CEA alone (+0.06, 95% CI -0.03 to +0.16) and CEA + smoking (+0.05, 95% CI -0.06 to +0.17), although the 95% CIs of the differences included zero.
+**Basal model.** In the same 54 patients (17 Responders), high basal CEA alone had a low discrimination (AUC 0.62, 95% CI 0.53–0.70; p = 0.052), as only 1 of the 17 Responders had a high CEA. Continuous CEA + smoking had a higher AUC (0.73; difference +0.11, 95% CI -0.01 to +0.23), which reflects the information lost when CEA is dichotomized; smoking was not associated with the response in this model (p = 0.53). The model with high basal CEA + basal KLRG1-CD28+ reached an AUC of 0.79 (LOOCV 0.72, optimism-corrected 0.79), significantly higher than high CEA alone (+0.17, 95% CI +0.06 to +0.28) and higher than continuous CEA + smoking, although in this case the 95% CI of the difference included zero (+0.07, 95% CI -0.09 to +0.22). With CEA as a continuous variable, the model with basal KLRG1-CD28+ reached an AUC of 0.81 (LOOCV 0.78, optimism-corrected 0.80), with both variables significant (p = 0.006 for both), only slightly higher than the proposed model with high CEA (+0.02, 95% CI -0.05 to +0.09). Therefore, dichotomizing CEA hardly reduces the discrimination of the model, while it makes it easier to interpret in clinical practice.
 
-**Post-NAT model.** In the same 40 patients (13 Responders), the model with basal KLRG1-CD28+ + CD11b+PDL1+ change reached an AUC of 0.86 (LOOCV 0.78, optimism-corrected 0.83), compared with 0.75 for CEA alone and 0.76 for CEA + smoking (differences +0.11, 95% CI -0.06 to +0.28, and +0.10, 95% CI -0.07 to +0.27).
+**Post-NAT model.** In the same 45 patients (14 Responders), the model with basal KLRG1-CD28+ + CD11b+PDL1+ change reached an AUC of 0.87 (LOOCV 0.81, optimism-corrected 0.86), compared with 0.61 for high CEA and 0.70 for continuous CEA + smoking (differences +0.26, 95% CI +0.07 to +0.42, and +0.18, 95% CI -0.00 to +0.36).
 
-**Interpretation.** Basal KLRG1-CD28+ was the most consistent biomarker, as it was part of the best models both at basal and post-NAT. The proposed models showed higher AUCs than CEA alone and CEA + smoking, both in the apparent and in the internally validated AUCs, but the differences were not statistically significant, probably due to the small number of patients. These results come from a small cohort, the candidates were selected from many comparisons performed in the same patients, and the validation is only internal, so the performance in new patients will probably be lower. The models should be validated in an independent cohort before any clinical use.
+**Interpretation.** Basal KLRG1-CD28+ was the most consistent biomarker, as it was part of the best models both at basal and post-NAT. The proposed models showed higher AUCs than high CEA and continuous CEA + smoking, both in the apparent and in the internally validated AUCs. The differences were significant compared with high CEA, but not compared with continuous CEA + smoking, probably due to the small number of patients. These results come from a small cohort, the candidates were selected from many comparisons performed in the same patients, and the validation is only internal, so the performance in new patients will probably be lower. The models should be validated in an independent cohort before any clinical use.
 
 # Conclusions
 
@@ -2697,13 +2698,13 @@ ggarrange(A, B,
 
 **Treatment scheme.** The treatment scheme differs between groups: 89% of Responders received the RAPIDO scheme, compared with 56% of Non-responders (p = 0.029). This is an important confounder for the rest of the variables, especially for those measured after the start of treatment.
 
-**Basal CEA.** Basal CEA was lower in Responders (median 2 vs 4 ng/mL, p = 0.006). This difference was not explained by tumour burden or smoking status, as it remained significant after adjusting for the TN classification and smoking (p = 0.046) and for the MRI tumour volume and smoking (p = 0.020), and none of these factors was associated with basal CEA. CEA after neoadjuvant therapy was only available in 22 patients and did not differ between groups.
+**Basal CEA.** Basal CEA was lower in Responders (median 2 vs 4 ng/mL, p = 0.006), and high CEA according to smoking status was less frequent in Responders (6% vs 31%, p = 0.044). This difference was not explained by tumour burden or smoking status: none of these factors was associated with basal CEA, the effect of response did not change after adjusting for the TN classification and smoking (p = 0.056), and it remained significant after adjusting for the MRI tumour volume and smoking (p = 0.045). CEA after neoadjuvant therapy was only available in 22 patients and did not differ between groups.
 
 **Other variables.** Basal glucose was lower in Responders (median 85 vs 93 mg/dL, p = 0.020), and obesity (BMI ≥ 30) was more frequent in Responders (56% vs 27%, p = 0.034), although the BMI categories as a whole did not differ (p = 0.13). The rest of the clinical and tumour characteristics at diagnosis (TNM, EMVI, MMR status, sex, age, blood counts, NLR) did not differ between groups.
 
 ## MRI and endoscopy
 
-**Clinical response assessment.** The agreement between the response assessed by MRI and the response group was fair (kappa = 0.34, p = 0.01), with a high specificity (0.88) but a low sensitivity (0.44). The agreement with endoscopy was slight and not significant (kappa = 0.13). The composite response combining MRI and endoscopy showed the highest agreement (kappa = 0.36, p = 0.006), increasing the sensitivity to 0.56 at the expense of a lower specificity (0.80). The agreement may be overestimated, as the Watch and Wait patients were classified as Responders based on the clinical assessment; in the patients with a Mandard score, the agreement was very low (kappa = 0.10 for MRI and −0.05 for endoscopy).
+**Clinical response assessment.** The agreement between the response assessed by MRI and the response group was fair (kappa = 0.32, p = 0.013), with a high specificity (0.88) but a low sensitivity (0.41). The agreement with endoscopy was slight and not significant (kappa = 0.13). The composite response combining MRI and endoscopy showed a similar agreement (kappa = 0.31, p = 0.017), increasing the sensitivity to 0.50 at the expense of a lower specificity (0.80). The agreement may be overestimated, as the Watch and Wait patients were classified as Responders based on the clinical assessment; in the patients with a Mandard score, the agreement was very low (kappa = 0.08 for MRI, −0.04 for endoscopy and −0.02 for the composite response).
 
 **Diffusion and volume.** No diffusion parameter differed between groups. Basal tumour volume was similar in both groups (median 6.0 vs 5.9 cm^3^), but Responders showed a greater reduction of tumour volume after neoadjuvant therapy (median −86% vs −69%, p = 0.046).
 
@@ -2749,14 +2750,14 @@ ctDNA did not differ between response groups, neither in the detection of varian
 
 ## Data integration
 
-**Candidate biomarkers.** In the univariate analysis, the variables most associated with the response before treatment were basal CEA, basal KLRG1-CD28+ and the presence of *Blautia_A* (AUC 0.72–0.73), followed by glucose and obesity; after neoadjuvant therapy, the CD11b+PDL1+ change, the composite response by MRI and endoscopy and the KLRG1-CD28+ change (AUC 0.68–0.74). These candidates provide independent information, as they were not correlated with each other (VIF \< 2).
+**Candidate biomarkers.** In the univariate analysis, the variables most associated with the response before treatment were basal CEA, basal KLRG1-CD28+ and the presence of *Blautia_A* (AUC 0.72–0.73), followed by glucose and obesity; after neoadjuvant therapy, the CD11b+PDL1+ change, the KLRG1-CD28+ change and the composite response by MRI and endoscopy (AUC 0.65–0.74). For the models, CEA was used as a dichotomous variable (high CEA according to smoking status), as it is interpreted in clinical practice. These candidates provide independent information, as they were not correlated with each other (VIF \< 2).
 
 **Proposed models.** Combining two biomarkers increased the discrimination compared with each biomarker alone:
 
--   **Basal model (before treatment): basal CEA + basal KLRG1-CD28+** (AUC 0.81, LOOCV 0.78, optimism-corrected 0.80; n = 54, 17 Responders). In the same patients, it reached an AUC of 0.83, compared with 0.77 for CEA alone and 0.78 for CEA + smoking. Smoking did not add information to CEA.
--   **Post-NAT model (end of neoadjuvant therapy): basal KLRG1-CD28+ + CD11b+PDL1+ change** (AUC 0.88, LOOCV 0.82, optimism-corrected 0.87; n = 46, 14 Responders). In the same patients, it reached an AUC of 0.86, compared with 0.75 for CEA alone and 0.76 for CEA + smoking.
+-   **Basal model (before treatment): high basal CEA + basal KLRG1-CD28+** (AUC 0.79, LOOCV 0.72, optimism-corrected 0.79; n = 54, 17 Responders), compared with 0.62 for high CEA alone and 0.73 for continuous CEA + smoking in the same patients. Smoking did not add information to CEA. With CEA as a continuous variable, the model reached a similar AUC (0.81), so dichotomizing CEA hardly reduces its discrimination.
+-   **Post-NAT model (end of neoadjuvant therapy): basal KLRG1-CD28+ + CD11b+PDL1+ change** (AUC 0.88, LOOCV 0.82, optimism-corrected 0.87; n = 46, 14 Responders). In the same 45 patients with CEA available, it reached an AUC of 0.87, compared with 0.61 for high CEA and 0.70 for continuous CEA + smoking.
 
-**Interpretation.** Basal KLRG1-CD28+ was the most consistent biomarker of this study, as it was associated with the response at basal, it remained significant in all its combinations, and it was part of the best models both before treatment and at the end of neoadjuvant therapy. The proposed models showed higher AUCs than CEA alone and CEA + smoking, both in the apparent and in the internally validated AUCs, but the differences were not statistically significant, probably due to the small number of patients. Therefore, the combination of basal KLRG1-CD28+ with basal CEA (before treatment) or with the change of CD11b+PDL1+ (after treatment) is a promising approach to identify the patients who will respond to neoadjuvant therapy, which should be validated in an independent cohort.
+**Interpretation.** Basal KLRG1-CD28+ was the most consistent biomarker of this study, as it was associated with the response at basal, it remained significant in all its combinations, and it was part of the best models both before treatment and at the end of neoadjuvant therapy. The proposed models showed higher AUCs than high CEA and continuous CEA + smoking, both in the apparent and in the internally validated AUCs; the differences were significant compared with high CEA, but not compared with continuous CEA + smoking, probably due to the small number of patients. Therefore, the combination of basal KLRG1-CD28+ with high basal CEA (before treatment) or with the change of CD11b+PDL1+ (after treatment) is a promising approach to identify the patients who will respond to neoadjuvant therapy, which should be validated in an independent cohort.
 
 # Limitations
 
