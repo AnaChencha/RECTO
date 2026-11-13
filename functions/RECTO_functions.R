@@ -2458,6 +2458,31 @@ auc_boot <- function(scores, y, B = 1000, seed = 123) {
     sapply(scores, function(s) auc_value(s[idx], y[idx]))})}
 
 
+#Punto de corte óptimo (índice de Youden) con su sensibilidad y especificidad
+youden_cutoff <- function(score, y) {
+  thr <- sort(unique(score))
+  youden <- sapply(thr, function(t) mean(score[y == 1] >= t) + mean(score[y == 0] < t) - 1)
+  cut <- thr[which.max(youden)]
+  c(cutoff = cut, sens = mean(score[y == 1] >= cut), spec = mean(score[y == 0] < cut))}
+
+
+#IC 95% del punto de corte por bootstrap estratificado (corte re-estimado en cada muestra)
+#y de la sensibilidad y especificidad en ese corte con el método exacto de Clopper-Pearson
+youden_boot <- function(score, y, B = 1000, seed = 123) {
+  set.seed(seed)
+  cut_boot <- replicate(B, {
+    idx <- c(sample(which(y == 1), replace = TRUE), sample(which(y == 0), replace = TRUE))
+    youden_cutoff(score[idx], y[idx])[["cutoff"]]})
+  cut <- youden_cutoff(score, y)[["cutoff"]]
+  tp <- sum(score[y == 1] >= cut)
+  tn <- sum(score[y == 0] < cut)
+  ci_sens <- binom.test(tp, sum(y == 1))$conf.int
+  ci_spec <- binom.test(tn, sum(y == 0))$conf.int
+  c(cutoff = sprintf("%.2f (%.2f–%.2f)", cut, quantile(cut_boot, 0.025), quantile(cut_boot, 0.975)),
+    sens   = sprintf("%.2f (%.2f–%.2f)", tp / sum(y == 1), ci_sens[1], ci_sens[2]),
+    spec   = sprintf("%.2f (%.2f–%.2f)", tn / sum(y == 0), ci_spec[1], ci_spec[2]))}
+
+
 #Comparación de modelos de Firth en los mismos pacientes (AUC, validación interna y diferencias de AUC)
 compare_firth_models <- function(df, models_vars, outcome = "good", B = 1000, seed = 123) {
   df_cmp <- df %>% 
@@ -2481,4 +2506,8 @@ compare_firth_models <- function(df, models_vars, outcome = "good", B = 1000, se
     `AUC difference vs model 1 (95% CI)` = sapply(seq_along(models), diff_ci, ref = 1),
     `AUC difference vs model 2 (95% CI)` = sapply(seq_along(models), diff_ci, ref = 2),
     check.names = FALSE, row.names = NULL)
+  youden <- map(scores, ~ youden_boot(plogis(.x), y, B = B, seed = seed))
+  table$`Optimal cut-off (95% CI)` <- map_chr(youden, "cutoff")
+  table$`Sensitivity (95% CI)` <- map_chr(youden, "sens")
+  table$`Specificity (95% CI)` <- map_chr(youden, "spec")
   list(table = table, models = models, scores = scores, y = y, data = df_cmp)}
