@@ -2476,11 +2476,16 @@ youden_boot <- function(score, y, B = 1000, seed = 123) {
   cut <- youden_cutoff(score, y)[["cutoff"]]
   tp <- sum(score[y == 1] >= cut)
   tn <- sum(score[y == 0] < cut)
-  ci_sens <- binom.test(tp, sum(y == 1))$conf.int
-  ci_spec <- binom.test(tn, sum(y == 0))$conf.int
+  fp <- sum(score[y == 0] >= cut)
+  fn <- sum(score[y == 1] < cut)
+  prop_ci <- function(x, n) {
+    ci <- binom.test(x, n)$conf.int
+    sprintf("%.2f (%.2f–%.2f)", x / n, ci[1], ci[2])}
   c(cutoff = sprintf("%.2f (%.2f–%.2f)", cut, quantile(cut_boot, 0.025), quantile(cut_boot, 0.975)),
-    sens   = sprintf("%.2f (%.2f–%.2f)", tp / sum(y == 1), ci_sens[1], ci_sens[2]),
-    spec   = sprintf("%.2f (%.2f–%.2f)", tn / sum(y == 0), ci_spec[1], ci_spec[2]))}
+    sens   = prop_ci(tp, tp + fn),
+    spec   = prop_ci(tn, tn + fp),
+    ppv    = prop_ci(tp, tp + fp),
+    npv    = prop_ci(tn, tn + fn))}
 
 
 #Comparación de modelos de Firth en los mismos pacientes (AUC, validación interna y diferencias de AUC)
@@ -2507,7 +2512,13 @@ compare_firth_models <- function(df, models_vars, outcome = "good", B = 1000, se
     `AUC difference vs model 2 (95% CI)` = sapply(seq_along(models), diff_ci, ref = 2),
     check.names = FALSE, row.names = NULL)
   youden <- map(scores, ~ youden_boot(plogis(.x), y, B = B, seed = seed))
-  table$`Optimal cut-off (95% CI)` <- map_chr(youden, "cutoff")
-  table$`Sensitivity (95% CI)` <- map_chr(youden, "sens")
-  table$`Specificity (95% CI)` <- map_chr(youden, "spec")
-  list(table = table, models = models, scores = scores, y = y, data = df_cmp)}
+  table_cutoff <- data.frame(
+    Model = names(models_vars),
+    `n (Responders)` = paste0(nrow(df_cmp), " (", sum(y), ")"),
+    `Optimal cut-off (95% CI)` = map_chr(youden, "cutoff"),
+    `Sensitivity (95% CI)` = map_chr(youden, "sens"),
+    `Specificity (95% CI)` = map_chr(youden, "spec"),
+    `PPV (95% CI)` = map_chr(youden, "ppv"),
+    `NPV (95% CI)` = map_chr(youden, "npv"),
+    check.names = FALSE, row.names = NULL)
+  list(table = table, table_cutoff = table_cutoff, models = models, scores = scores, y = y, data = df_cmp)}
