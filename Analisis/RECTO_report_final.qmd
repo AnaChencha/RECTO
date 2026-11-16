@@ -2075,6 +2075,8 @@ Core microbiome features are identified as taxa present in \>=70% of samples of 
 - **Responders Exclusive**: taxon that meets the core criteria in Responders, and is found in \<30% of Non-responders.
 - **Non-responders Exclusive**: taxon that meets the core criteria in Non-responders, and is found in \<30% of Responders.
 
+The core microbiome analysis compares the prevalence of each taxon (percentage of samples in which its relative abundance is \>0.1%), whereas ANCOM-BC2 compares its abundance. Therefore, a taxon can differ between groups in the number of patients that carry it without differing in its amount when present, which is not detected by ANCOM-BC2. Differences in prevalence between Responders and Non-responders are tested with Fisher's exact test (number of samples with relative abundance \>0.1% in each group), and p-values are adjusted for multiple comparisons with the Benjamini-Hochberg method (p adj) over the genera with relative abundance \>0.1% in at least 10% of the samples (the same prevalence filter used in ANCOM-BC2), not only those shown in the tables. Core Status categories depend on the chosen thresholds: a taxon can be labelled as exclusive while being present at lower abundance in most samples of the other group.
+
 
 ### Genus
 
@@ -2086,7 +2088,7 @@ Core microbiome features are identified as taxa present in \>=70% of samples of 
 core_table_genus_basal <- core_microbiome(ps_genus_basal, prevalence_filter = 0.70, abundance_filter = 0.001)
 
 core_table_genus_basal %>%
-  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
+  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Fisher p` = fisher_p, `p adj (BH)` = fisher_p_adj, `Core Status` = core) %>%
   knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.3: Core microbiome membership at genus level. Basal") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
 
@@ -2101,7 +2103,7 @@ plot_core_microbiome(ps_genus_basal, title = "Bacterial Core Structure - Genus L
 core_table_genus_pre_surgery <- core_microbiome(ps_genus_pre_surgery, prevalence_filter = 0.70, abundance_filter = 0.001)
 
 core_table_genus_pre_surgery %>%
-  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Core Status` = core) %>%
+  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Fisher p` = fisher_p, `p adj (BH)` = fisher_p_adj, `Core Status` = core) %>%
   knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.4: Core microbiome membership at genus level. Post-NAT") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
 

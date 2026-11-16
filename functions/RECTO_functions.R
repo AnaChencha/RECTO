@@ -1306,7 +1306,7 @@ beta_diversity_bray_curtis_matrix_QIIME2 <- function(qza_path) {
 
 ## 4.Core microbiome analysis----
 
-core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter = 0.001, exclusivity_filter = 0.30, type = NULL) {
+core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter = 0.001, exclusivity_filter = 0.30, min_prevalence = 0.10, type = NULL) {
   
   ps_rel <- transform_sample_counts(ps, function(x) x / sum(x))
   
@@ -1351,11 +1351,23 @@ core_microbiome <- function(ps, prevalence_filter = 0.70, abundance_filter = 0.0
     
     df_good <- calc_stats(ps_good) %>% rename(prevalence_good = prevalence, mean_abundance_good = mean_abundance)
     df_bad  <- calc_stats(ps_bad)  %>% rename(prevalence_bad = prevalence, mean_abundance_bad = mean_abundance)
-    
+
+    n_good <- nsamples(ps_good)
+    n_bad  <- nsamples(ps_bad)
+
+    #Test de Fisher sobre la prevalencia (n de muestras con abundancia > abundance_filter) entre Responders y Non-responders
+    #Solo se testan los taxones con abundancia > abundance_filter en al menos min_prevalence de las muestras (mismo filtro de prevalencia que ANCOMBC2, prv_cut = 0.10)
+    #El ajuste por comparaciones múltiples (BH) se hace sobre todos esos taxones, antes de filtrar por core
     df <- full_join(df_good, df_bad, by = "OTU") %>%
       left_join(taxonomy_table, by = "OTU") %>%
       select(Taxon = Taxon_Clean, Taxon_Full = Taxon_Limpio, OTU, everything()) %>%
       mutate(across(where(is.numeric), ~replace_na(., 0))) %>%
+      mutate(n_present_good = round(prevalence_good * n_good / 100),
+             n_present_bad  = round(prevalence_bad * n_bad / 100)) %>%
+      filter((n_present_good + n_present_bad) / (n_good + n_bad) >= min_prevalence) %>%
+      mutate(fisher_p = map2_dbl(n_present_good, n_present_bad, function(a, b) {
+               fisher.test(matrix(c(a, n_good - a, b, n_bad - b), nrow = 2))$p.value}),
+             fisher_p_adj = p.adjust(fisher_p, method = "BH")) %>%
       filter(prevalence_good >= umbral_pct | prevalence_bad >= umbral_pct) %>%
       mutate(core = case_when(
         prevalence_good >= umbral_pct & prevalence_bad >= umbral_pct ~ "Shared Core",
