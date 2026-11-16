@@ -1198,6 +1198,8 @@ core_table_genus_pre_surgery %>%
 plot_core_microbiome(ps_genus_pre_surgery, title = "Bacterial Core Structure - Genus Level Post-NAT")
 ```
 
+**Results.** No difference in prevalence between Responders and Non-responders remained significant after correction for multiple comparisons (minimum p adj = 0.60 at basal and 0.10 at post-NAT), so these results are exploratory. The most consistent is *Coprococcus_A_121497*, more prevalent in Responders at basal (76.9% vs 25.0%, p = 0.005) and at post-NAT (71.4% vs 15.0%, p = 0.001), where it was also enriched in Responders according to ANCOM-BC2 (q = 0.042). At post-NAT, *Sutterella* was found in 85.7% of Responders and 25.0% of Non-responders (p = 0.001), although ANCOM-BC2 did not detect differences in its abundance (LFC = 0.01, q = 1): it differs in the number of patients that carry it, not in its amount when present. *Intestinibacter* was the only genus more prevalent in Non-responders (post-NAT 70.0% vs 21.4%, p = 0.013); like *Porcincola* (more prevalent in Responders, 78.6% vs 25.0%, p = 0.005), it is labelled as exclusive because of the 0.1% abundance threshold, although it is present at lower abundance in most samples of the other group. Among the genera not shown in the tables (prevalence < 70% in both groups), *Blautia_A_141780*, one of the main candidates from ANCOM-BC2, was also more prevalent in Responders (basal 46.2% vs 5.0%, p = 0.008; post-NAT 42.9% vs 5.0%, p = 0.012).
+
 ## 5.Dysbiosis analysis
 
 Dysbiosis is evaluated through two classical ratios between dominant gut bacterial groups, calculated from relative abundances (read counts of each taxon divided by the total reads of the sample):\
