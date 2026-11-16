@@ -2552,6 +2552,120 @@ plot_pcoa(
   title = "Bray Curtis distance - Post-NAT")
 ```
 
+## 8.Subanalysis Nuria Mulet
+
+**Additional analysis, not included in the conclusions.** Following the discussion with Nuria Mulet, whose group has described differences between Responders and Non-responders in *Fusobacterium nucleatum*, *Parvimonas micra* and *Bacteroides fragilis*, these three species were explored in our cohort, separately and all together (sum of the three relative abundances). The species were identified at ASV level (non-rarefied ASVs, relative abundance) with the Greengenes2/GTDB taxonomy:
+
+- ***Fusobacterium nucleatum***: GTDB splits the classical *F. nucleatum* into several species (the former subspecies). To be comparable with the literature (qPCR or SILVA/NCBI taxonomy), *F. nucleatum* was considered in the broad sense: Fusobacterium_C nucleatum, animalis, vincentii and polymorphum.\
+- ***Parvimonas micra***: Parvimonas micra.\
+- ***Bacteroides fragilis***: Bacteroides_H_857956 fragilis.
+
+The relative abundances were compared between Responders and Non-responders at basal and post-NAT with a Wilcoxon rank-sum test, and p-values were adjusted with the Benjamini-Hochberg method within each moment (p-adjusted). The change between basal and post-NAT was calculated in patients with paired samples as log2((Post-NAT + 10^-6^) / (Basal + 10^-6^)), adding a pseudocount of 10^-6^ as in the Firmicutes/Bacteroidetes ratio, because the species are absent in many samples. A value of 0 indicates no change (including patients without the species in both samples). The change was compared between groups with a Wilcoxon rank-sum test and adjusted with the Benjamini-Hochberg method. The analyses were not adjusted by sex, since most abundances are zero or close to zero (the median regression is not informative), and sex was not associated with the abundance or the change of any species (Wilcoxon, all p-values \> 0.05).
+
+```{r}
+#| label: Nuria-species-basal-postNAT
+#| tbl-cap: Relative abundance (%) of Fusobacterium nucleatum (broad sense), Parvimonas micra and Bacteroides fragilis, separately and all together, at basal and post-NAT. Prevalence - number of samples in which the species is present / total samples. Median (Q1, Q3). p-value - Wilcoxon rank-sum test. p-adjusted - Benjamini-Hochberg within each moment. p-values \< 0.05 are highlighted in green
+
+species_nuria <- list(
+  "Fusobacterium nucleatum" = c("Fusobacterium_C nucleatum", "Fusobacterium_C animalis", "Fusobacterium_C vincentii", "Fusobacterium_C polymorphum"),
+  "Parvimonas micra" = "Parvimonas micra",
+  "Bacteroides fragilis" = "Bacteroides_H_857956 fragilis")
+
+ps_ASVs_rel <- transform_sample_counts(ps_ASVs, function(x) x / sum(x))
+abundancia_ASVs <- as(otu_table(ps_ASVs_rel), "matrix")
+if(!taxa_are_rows(ps_ASVs_rel)) abundancia_ASVs <- t(abundancia_ASVs)
+especie_ASVs <- as.character(tax_table(ps_ASVs_rel)[, "Species"])
+
+nuria_df <- map_dfc(species_nuria, ~ colSums(abundancia_ASVs[especie_ASVs %in% .x, , drop = FALSE])) %>%
+  mutate(`All together` = rowSums(across(everything())),
+         sample = sample_names(ps_ASVs_rel)) %>%
+  left_join(data.frame(sample_data(ps_ASVs_rel)) %>% rownames_to_column("sample") %>% select(sample, patient_id, moment, Sex, response),
+            by = "sample") %>%
+  drop_na(moment, response) %>%
+  pivot_longer(cols = c(names(species_nuria), `All together`), names_to = "Species", values_to = "abundance") %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         Species = factor(Species, levels = c(names(species_nuria), "All together")))
+
+nuria_medianas <- nuria_df %>%
+  group_by(moment, Species, response) %>%
+  summarise(prevalence = sprintf("%d/%d", sum(abundance > 0), n()),
+            median_IQR = sprintf("%.3f (%.3f, %.3f)", 100 * median(abundance), 100 * quantile(abundance, 0.25), 100 * quantile(abundance, 0.75)),
+            .groups = "drop") %>%
+  pivot_wider(names_from = response, values_from = c(prevalence, median_IQR), names_vary = "slowest")
+
+nuria_wilcoxon <- nuria_df %>%
+  nest(data = -c(moment, Species)) %>%
+  mutate(test = purrr::map(.x = data, ~wilcox.test(abundance ~ response, data = .x, exact = FALSE) %>% tidy)) %>%
+  unnest(test) %>%
+  group_by(moment) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  ungroup() %>%
+  select(moment, Species, p.value, p.adjust)
+
+Table_nuria <- nuria_medianas %>%
+  left_join(nuria_wilcoxon, by = c("moment", "Species")) %>%
+  mutate(across(c(p.value, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x)))) %>%
+  pivot_wider(names_from = moment,
+              values_from = -c(moment, Species),
+              names_glue = "{moment}_{.value}",
+              names_vary = "slowest") %>%
+  arrange(Species)
+
+Table_nuria %>%
+  knitr::kable(col.names = c("Species", rep(c("Prevalence", "Median (Q1, Q3)", "Prevalence", "Median (Q1, Q3)", "p-value", "p-adjusted"), 2)),
+               align = "lcccccccccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, rep(c("Non-responders" = 2, "Responders" = 2, "Wilcoxon" = 2), 2))) %>%
+  kableExtra::add_header_above(c(" " = 1, "Basal" = 6, "Post-NAT" = 6)) %>%
+  kableExtra::column_spec(6, background = p_color(Table_nuria$basal_p.value)) %>%
+  kableExtra::column_spec(7, background = p_color(Table_nuria$basal_p.adjust)) %>%
+  kableExtra::column_spec(12, background = p_color(Table_nuria$pre_surgery_p.value)) %>%
+  kableExtra::column_spec(13, background = p_color(Table_nuria$pre_surgery_p.adjust))
+
+```
+
+```{r}
+#| label: Nuria-species-changes-basal-postNAT
+#| tbl-cap: Change of Fusobacterium nucleatum (broad sense), Parvimonas micra and Bacteroides fragilis, separately and all together, between basal and post-NAT (log2 ratio Post-NAT/Basal, pseudocount 10^-6^) in patients with paired samples. Median (Q1, Q3). n - number of patients with paired samples. Prevalence - number of patients in which the species is present at basal and at post-NAT / total patients. p-value - Wilcoxon rank-sum test. p-adjusted - Benjamini-Hochberg. p-values \< 0.05 are highlighted in green
+
+nuria_cambios <- nuria_df %>%
+  select(patient_id, Sex, response, moment, Species, abundance) %>%
+  pivot_wider(names_from = moment, values_from = abundance) %>%
+  drop_na(basal, pre_surgery) %>%
+  mutate(log2_ratio = log2((pre_surgery + 1e-6) / (basal + 1e-6)))
+
+nuria_cambios_medianas <- nuria_cambios %>%
+  group_by(Species, response) %>%
+  summarise(n = n(),
+            prevalence = sprintf("%d/%d → %d/%d", sum(basal > 0), n(), sum(pre_surgery > 0), n()),
+            median_IQR = sprintf("%.2f (%.2f, %.2f)", median(log2_ratio), quantile(log2_ratio, 0.25), quantile(log2_ratio, 0.75)),
+            .groups = "drop") %>%
+  pivot_wider(names_from = response, values_from = c(n, prevalence, median_IQR), names_vary = "slowest")
+
+nuria_cambios_wilcoxon <- nuria_cambios %>%
+  nest(data = -Species) %>%
+  mutate(test = purrr::map(.x = data, ~wilcox.test(log2_ratio ~ response, data = .x, exact = FALSE) %>% tidy)) %>%
+  unnest(test) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  select(Species, p.value, p.adjust)
+
+Table_nuria_cambios <- nuria_cambios_medianas %>%
+  left_join(nuria_cambios_wilcoxon, by = "Species") %>%
+  mutate(across(c(p.value, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x)))) %>%
+  arrange(Species)
+
+Table_nuria_cambios %>%
+  knitr::kable(col.names = c("Species", rep(c("n", "Prevalence (basal → post-NAT)", "Median (Q1, Q3)"), 2), "p-value", "p-adjusted"),
+               align = "lcccccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Non-responders" = 3, "Responders" = 3, "Wilcoxon" = 2)) %>%
+  kableExtra::column_spec(8, background = p_color(Table_nuria_cambios$p.value)) %>%
+  kableExtra::column_spec(9, background = p_color(Table_nuria_cambios$p.adjust))
+
+```
+
+**Results.** The three species were present in our cohort, but at very low relative abundances (medians below 0.05% for each species). No differences were found between Responders and Non-responders, neither for each species separately nor all together, at basal or post-NAT (all p-adjusted \> 0.3). At post-NAT, *P. micra* was only detected in Non-responders (7/38 vs 0/15; p = 0.081). Regarding the change between basal and post-NAT, *B. fragilis* decreased more in Responders (median log2 ratio -0.66 vs 0.00; p = 0.026), but it was not significant after adjusting for multiple comparisons (p-adjusted = 0.105), and it is mainly explained by the higher number of Non-responders without *B. fragilis* in both samples (18/35 vs 2/12). Therefore, no clear signal was found for these species. Two limitations should be considered: the 16S rRNA sequencing has a limited resolution at species level (especially for *Fusobacterium*), and these low-abundance species are usually studied in tumour tissue or by qPCR, which are more sensitive.
+
 # Data integration
 
 **This is an exploratory analysis.** The aim was to evaluate whether a small number of biomarkers, measured with different techniques, could identify, alone or combined, the patients who will respond to neoadjuvant therapy.
