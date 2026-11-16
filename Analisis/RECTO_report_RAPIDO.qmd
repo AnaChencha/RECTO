@@ -1176,6 +1176,7 @@ The core microbiome analysis compares the prevalence of each taxon (percentage o
 core_table_genus_basal <- core_microbiome(ps_genus_basal, prevalence_filter = 0.70, abundance_filter = 0.001)
 
 core_table_genus_basal %>%
+  arrange(fisher_p) %>%
   select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Fisher p` = fisher_p, `p adj (BH)` = fisher_p_adj, `Core Status` = core) %>%
   knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.3: Core microbiome membership at genus level. Basal") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
@@ -1191,6 +1192,7 @@ plot_core_microbiome(ps_genus_basal, title = "Bacterial Core Structure - Genus L
 core_table_genus_pre_surgery <- core_microbiome(ps_genus_pre_surgery, prevalence_filter = 0.70, abundance_filter = 0.001)
 
 core_table_genus_pre_surgery %>%
+  arrange(fisher_p) %>%
   select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Fisher p` = fisher_p, `p adj (BH)` = fisher_p_adj, `Core Status` = core) %>%
   knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.4: Core microbiome membership at genus level. Post-NAT") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
