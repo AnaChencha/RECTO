@@ -2168,6 +2168,8 @@ plot_prevotella_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio
 
 ## 6.Differential Abundance Analysis - ANCOMBC2
 
+**Taxonomic nomenclature.** Taxonomy was assigned with Greengenes2, which follows GTDB nomenclature: letter suffixes (e.g. Blautia_A) denote GTDB-defined subdivisions of polyphyletic genera, and numeric suffixes (e.g. Blautia_A_141780 and Blautia_A_141781) distinguish distinct lineages sharing the same name. These lineages are analysed separately; in the literature (based on SILVA or NCBI taxonomy) they are usually reported only as the classical genus (e.g. *Blautia*, *Coprococcus*).
+
 **ANCOMBC2 (Analysis of Composition of Microbiome with Bias Correction 2)**:\
 - Estimates and introduces a **sample specific bias-correction** offset directly into a log-linear model to reconstruct the true absolute abundances.\
 - Adds a **variance regularization factor** to prevent rare, low-abundance taxa with tiny std errors from atificially scoring as highly significant.\
