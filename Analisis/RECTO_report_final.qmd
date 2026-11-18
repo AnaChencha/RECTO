@@ -171,7 +171,7 @@ The "Responders" group includes patients classified as TRG 1, as well as those u
 
 The "Non-responders" group comprises the remaining Mandard categories (TRG 2–5), patients who did not undergo surgery due to an incomplete response (refusal of surgery) in post-neoadjuvant assessments, and those who experienced a relapse under the W&W protocol.
 
-Based on this classification, the "Responders" group includes a total of 18 patients (11 TRG 1 and 7 without a Mandard score but with a follow-up of at least 1 year). The median follow-up of all Responders was **16.2 months (min 9.3, max 37.9)**, and **17.3 months (min 13.5, max 37.9)** in the 7 W&W patients without a Mandard score. The "Non-responders" group consists of 41 patients: 10 TRG2, 17 TRG3, 8 TRG4, 4 TRG5, and 2 who did not undergo surgery (1 W&W patient who relapsed and 1 patient who could not be operated on due to a poor response).
+Based on this classification, the "Responders" group includes a total of 18 patients (11 TRG 1 and 7 without a Mandard score but with a follow-up of at least 1 year). The median follow-up of the 7 W&W patients without a Mandard score, from the committee decision after neoadjuvant therapy, was **17.3 months (min 13.5, max 37.9)**. The "Non-responders" group consists of 41 patients: 10 TRG2, 17 TRG3, 8 TRG4, 4 TRG5, and 2 who did not undergo surgery (1 W&W patient who relapsed and 1 patient who could not be operated on due to a poor response). The median follow-up of all patients (Responders and Non-responders), from diagnosis, was **24.6 months (min 9.0, max 44.3)**.
 
 ![Flowchart of patients included in RECTO study.](../Docs/FlowChart_participants.jpg){width="100%"}
 

@@ -159,7 +159,7 @@ The "Responders" group includes patients classified as TRG 1, as well as those u
 
 The "Non-responders" group comprises the remaining Mandard categories (TRG 2–5), patients who did not undergo surgery due to an incomplete response (refusal of surgery) in post-neoadjuvant assessments, and those who experienced a relapse under the W&W protocol.
 
-A total of 42 patients were treated with the RAPIDO scheme, 3 of whom did not have an available response group and were excluded. Therefore, 39 patients were included in this subanalysis. The "Responders" group includes 16 patients (10 TRG 1 and 6 without a Mandard score but with a follow-up of at least 1 year). The median follow-up of all Responders was **17.3 months (min 9.3, max 37.9)**, and **18.8 months (min 13.5, max 37.9)** in the 6 W&W patients without a Mandard score. The "Non-responders" group consists of 23 patients, all of them with a Mandard score: 6 TRG2, 8 TRG3, 6 TRG4 and 3 TRG5.
+A total of 42 patients were treated with the RAPIDO scheme, 3 of whom did not have an available response group and were excluded. Therefore, 39 patients were included in this subanalysis. The "Responders" group includes 16 patients (10 TRG 1 and 6 without a Mandard score but with a follow-up of at least 1 year). The median follow-up of the 6 W&W patients without a Mandard score, from the committee decision after neoadjuvant therapy, was **18.8 months (min 13.5, max 37.9)**. The "Non-responders" group consists of 23 patients, all of them with a Mandard score: 6 TRG2, 8 TRG3, 6 TRG4 and 3 TRG5. The median follow-up of all patients (Responders and Non-responders), from diagnosis, was **26.1 months (min 12.9, max 44.3)**.
 
 Given the small sample size, especially in the Responders group, the results of this subanalysis should be considered exploratory.
 
@@ -176,8 +176,8 @@ As in the whole cohort, basal CEA was lower in Responders (p = 0.002), high CEA 
 Table_general <- recto_DB %>% 
   drop_na(response) %>% 
   mutate(obesity = if_else(IMC_cat == "obesity", "Yes", "No")) %>% 
-  select(Response = response, follow_up, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Obesity (BMI ≥ 30)` = obesity, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Chemotherapy administered` = QTesquema, 
-    dMMR, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, TN, TN_size, `Tumour location` = localizacion, `Involved margin` = margen_afectacion, EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Albumin_1 = albumina_1, Neutrophils_1 = neutrofilos_1, Lymphocytes_1 = linfocitos_1, Platelets_1 = plaquetas_1, NLR_1, CEA_1, CEA_1_dic) %>% 
+  select(Response = response, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Obesity (BMI ≥ 30)` = obesity, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, 
+    MMR, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, TN, TN_estadio, `Tumour location` = localizacion, `Involved margin` = margen_afectacion, EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    response_composite, `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Albumin_1 = albumina_1, Neutrophils_1 = neutrofilos_1, Lymphocytes_1 = linfocitos_1, Platelets_1 = plaquetas_1, NLR_1, CEA_1, CEA_1_dic) %>% 
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
@@ -186,48 +186,61 @@ Table_general
 
 ## Basal CEA, tumour stage and smoking status
 
-Basal CEA was lower in Responders. To evaluate whether this difference could be explained by tumour burden or smoking status, quantile regression on the median of log(CEA + 1) was performed. Tumour burden was evaluated with the TN classification (TN_size: small = T1-T3 with N0-N1; big = T4 or N2) in all patients and with the basal tumour volume by MRI (cm^3^) in the patients with available data. Each factor was evaluated alone, both together, and together with response. P-values were obtained with 1,000 bootstrap samples.
+Basal CEA was lower in Responders. To evaluate whether basal CEA is associated with the response independently of tumour burden and smoking status, Firth's penalized logistic regression was performed, with the response (being a Responder) as the dependent variable, as in the Data integration section of the main report. Basal CEA was log-transformed (log(CEA + 1)) due to its skewed distribution. Tumour burden was evaluated with the basal tumour volume by MRI (log(cm^3^)) in the patients with available data, and smoking status as current smoker (compared with non-smokers and former smokers). Basal CEA was evaluated alone, adjusted for each factor and adjusted for both; given the number of Responders with MRI tumour volume, the model with three variables is shown as a sensitivity analysis.
 
 ```{r}
-#| label: quantile-regression-CEA
-#| tbl-cap: Quantile regression on the median of log(CEA basal + 1) according to TN stage, MRI tumour volume, smoking status and response
-
-tau_val <- 0.5
-set.seed(123)
+#| label: firth-regression-CEA
+#| tbl-cap: "Firth's logistic regression to predict being a Responder with basal CEA, adjusted for MRI tumour volume and smoking status. OR: odds ratio of being a Responder per unit of each variable, with its 95% profile penalized likelihood CI. p-values < 0.05 are highlighted in green."
 
 CEA_datos <- recto_DB %>%
-  select(codigo_BB, CEA_1, response, TN_size, volumen_cm3_1, tabaco) %>%
   drop_na(response, CEA_1) %>%
-  mutate(logCEA_1 = log1p(CEA_1),
-         volumen_cm3_1 = as.numeric(volumen_cm3_1),
-         response = factor(response, levels = c("Non-responders", "Responders")),
-         TN_size = factor(TN_size, levels = c("small", "big")),
-         tabaco = factor(tabaco, levels = c("2.no", "1.si", "3.exfumador")))
+  transmute(
+    good        = as.integer(response == "Responders"),
+    logCEA_1    = log1p(CEA_1),
+    log_volume_1 = log(as.numeric(volumen_cm3_1)),
+    smoker      = case_when(tabaco == "1.si" ~ 1, !is.na(tabaco) ~ 0))
 
-CEA_ajustes <- tibble(
-  model = c("Response", "TN size", "Smoking", "TN size + smoking", "Response + TN size + smoking",
-            "MRI volume", "MRI volume + smoking", "Response + MRI volume + smoking"),
-  formula = c("logCEA_1 ~ response", "logCEA_1 ~ TN_size", "logCEA_1 ~ tabaco", "logCEA_1 ~ TN_size + tabaco",
-              "logCEA_1 ~ response + TN_size + tabaco", "logCEA_1 ~ volumen_cm3_1",
-              "logCEA_1 ~ volumen_cm3_1 + tabaco", "logCEA_1 ~ response + volumen_cm3_1 + tabaco")) %>%
-  mutate(
-    test = purrr::map(
-      formula,
-      ~ {
-        datos <- CEA_datos %>% drop_na(all_of(all.vars(as.formula(.x))))
-        modelo <- rq(as.formula(.x), data = datos, tau = tau_val)
-        tidy(modelo,
-             se.type = "boot",
-             R = 1000) %>%
-          mutate(n = nrow(datos))})) %>%
-  unnest(test) %>%
-  filter(term != "(Intercept)") %>%
-  select(model, n, term, estimate, p.value)
-CEA_ajustes
+CEA_labels <- c(
+  logCEA_1     = "log(CEA basal + 1)",
+  log_volume_1 = "log(MRI tumour volume, cm3)",
+  smoker       = "Current smoker")
 
+CEA_modelos <- list(
+  "logCEA_1",
+  c("logCEA_1", "smoker"),
+  c("logCEA_1", "log_volume_1"),
+  c("logCEA_1", "log_volume_1", "smoker"))
+
+CEA_ajustes <- map_dfr(CEA_modelos, function(vars) {
+  datos <- CEA_datos %>%
+    select(good, all_of(vars)) %>%
+    drop_na() %>%
+    as.data.frame()
+  modelo <- logistf(reformulate(vars, "good"), data = datos)
+  data.frame(
+    Model            = paste(CEA_labels[vars], collapse = " + "),
+    `n (Responders)` = paste0(nrow(datos), " (", sum(datos$good), ")"),
+    Variable         = CEA_labels[vars],
+    OR               = exp(coef(modelo)[-1]),
+    OR_low           = exp(modelo$ci.lower[-1]),
+    OR_high          = exp(modelo$ci.upper[-1]),
+    P_val            = modelo$prob[-1],
+    check.names = FALSE, row.names = NULL)})
+
+CEA_ajustes %>%
+  mutate(`OR (95% CI)` = sprintf("%.2f (%.2f–%.2f)", OR, OR_low, OR_high),
+         `P-value` = ifelse(P_val < 0.001, "<0.001", sprintf("%.3f", P_val))) %>%
+  select(Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`) %>%
+  kable(booktabs = TRUE, format = "html", align = "lllcc", row.names = FALSE) %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::column_spec(5, background = p_color(CEA_ajustes$P_val)) %>%
+  kableExtra::collapse_rows(columns = 1:2, valign = "top")
 ```
 
-Basal CEA was lower in Responders (median 2 vs 5 ng/mL; estimate = −0.69, p = 0.018; n = 37). Neither the TN classification (p = 0.18), the basal tumour volume by MRI (p = 1.00) nor smoking status (p ≥ 0.60) were significantly associated with basal CEA, and tumour volume was similar between Responders and Non-responders (median 5.1 vs 6.1 cm^3^). After adjusting for TN classification and smoking status, the difference was attenuated and no longer significant (estimate = −0.51, p = 0.143; n = 37), whereas it remained significant after adjusting for MRI tumour volume and smoking status (estimate = −0.92, p = 0.034; n = 28). Since neither the TN classification nor smoking were associated with CEA, the loss of significance is probably due to the small sample size rather than to confounding, but in the RAPIDO patients it cannot be excluded that part of the difference in basal CEA is related to tumour stage.
+Lower basal CEA was associated with being a Responder (OR 0.15 per unit of log(CEA + 1), 95% CI 0.02–0.57, p = 0.001; n = 37, 16 Responders). The association did not change after adjusting for tumour burden or smoking status: the OR of CEA remained between 0.15 and 0.17 and significant in all the models, adjusted for smoking status (OR 0.16, p = 0.001), for the MRI tumour volume (OR 0.16, p = 0.006; n = 28, 11 Responders) and for both (OR 0.17, p = 0.009). Smoking status (p ≥ 0.79) and MRI tumour volume (p ≥ 0.76) were not associated with the response, and tumour volume was similar between Responders and Non-responders (median 5.1 vs 6.2 cm^3^). Therefore, as in the whole cohort, the association between basal CEA and the response does not seem to be explained by tumour burden or smoking status.
 
 ## Kappa statistic - Response vs MRI/Endoscopy
 
@@ -699,6 +712,29 @@ B <- grafico_ratio(KLRG1_ratio, "mediana", wilcox_mediana$p.value, "Wilcoxon", c
 ggarrange(A, B,
           labels = c("A", "B"),
           ncol = 2, nrow = 1)
+```
+
+```{r}
+#| label: KLRG1-ratio-CD4-CD8-scatter
+#| fig-cap: Correlation between the basal percentage of KLRG1-CD28+ and the CD4/CD8 ratio in the basal biopsy as a continuous variable (Spearman correlation). The CD4/CD8 ratio is shown in logarithmic scale due to a few patients with very high values.
+#| fig-width: 7
+#| fig-height: 6
+
+spearman_ratio <- cor.test(KLRG1_ratio$ratio_CD4_CD8, KLRG1_ratio$klrg1neg_cd28pos_Basal, method = "spearman", exact = FALSE)
+
+ggplot(KLRG1_ratio, aes(x = ratio_CD4_CD8, y = klrg1neg_cd28pos_Basal)) +
+  geom_point(size = 2.5, alpha = 0.7, color = "#2171B5") +
+  scale_x_log10() +
+  labs(x = "CD4/CD8 ratio (log scale)", y = "Basal %KLRG1-CD28+ \n(from single viable cells)",
+       subtitle = paste0("Spearman rho = ", sprintf("%.2f", spearman_ratio$estimate),
+                         ", p = ", sprintf("%.3f", spearman_ratio$p.value),
+                         " (n = ", nrow(KLRG1_ratio), ")")) +
+  theme_classic() +
+  theme(
+    axis.text.x     = element_text(family = "Avenir Next", size = 13),
+    axis.text.y     = element_text(family = "Avenir Next", size = 13),
+    axis.title      = element_text(family = "Avenir Next", size = 14, face = "bold"),
+    plot.subtitle   = element_text(family = "Avenir Next", size = 13))
 ```
 
 ```{r}
@@ -1637,7 +1673,7 @@ This subanalysis includes only the 39 patients treated with the RAPIDO scheme (1
 
 ## Clinical variables and CEA
 
-**Basal CEA.** As in the whole cohort, basal CEA was lower in Responders (median 2 vs 5 ng/mL, p = 0.002), and high CEA according to smoking status was less frequent in Responders (6% vs 38%, p = 0.050). The difference remained significant after adjusting for the MRI tumour volume and smoking (p = 0.034), but not after adjusting for the TN classification and smoking (p = 0.143), although neither of them was associated with CEA. Therefore, the association between basal CEA and the response is not due to the treatment scheme, although in the RAPIDO patients it is less robust than in the whole cohort.
+**Basal CEA.** As in the whole cohort, basal CEA was lower in Responders (median 2 vs 5 ng/mL, p = 0.002), and high CEA according to smoking status was less frequent in Responders (6% vs 38%, p = 0.050). In Firth's logistic regression, lower basal CEA was associated with being a Responder (OR 0.15 per unit of log(CEA + 1), p = 0.001), and this association did not change after adjusting for MRI tumour volume and smoking status (OR 0.15–0.17, p ≤ 0.009 in all the models). Therefore, the association between basal CEA and the response is not due to the treatment scheme, tumour burden or smoking status.
 
 **Other variables.** Glucose (p = 0.070) and obesity (p = 0.107) were no longer significantly associated with the response. The proportion of females was lower in Responders (19% vs 48%, p = 0.063).
 
