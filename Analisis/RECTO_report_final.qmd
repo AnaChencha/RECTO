@@ -186,7 +186,7 @@ The following table describes the clinical and biochemical parameters of the par
 Table_general <- recto_DB %>% 
   drop_na(response) %>% 
   mutate(obesity = if_else(IMC_cat == "obesity", "Yes", "No")) %>% 
-  select(Response = response, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Obesity (BMI ≥ 30)` = obesity, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema2, 
+  select(Response = response, `Follow-up from diagnosis (months)` = follow_up, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Obesity (BMI ≥ 30)` = obesity, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema2, 
     MMR, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, TN, TN_estadio, `Tumour location` = localizacion, `Involved margin` = margen_afectacion, EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    response_composite, `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Albumin_1 = albumina_1, Neutrophils_1 = neutrofilos_1, Lymphocytes_1 = linfocitos_1, Platelets_1 = plaquetas_1, NLR_1, CEA_1, CEA_1_dic) %>% 
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
                                         all_dichotomous() ~ "categorical")) %>% 
@@ -334,7 +334,7 @@ epi.tests(tabla3_kappa)
 
 Among the patients included in the 'Non-responders' group, three presented with mucinous tumors (BT701, BT1014, and BT1069) and lacked diffusion-weighted imaging (DWI) data. Furthermore, two patients had both baseline and post-treatment MRI scans that were degraded by artifacts (BT927 and BT979), and another two had a second MRI that was either artifacted or of poor quality (BT1243 and BT1225). Within the 'Responders' group, one patient (BT1141) had both baseline and post-treatment scans affected by artifacts.
 
-Results have also been compared adjusting by sex, but there are no differences according with response. Diffusion mean at diagnosis was different according sex (Females had greater values - see RECTO_report_sexdifferences.html) and no differences in TNM classification were observed. 
+Results have also been compared adjusting by sex. The difference in the volume change between groups (greater tumour volume reduction in Responders; Wilcoxon p = 0.047) remained significant after adjusting by sex (p = 0.030), although it was not significant after adjusting for multiple comparisons (p-adjusted = 0.45). Diffusion mean at diagnosis was different according sex (Females had greater values - see RECTO_report_sexdifferences.html) and no differences in TNM classification were observed. 
 
 ```{r}
 #| label: tbl-MRI
@@ -361,8 +361,9 @@ set.seed(123)
 resonancia_ajustes <- recto_DB %>% 
   select(codigo_BB, difusion_mean1, difusion_mean2, dif_mean_por, difusion_median1, difusion_median2, dif_median_por,
          difusion_simetria1, difusion_simetria2, dif_simetria_por, difusion_curtosis1, difusion_curtosis2,
-         dif_curtosis_por, response, sexo) %>% 
-  drop_na(response) %>% 
+         dif_curtosis_por, volumen_cm3_1, volumen_cm3_2, diferencia_volumen, response, sexo) %>%
+  drop_na(response) %>%
+  mutate(across(c(volumen_cm3_1, volumen_cm3_2, diferencia_volumen), as.numeric)) %>%
   pivot_longer(!c("codigo_BB", "response", "sexo"), names_to = "parameter", values_to = "value") %>% 
   drop_na(value) %>% 
   mutate(sexo = factor(sexo, levels = c("Male", "Female")),
@@ -391,7 +392,14 @@ resonancia_ajustes <- recto_DB %>%
     p.adjust = p.adjust(p.value_response, method = "BH")) %>%
   arrange(p.value_response)
 resonancia_ajustes %>%
-  print(n = 15)
+  select(parameter, estimate_response, p.value_response, p.adjust, estimate_sexo, p.value_sexo) %>%
+  kable(col.names = c("Parameter", "Estimate", "p-value", "p-adjusted", "Estimate", "p-value"),
+        digits = 3, booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Responders" = 3, "Female" = 2)) %>%
+  kableExtra::column_spec(3, background = p_color(resonancia_ajustes$p.value_response)) %>%
+  kableExtra::column_spec(4, background = p_color(resonancia_ajustes$p.adjust)) %>%
+  kableExtra::column_spec(6, background = p_color(resonancia_ajustes$p.value_sexo))
 
 ```
 
