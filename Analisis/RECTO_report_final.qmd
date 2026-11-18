@@ -196,32 +196,28 @@ Table_general
 
 ## Basal CEA, tumour stage and smoking status
 
-Basal CEA was lower in Responders. To evaluate whether basal CEA is associated with the response independently of tumour burden and smoking status, Firth's penalized logistic regression was performed, with the response (being a Responder) as the dependent variable, as in the Data integration section. Basal CEA was log-transformed (log(CEA + 1)) due to its skewed distribution. Tumour burden was evaluated with the TN classification (TN_size: small = T1-T3 with N0-N1; big = T4 or N2) in all patients and with the basal tumour volume by MRI (log(cm^3^)) in the patients with available data, and smoking status as current smoker (compared with non-smokers and former smokers). Basal CEA was evaluated alone and adjusted for each factor. Given the number of Responders (18), the models with three variables are shown as a sensitivity analysis.
+Basal CEA was lower in Responders. To evaluate whether basal CEA is associated with the response independently of tumour burden and smoking status, Firth's penalized logistic regression was performed, with the response (being a Responder) as the dependent variable, as in the Data integration section. Basal CEA was log-transformed (log(CEA + 1)) due to its skewed distribution. Tumour burden was evaluated with the basal tumour volume by MRI (log(cm^3^)) in the patients with available data, and smoking status as current smoker (compared with non-smokers and former smokers). Basal CEA was evaluated alone, adjusted for each factor and adjusted for both; given the number of Responders with MRI tumour volume, the model with three variables is shown as a sensitivity analysis.
 
 ```{r}
 #| label: firth-regression-CEA
-#| tbl-cap: "Firth's logistic regression to predict being a Responder with basal CEA, adjusted for tumour burden (TN classification or MRI tumour volume) and smoking status. OR: odds ratio of being a Responder per unit of each variable, with its 95% profile penalized likelihood CI. p-values < 0.05 are highlighted in green."
+#| tbl-cap: "Firth's logistic regression to predict being a Responder with basal CEA, adjusted for MRI tumour volume and smoking status. OR: odds ratio of being a Responder per unit of each variable, with its 95% profile penalized likelihood CI. p-values < 0.05 are highlighted in green."
 
 CEA_datos <- recto_DB %>%
   drop_na(response, CEA_1) %>%
   transmute(
     good        = as.integer(response == "Responders"),
     logCEA_1    = log1p(CEA_1),
-    TN_big      = as.integer(TN_size == "big"),
     log_volume_1 = log(as.numeric(volumen_cm3_1)),
     smoker      = case_when(tabaco == "1.si" ~ 1, !is.na(tabaco) ~ 0))
 
 CEA_labels <- c(
   logCEA_1     = "log(CEA basal + 1)",
-  TN_big       = "TN stage big (T4 or N2)",
   log_volume_1 = "log(MRI tumour volume, cm3)",
   smoker       = "Current smoker")
 
 CEA_modelos <- list(
   "logCEA_1",
-  c("logCEA_1", "TN_big"),
   c("logCEA_1", "smoker"),
-  c("logCEA_1", "TN_big", "smoker"),
   c("logCEA_1", "log_volume_1"),
   c("logCEA_1", "log_volume_1", "smoker"))
 
@@ -254,7 +250,7 @@ CEA_ajustes %>%
   kableExtra::collapse_rows(columns = 1:2, valign = "top")
 ```
 
-Lower basal CEA was associated with being a Responder (OR 0.27 per unit of log(CEA + 1), 95% CI 0.07–0.72, p = 0.004; n = 57, 18 Responders). The association did not change after adjusting for tumour burden or smoking status: the OR of CEA remained between 0.25 and 0.27 and significant in all the models, adjusted for the TN classification (OR 0.25, p = 0.002), for smoking status (OR 0.27, p = 0.004), for both (OR 0.26, p = 0.002), for the MRI tumour volume (OR 0.26, p = 0.009; n = 41, 13 Responders) and for MRI tumour volume and smoking status (OR 0.26, p = 0.010). Smoking status (p ≥ 0.48) and MRI tumour volume (p ≥ 0.60) were not associated with the response, and tumour volume was similar between Responders and Non-responders (median 6.0 vs 5.9 cm^3^). Unexpectedly, after adjusting for CEA, a big TN stage was associated with a higher probability of response (OR 3.77, 95% CI 1.08–15.5, p = 0.038; p = 0.052 when also adjusted for smoking), although it was not associated with the response alone (see Data integration). This could reflect the treatment scheme, as patients with more advanced tumours more frequently received the RAPIDO scheme, and should be interpreted with caution. Therefore, the association between basal CEA and the response does not seem to be explained by tumour burden or smoking status.
+Lower basal CEA was associated with being a Responder (OR 0.27 per unit of log(CEA + 1), 95% CI 0.07–0.72, p = 0.004; n = 57, 18 Responders). The association did not change after adjusting for tumour burden or smoking status: the OR of CEA remained between 0.26 and 0.27 and significant in all the models, adjusted for smoking status (OR 0.27, p = 0.004), for the MRI tumour volume (OR 0.26, p = 0.009; n = 41, 13 Responders) and for both (OR 0.26, p = 0.010). Smoking status (p ≥ 0.48) and MRI tumour volume (p ≥ 0.60) were not associated with the response, and tumour volume was similar between Responders and Non-responders (median 6.0 vs 5.9 cm^3^). Therefore, the association between basal CEA and the response does not seem to be explained by tumour burden or smoking status.
 
 ## Kappa statistic - Response vs MRI/Endoscopy
 
@@ -789,6 +785,29 @@ B <- grafico_ratio(KLRG1_ratio, "mediana", wilcox_mediana$p.value, "Wilcoxon", c
 ggarrange(A, B,
           labels = c("A", "B"),
           ncol = 2, nrow = 1)
+```
+
+```{r}
+#| label: KLRG1-ratio-CD4-CD8-scatter
+#| fig-cap: Correlation between the basal percentage of KLRG1-CD28+ and the CD4/CD8 ratio in the basal biopsy as a continuous variable (Spearman correlation). The CD4/CD8 ratio is shown in logarithmic scale due to a few patients with very high values.
+#| fig-width: 7
+#| fig-height: 6
+
+spearman_ratio <- cor.test(KLRG1_ratio$ratio_CD4_CD8, KLRG1_ratio$klrg1neg_cd28pos_Basal, method = "spearman", exact = FALSE)
+
+ggplot(KLRG1_ratio, aes(x = ratio_CD4_CD8, y = klrg1neg_cd28pos_Basal)) +
+  geom_point(size = 2.5, alpha = 0.7, color = "#2171B5") +
+  scale_x_log10() +
+  labs(x = "CD4/CD8 ratio (log scale)", y = "Basal %KLRG1-CD28+ \n(from single viable cells)",
+       subtitle = paste0("Spearman rho = ", sprintf("%.2f", spearman_ratio$estimate),
+                         ", p = ", sprintf("%.3f", spearman_ratio$p.value),
+                         " (n = ", nrow(KLRG1_ratio), ")")) +
+  theme_classic() +
+  theme(
+    axis.text.x     = element_text(family = "Avenir Next", size = 13),
+    axis.text.y     = element_text(family = "Avenir Next", size = 13),
+    axis.title      = element_text(family = "Avenir Next", size = 14, face = "bold"),
+    plot.subtitle   = element_text(family = "Avenir Next", size = 13))
 ```
 
 ```{r}
@@ -2674,12 +2693,13 @@ Table_nuria_cambios %>%
 
 ## Supplementary table
 
-All the clinical variables and the variables derived from the results of this report (MRI, TILs, cytometry and microbiota) were evaluated with univariate Firth's logistic regression. Basal variables can be measured before treatment, whereas post-NAT variables are only available after neoadjuvant therapy. Basal CEA was log-transformed (log(CEA + 1)), and the MRI tumour volume and the CD4/CD8 ratio were also log-transformed, due to their skewed distributions. The changes of the cytometry populations are the log2 ratios (Post-NAT/Basal) of the section "Changes Basal vs Post-NAT". The microbiota variables were the presence of *Blautia_A* (genus), the relative abundance of Firmicutes (phylum) and the alpha diversity at ASV level (rarefied data). For binary variables, the OR compares the presence of the characteristic with its absence (reference category). The following variables were recategorized as binary variables:
+The clinical variables and the variables derived from the results of this report (MRI, TILs, cytometry and microbiota) were evaluated with univariate Firth's logistic regression. Basal variables can be measured before treatment, whereas post-NAT variables are only available after neoadjuvant therapy. Basal CEA was log-transformed (log(CEA + 1)), and the MRI tumour volume and the CD4/CD8 ratio were also log-transformed, due to their skewed distributions. The changes of the cytometry populations are the log2 ratios (Post-NAT/Basal) of the section "Changes Basal vs Post-NAT". The microbiota variables were the presence of *Blautia_A* (genus), the relative abundance of Firmicutes (phylum) and the alpha diversity at ASV level (rarefied data). For binary variables, the OR compares the presence of the characteristic with its absence (reference category). The following variables were recategorized as binary variables:
 
--   **Obesity**: BMI ≥ 30 kg/m² compared with non-obese patients (BMI \< 30 kg/m²; reference), as shown in the general table. This grouping was used because the underweight category included only two patients.
 -   **Current smoker**: current smokers compared with non-smokers and former smokers (reference), as the reference range of CEA only differs in current smokers.
 -   **Alcohol consumption**: alcohol consumers compared with non-consumers and former consumers (reference).
 -   **Low rectal tumour**: tumours located in the lower rectum compared with the rest of tumour locations (reference).
+-   **cT4**: cT4 tumours compared with cT1-T3 tumours (reference).
+-   **cN1-N2**: tumours with clinical lymph node involvement (cN1-N2) compared with cN0 tumours (reference).
 
 ```{r}
 #| label: data-integration-df
@@ -2688,11 +2708,11 @@ var_labels <- c(
   male               = "Male sex",
   age                = "Age at diagnosis (per 10 years)",
   bmi                = "BMI (kg/m2)",
-  obesity            = "Obesity (BMI ≥ 30)",
   smoker             = "Current smoker",
   alcohol_yes        = "Alcohol consumption",
   rapido             = "RAPIDO scheme",
-  TN_big             = "TN stage big (T4 or N2)",
+  cT4                = "cT4 (vs cT1-T3)",
+  cN_positive        = "cN1-N2 (vs cN0)",
   low_tumour         = "Low rectal tumour",
   emvi               = "EMVI",
   sphincter          = "Sphincter involvement",
@@ -2700,12 +2720,6 @@ var_labels <- c(
   logCEA_1           = "log(CEA basal + 1)",
   CEA_high           = "High CEA basal (according to smoking)",
   albumina_1         = "Albumin",
-  neutrofilos_1      = "Neutrophils",
-  linfocitos_1       = "Lymphocytes",
-  plaquetas_1        = "Platelets (per 100)",
-  glucosa_1          = "Glucose (per 10 mg/dL)",
-  NLR_1              = "NLR",
-  PLR_1              = "PLR (per 10)",
   difusion_mean1     = "MRI diffusion mean (per 100)",
   difusion_median1   = "MRI diffusion median (per 100)",
   difusion_simetria1 = "MRI diffusion symmetry",
@@ -2734,8 +2748,8 @@ var_labels <- c(
   klrg1_change       = "KLRG1-CD28+ change (log2 ratio)",
   cd11_change        = "CD11b+PDL1+ change (log2 ratio)")
 
-vars_basal <- names(var_labels)[1:38]
-vars_postNAT <- names(var_labels)[39:48]
+vars_basal <- names(var_labels)[1:32]
+vars_postNAT <- names(var_labels)[33:42]
 
 cytometry_integration <- cytometry_long %>%
   filter(Cells %in% c("klrg1neg_cd28pos", "cd11pos_pdl1pos"), moment %in% c("Basal", "Post_NAT")) %>%
@@ -2777,22 +2791,18 @@ data_integration <- recto_DB %>%
     male          = as.integer(sexo == "Male"),
     age           = edad_diagnostico / 10,
     bmi           = IMC,
-    obesity       = as.integer(IMC_cat == "obesity"),
     smoker        = case_when(tabaco == "1.si" ~ 1, !is.na(tabaco) ~ 0),
     alcohol_yes   = case_when(alcohol == "1.si" ~ 1, !is.na(alcohol) ~ 0),
     rapido        = as.integer(esquema2 == "RAPIDO"),
-    TN_big        = as.integer(TN_size == "big"),
+    cT4           = case_when(TNM_cT == "T4" ~ 1, !is.na(TNM_cT) ~ 0),
+    cN_positive   = case_when(TNM_cN %in% c("N1", "N2") ~ 1, !is.na(TNM_cN) ~ 0),
     low_tumour    = case_when(localizacion == "1.inferior" ~ 1, !is.na(localizacion) ~ 0),
     emvi          = as.integer(EMVI == "1.si"),
     sphincter     = case_when(afectacion_esfinter == "1.si" ~ 1, !is.na(afectacion_esfinter) ~ 0),
     mrf           = case_when(margen_afectacion == "1.si" ~ 1, !is.na(margen_afectacion) ~ 0),
     logCEA_1      = log1p(CEA_1),
     CEA_high      = case_when(CEA_1_dic == "high" ~ 1, !is.na(CEA_1_dic) ~ 0),
-    albumina_1, neutrofilos_1, linfocitos_1,
-    plaquetas_1   = plaquetas_1 / 100,
-    glucosa_1     = glucosa_1 / 10,
-    NLR_1,
-    PLR_1         = PLR_1 / 10,
+    albumina_1,
     difusion_mean1   = difusion_mean1 / 100,
     difusion_median1 = difusion_median1 / 100,
     difusion_simetria1, difusion_curtosis1,
@@ -2819,7 +2829,7 @@ data_integration <- recto_DB %>%
 
 univariate_integration <- bind_rows(
   firth_univariate(data_integration, vars_basal) %>% mutate(`Time point` = "Basal"),
-  firth_univariate(data_integration, vars_postNAT) %>% mutate(`Time point` = "Post-NAT"))
+  firth_univariate(data_integration, vars_postNAT) %>% mutate(`Time point` = "Basal + Post-NAT"))
 
 univariate_table <- univariate_integration %>%
   mutate(
@@ -2840,7 +2850,7 @@ univariate_table %>%
   kableExtra::collapse_rows(columns = 1, valign = "top")
 ```
 
-Among the basal variables, lower basal CEA (OR 0.27 per unit of log(CEA + 1), p = 0.004), lower basal KLRG1-CD28+ (OR 0.63 per percentage point, p = 0.006), the presence of *Blautia_A* (OR 6.12, p = 0.006), lower glucose (OR 0.65 per 10 mg/dL, p = 0.025), high CEA according to smoking status (OR 0.19, p = 0.034) and obesity (OR 3.28, p = 0.038) were associated with being a Responder, with AUCs between 0.63 and 0.73. The RAPIDO scheme was also associated with the response (OR 5.20, p = 0.013), but it is a treatment and not a biomarker, so it was not considered as a candidate. Firmicutes (p = 0.052), the Shannon index (p = 0.070) and the CD4/CD8 ratio (p = 0.090) were close to significance. After neoadjuvant therapy, the decrease of CD11b+PDL1+ (OR 0.56 per unit of log2 ratio, p = 0.003), the stability of KLRG1-CD28+ (OR 3.15 per unit of log2 ratio, p = 0.015), the complete response by MRI (OR 4.74, p = 0.017) and the composite response by MRI and endoscopy (OR 3.94, p = 0.021) were associated with the response.
+Among the basal variables, lower basal CEA (OR 0.27 per unit of log(CEA + 1), p = 0.004), lower basal KLRG1-CD28+ (OR 0.63 per percentage point, p = 0.006), the presence of *Blautia_A* (OR 6.12, p = 0.006) and high CEA according to smoking status (OR 0.19, p = 0.034) were associated with being a Responder, with AUCs between 0.63 and 0.73. Neither cT4 nor cN1-N2 were associated with the response (p = 0.95 and 0.56), although only 4 patients were cT4 and 2 were cN0. The RAPIDO scheme was also associated with the response (OR 5.20, p = 0.013), but it is a treatment and not a biomarker, so it was not considered as a candidate. Firmicutes (p = 0.052), the Shannon index (p = 0.070) and the CD4/CD8 ratio (p = 0.090) were close to significance. After neoadjuvant therapy, the decrease of CD11b+PDL1+ (OR 0.56 per unit of log2 ratio, p = 0.003), the stability of KLRG1-CD28+ (OR 3.15 per unit of log2 ratio, p = 0.015), the complete response by MRI (OR 4.74, p = 0.017) and the composite response by MRI and endoscopy (OR 3.94, p = 0.021) were associated with the response, and the MRI volume change was close to significance (p = 0.068).
 
 ## Collinearity
 
@@ -2891,7 +2901,7 @@ vif_table <- function(vars, time_point) {
              VIF = round(vif_values, 2),
              check.names = FALSE, row.names = NULL)}
 
-candidates_basal <- c("CEA_high", "klrg1_basal", "blautia_basal", "glucosa_1", "obesity")
+candidates_basal <- c("CEA_high", "klrg1_basal", "blautia_basal")
 candidates_postNAT <- c("composite", "cd11_change", "klrg1_change")
 
 bind_rows(vif_table(candidates_basal, "Basal (high CEA)"),
@@ -2905,7 +2915,7 @@ bind_rows(vif_table(candidates_basal, "Basal (high CEA)"),
   kableExtra::collapse_rows(columns = 1, valign = "top")
 ```
 
-Two pairs of variables were highly correlated: basal CEA and high CEA according to smoking status (rho = 0.70), and the complete response by MRI and the composite response (rho = 0.79), as each pair measures the same information. High CEA according to smoking status was selected instead of the continuous CEA, as it is the way CEA is interpreted in clinical practice (normal or high, with a different threshold for current smokers), even though the dichotomized variable keeps less information than the continuous one. The composite response was selected instead of the response by MRI, as it combines both clinical assessments and showed a similar association and agreement with the response group (see Kappa statistic). The rest of the selected candidates were weakly correlated (|rho| \< 0.35), and their VIF was below 2 in both time points, both with high CEA and with continuous CEA (as both are used in the models), so no relevant collinearity was observed. The candidates for the models were high basal CEA, basal KLRG1-CD28+, *Blautia_A*, glucose and obesity at basal, and the composite response, the CD11b+PDL1+ change and the KLRG1-CD28+ change at post-NAT.
+Two pairs of variables were highly correlated: basal CEA and high CEA according to smoking status (rho = 0.70), and the complete response by MRI and the composite response (rho = 0.79), as each pair measures the same information. High CEA according to smoking status was selected instead of the continuous CEA, as it is the way CEA is interpreted in clinical practice (normal or high, with a different threshold for current smokers), even though the dichotomized variable keeps less information than the continuous one. The composite response was selected instead of the response by MRI, as it combines both clinical assessments and showed a similar association and agreement with the response group (see Kappa statistic). The rest of the selected candidates were weakly correlated (|rho| \< 0.35), and their VIF was below 2 in both time points, both with high CEA and with continuous CEA (as both are used in the models), so no relevant collinearity was observed. The candidates for the models were high basal CEA, basal KLRG1-CD28+ and *Blautia_A* at basal, and the composite response, the CD11b+PDL1+ change and the KLRG1-CD28+ change at post-NAT.
 
 ## Selected models
 
@@ -2933,7 +2943,7 @@ firth_models <- c(
 firth_models_table(firth_models, var_labels)
 ```
 
-**Basal models.** Combining two basal candidates increased the AUC from 0.63–0.73 to 0.73–0.83. The best models were basal KLRG1-CD28+ combined with glucose (AUC 0.83, LOOCV 0.78; n = 55, 17 Responders), with *Blautia_A* (AUC 0.83, LOOCV 0.78; n = 48, 13 Responders) or with high basal CEA (AUC 0.79, LOOCV 0.72; n = 54, 17 Responders), with both variables significant in the three models. Basal KLRG1-CD28+ was part of the best models and remained significant in all its combinations. The models with *Blautia_A* include fewer patients (50, with 13 Responders), since microbiota data were not available for all patients. In addition, *Blautia_A* was identified by ANCOM-BC2 among many genera compared in the same samples used here to build the models, so its performance is probably overestimated and should be confirmed in an independent cohort. Glucose was an unexpected finding. Therefore, **high basal CEA + basal KLRG1-CD28+** was proposed as the basal model, as both variables are measured before treatment, CEA is already used in clinical practice (as normal or high), and it includes the largest number of patients among the best models.
+**Basal models.** Combining two basal candidates increased the AUC from 0.63–0.73 to 0.76–0.83. The best models were basal KLRG1-CD28+ combined with *Blautia_A* (AUC 0.83, LOOCV 0.78; n = 48, 13 Responders) or with high basal CEA (AUC 0.79, LOOCV 0.72; n = 54, 17 Responders), with both variables significant in the two models. High basal CEA + *Blautia_A* had a lower discrimination (AUC 0.76, LOOCV 0.65), and high CEA was not significant in this model (p = 0.106). Basal KLRG1-CD28+ was part of the best models and remained significant in all its combinations. The models with *Blautia_A* include fewer patients (50, with 13 Responders), since microbiota data were not available for all patients. In addition, *Blautia_A* was identified by ANCOM-BC2 among many genera compared in the same samples used here to build the models, so its performance is probably overestimated and should be confirmed in an independent cohort. Therefore, **high basal CEA + basal KLRG1-CD28+** was proposed as the basal model, as both variables are measured before treatment, CEA is already used in clinical practice (as normal or high), and it includes the largest number of patients among the best models.
 
 **Basal + Post-NAT models.** The best model was **basal KLRG1-CD28+ + CD11b+PDL1+ change** (AUC 0.88, LOOCV 0.82, optimism-corrected 0.87; n = 46, 14 Responders), with both variables significant (p = 0.004 and 0.002). The composite response alone had a lower discrimination (AUC 0.65), and its combination with the KLRG1-CD28+ change reached an AUC of 0.82. This model requires both blood samples, so it can only be applied at the end of neoadjuvant therapy.
 
@@ -3015,7 +3025,7 @@ ggarrange(A, B,
 
 **Treatment scheme.** The treatment scheme differs between groups: 89% of Responders received the RAPIDO scheme, compared with 56% of Non-responders (p = 0.029). This is an important confounder for the rest of the variables, especially for those measured after the start of treatment.
 
-**Basal CEA.** Basal CEA was lower in Responders (median 2 vs 4 ng/mL, p = 0.006), and high CEA according to smoking status was less frequent in Responders (6% vs 31%, p = 0.044). In Firth's logistic regression, lower basal CEA was associated with being a Responder (OR 0.27 per unit of log(CEA + 1), p = 0.004), and this association did not change after adjusting for tumour burden (TN classification or MRI tumour volume) and smoking status (OR 0.25–0.27, p ≤ 0.010 in all the models), so it does not seem to be explained by these factors. CEA after neoadjuvant therapy was only available in 22 patients and did not differ between groups.
+**Basal CEA.** Basal CEA was lower in Responders (median 2 vs 4 ng/mL, p = 0.006), and high CEA according to smoking status was less frequent in Responders (6% vs 31%, p = 0.044). In Firth's logistic regression, lower basal CEA was associated with being a Responder (OR 0.27 per unit of log(CEA + 1), p = 0.004), and this association did not change after adjusting for MRI tumour volume and smoking status (OR 0.26–0.27, p ≤ 0.010 in all the models), so it does not seem to be explained by these factors. CEA after neoadjuvant therapy was only available in 22 patients and did not differ between groups.
 
 **Other variables.** Basal glucose was lower in Responders (median 85 vs 93 mg/dL, p = 0.020), and obesity (BMI ≥ 30) was more frequent in Responders (56% vs 27%, p = 0.034), although the BMI categories as a whole did not differ (p = 0.13). The rest of the clinical and tumour characteristics at diagnosis (TNM, EMVI, MMR status, sex, age, blood counts, NLR) did not differ between groups.
 
@@ -3067,7 +3077,7 @@ The detection of ctDNA did not differ between response groups, neither at basal 
 
 ## Data integration
 
-**Candidate biomarkers.** In the univariate analysis, the variables most associated with the response before treatment were basal CEA, basal KLRG1-CD28+ and the presence of *Blautia_A* (AUC 0.72–0.73), followed by glucose and obesity; after neoadjuvant therapy, the CD11b+PDL1+ change, the KLRG1-CD28+ change and the composite response by MRI and endoscopy (AUC 0.65–0.74). For the models, CEA was used as a dichotomous variable (high CEA according to smoking status), as it is interpreted in clinical practice. These candidates provide independent information, as they were not correlated with each other (VIF \< 2).
+**Candidate biomarkers.** In the univariate analysis, the variables most associated with the response before treatment were basal CEA, basal KLRG1-CD28+ and the presence of *Blautia_A* (AUC 0.72–0.73); after neoadjuvant therapy, the CD11b+PDL1+ change, the KLRG1-CD28+ change and the composite response by MRI and endoscopy (AUC 0.65–0.74). For the models, CEA was used as a dichotomous variable (high CEA according to smoking status), as it is interpreted in clinical practice. These candidates provide independent information, as they were not correlated with each other (VIF \< 2).
 
 **Proposed models.** Combining two biomarkers increased the discrimination compared with each biomarker alone:
 
