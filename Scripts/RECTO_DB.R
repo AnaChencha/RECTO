@@ -199,10 +199,10 @@ recto <- Recto %>%
   #recodificar MMRp por dMMR
   
   mutate(
-    dMMR = case_when(
-      MMRp == "1.si" ~ "no", 
-      MMRp == "0.no especificada" ~ "not especified"
-    )
+    MMR = case_when(
+      MMRp == "1.si" ~ "pMMR",
+      MMRp == "2.no" ~ "dMMR"
+      )
   ) %>% 
   
   #Juntar TNM T y N
@@ -216,7 +216,8 @@ recto <- Recto %>%
   #Calular el tiempo de seguimiento, lo he hecho desde la fecha post-nat porque es la que tenemos, pero en los 
   #que se perdió la segunda muestra no está, lo mejor sería tener la fecha fin de la neoadyuvancia
   mutate(
-    follow_up = interval(fecha_decision_comite, ult_seguimiento) / months(1)
+    follow_up = interval(fecha_diagnostico, ult_seguimiento) / months(1),
+    follow_R = interval(fecha_decision_comite, ult_seguimiento) / months(1)
   )   %>% 
   
   #He dicotomizados CEA_1 como normal y alto, en no fumadores high >5 y en fumadores high > 10 -- rangos cogido del Hospital de Navarra
@@ -230,11 +231,11 @@ recto <- Recto %>%
  
   #reclasificacion tumor TN
   mutate(
-    TN_size = (case_when(
-      TNM_cT == "T4" ~ "big",
-      TNM_cT == "T2" | TNM_cT == "T3" & TNM_cN == "N0" | TNM_cN == "N1" ~ "small",
-      TNM_cN == "N2" ~ "big" 
-    ))
+    TN_estadio = (case_when(
+      TNM_cT %in% c("T1", "T2") & TNM_cN %in% "N0"  ~ "I",
+      TNM_cT %in% c("T3", "T4") & TNM_cN == "N0"  ~ "II",
+      TNM_cN %in% c("N1", "N2") ~ "III" )
+      )
   )
 
 tils_DB <- tils %>% 
