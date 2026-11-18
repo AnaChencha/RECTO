@@ -188,7 +188,7 @@ Table_general <- recto_DB %>%
   mutate(obesity = if_else(IMC_cat == "obesity", "Yes", "No")) %>% 
   select(Response = response, `Follow-up from diagnosis (months)` = follow_up, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Obesity (BMI ≥ 30)` = obesity, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema2, 
     MMR, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, TN, TN_estadio, `Tumour location` = localizacion, `Involved margin` = margen_afectacion, EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    response_composite, `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Albumin_1 = albumina_1, Neutrophils_1 = neutrofilos_1, Lymphocytes_1 = linfocitos_1, Platelets_1 = plaquetas_1, NLR_1, CEA_1, CEA_1_dic) %>% 
-  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
+  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_overall() %>% 
   add_p() 
@@ -346,7 +346,7 @@ MRI_table <- recto_DB %>%
   select(Response = response, `Diffusion mean 1` = difusion_mean1, `Diffusion mean 2` = difusion_mean2, `Diffusion mean Per` = dif_mean_por, `Diffusion median 1` = difusion_median1, `Diffusion median 2` = difusion_median2, `Diffusion median Per` = dif_median_por,
          `Diffusion symmetry 1` = difusion_simetria1, `Diffusion symmetry 2` = difusion_simetria2, `Diffusion symmetry Por` = dif_simetria_por, `Diffusion kurtosis 1` = difusion_curtosis1, `Diffusion kurtosis 2` = difusion_curtosis2,
          `Diffusion kurtosis Por` = dif_curtosis_por, `Volume cm3 1` = volumen_cm3_1, `Volume cm3 2`= volumen_cm3_2, `Volume difference` = diferencia_volumen) %>% 
-  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
+  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous",
                                                        all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 MRI_table
@@ -418,7 +418,7 @@ The biopsy Immunoscore (ISB) was calculated according to the methodology describ
 Table_TILs <- recto_DB %>% 
   drop_na(response) %>% 
   select(Response = response, `CD3 density`= cd3_density, `CD4 density` = cd4_density, `CD8 density` = cd8_density, `CD15 density` = cd15_density, ISB_category, ratio_CD4_CD8) %>% 
-  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous2",
+  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Table_TILs
@@ -971,7 +971,7 @@ Table_QC <- MAF_clinical_variables_all %>%
 Table_QC_basal <- Table_QC %>% 
   filter(Sample.Type == "basal") %>% 
   select(-Sample.Type) %>% 
-  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous2",
+  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous",
                                                 all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Table_QC_basal
@@ -984,7 +984,7 @@ Table_QC_basal
 Table_QC_PT <- Table_QC %>% 
   filter(Sample.Type == "post_NAT") %>% 
   select(-Sample.Type) %>% 
-  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous2",
+  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous",
                                                 all_dichotomous() ~ "categorical")) %>% 
   add_p() 
 Table_QC_PT
@@ -2900,25 +2900,25 @@ corr_candidates %>%
 
 ```{r}
 #| label: tbl-data-integration-vif
-#| tbl-cap: "Variance inflation factor (VIF) of the candidate variables selected after the correlation analysis, separately for basal and post-NAT variables. Basal candidates are shown with high CEA and, alternatively, with continuous CEA (log(CEA + 1)), as both are used in the models. VIF values above 5 indicate collinearity."
+#| tbl-cap: "Variance inflation factor (VIF) of the candidate variables selected after the correlation analysis, grouped in candidate sets. Set 1a and Set 1b include the basal candidates and the composite response, with high CEA (Set 1a) or with continuous CEA (log(CEA + 1); Set 1b), as both are used in the models. Set 2 includes the post-NAT candidates and basal KLRG1-CD28+. VIF values above 5 indicate collinearity."
 
 vif_table <- function(vars, time_point) {
   df_vif <- data_integration %>%
     select(good, all_of(vars)) %>%
     drop_na()
   vif_values <- car::vif(glm(reformulate(vars, "good"), data = df_vif, family = binomial))
-  data.frame(`Time point` = time_point,
+  data.frame(`Candidate set` = time_point,
              Variable = var_labels[names(vif_values)],
              n = nrow(df_vif),
              VIF = round(vif_values, 2),
              check.names = FALSE, row.names = NULL)}
 
-candidates_basal <- c("CEA_high", "klrg1_basal", "blautia_basal")
-candidates_postNAT <- c("composite", "cd11_change", "klrg1_change")
+candidate_sets <- list(
+  "Set 1a - basal (high CEA)"       = c("composite", "CEA_high", "klrg1_basal", "blautia_basal"),
+  "Set 1b - basal (continuous CEA)" = c("composite", "logCEA_1", "klrg1_basal", "blautia_basal"),
+  "Set 2 - post-NAT"                = c("composite", "cd11_change", "klrg1_basal"))
 
-bind_rows(vif_table(candidates_basal, "Basal (high CEA)"),
-          vif_table(c("logCEA_1", candidates_basal[candidates_basal != "CEA_high"]), "Basal (continuous CEA)"),
-          vif_table(candidates_postNAT, "Post-NAT")) %>%
+imap_dfr(candidate_sets, vif_table) %>%
   kable(booktabs = TRUE, format = "html", align = "llcc", row.names = FALSE) %>%
   kableExtra::kable_styling(
     bootstrap_options = c("striped", "hover", "condensed"),
@@ -2927,30 +2927,23 @@ bind_rows(vif_table(candidates_basal, "Basal (high CEA)"),
   kableExtra::collapse_rows(columns = 1, valign = "top")
 ```
 
-Two pairs of variables were highly correlated: basal CEA and high CEA according to smoking status (rho = 0.70), and the complete response by MRI and the composite response (rho = 0.79), as each pair measures the same information. High CEA according to smoking status was selected instead of the continuous CEA, as it is the way CEA is interpreted in clinical practice (normal or high, with a different threshold for current smokers), even though the dichotomized variable keeps less information than the continuous one. The composite response was selected instead of the response by MRI, as it combines both clinical assessments and showed a similar association and agreement with the response group (see Kappa statistic). The rest of the selected candidates were weakly correlated (|rho| \< 0.35), and their VIF was below 2 in both time points, both with high CEA and with continuous CEA (as both are used in the models), so no relevant collinearity was observed. The candidates for the models were high basal CEA, basal KLRG1-CD28+ and *Blautia_A* at basal, and the composite response, the CD11b+PDL1+ change and the KLRG1-CD28+ change at post-NAT.
+Two pairs of variables were highly correlated: basal CEA and high CEA according to smoking status (rho = 0.70), and the complete response by MRI and the composite response (rho = 0.79), as each pair measures the same information. High CEA according to smoking status was selected instead of the continuous CEA, as it is the way CEA is interpreted in clinical practice (normal or high, with a different threshold for current smokers), even though the dichotomized variable keeps less information than the continuous one. The composite response was selected instead of the response by MRI, as it combines both clinical assessments and showed a similar association and agreement with the response group (see Kappa statistic). Basal KLRG1-CD28+ and its change between basal and post-NAT were only weakly correlated (rho = −0.27), but both come from the same measurement and the change is calculated from the basal value, so only one of them was included in each candidate set. Basal KLRG1-CD28+ was selected, as it showed a better discrimination when combined with the CD11b+PDL1+ change (AUC 0.92 vs 0.82 in the same 43 patients) and only requires the basal sample. The composite response, which will be the clinical reference for comparison, was included in all the candidate sets. The rest of the selected candidates were weakly correlated (|rho| \< 0.35), and their VIF was below 2 in all the candidate sets, both with high CEA and with continuous CEA (as both are used in the models), so no relevant collinearity was observed. The candidate sets for the models were: Set 1a, the composite response, high basal CEA, basal KLRG1-CD28+ and *Blautia_A*; Set 1b, the same variables with continuous basal CEA; and Set 2, the composite response, the CD11b+PDL1+ change and basal KLRG1-CD28+.
 
 ## Selected models
 
-The candidate variables were evaluated alone and combined in pairs. Basal models only include variables measured before treatment. Basal CEA as a continuous variable (log(CEA + 1)) is also shown alone, for comparison with high CEA. Basal + Post-NAT models use information from both the basal and the post-NAT samples: they include the post-NAT candidates alone, in pairs and combined with the basal candidates high CEA and KLRG1-CD28+. They can only be applied at the end of neoadjuvant therapy, and the changes between basal and post-NAT require both samples of the same patient.
+The composite response by MRI and endoscopy was used as the base model, as it is the clinical assessment of the response at the end of neoadjuvant therapy. Within each candidate set, the variables were evaluated alone and combined in pairs, to identify the combinations with the best discrimination and to evaluate whether the biomarkers improve the composite response. Models included in more than one candidate set are only shown in the first one. Set 1a and Set 1b combine basal biomarkers, with high CEA or continuous CEA, with the composite response. Set 2 includes the CD11b+PDL1+ change, which requires both the basal and the post-NAT samples of the same patient, so these models can only be applied at the end of neoadjuvant therapy.
 
 ```{r}
 #| label: tbl-data-integration-models
 #| tbl-cap: "Firth's logistic regression models to predict being a Responder. OR: odds ratio of being a Responder per unit of each variable with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC LOOCV: AUC of the leave-one-out cross-validation predictions (not informative for a single binary variable). AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples."
 
-models_vars <- c(
-  as.list(candidates_basal),
-  list("logCEA_1"),
-  combn(candidates_basal, 2, simplify = FALSE))
+#Cada set: variables solas y en pares; los modelos repetidos entre sets solo se muestran la primera vez
+models_sets <- imap_dfr(candidate_sets, function(vars, set) {
+  tibble(set = set, vars = c(as.list(vars), combn(vars, 2, simplify = FALSE)))}) %>%
+  mutate(key = map_chr(vars, ~ paste(sort(.x), collapse = "+"))) %>%
+  distinct(key, .keep_all = TRUE)
 
-models_vars_postNAT <- c(
-  as.list(candidates_postNAT),
-  combn(candidates_postNAT, 2, simplify = FALSE),
-  lapply(candidates_postNAT, function(v) c("CEA_high", v)),
-  lapply(candidates_postNAT, function(v) c("klrg1_basal", v)))
-
-firth_models <- c(
-  map(models_vars, ~ firth_model_eval(data_integration, .x, time_point = "Basal")),
-  map(models_vars_postNAT, ~ firth_model_eval(data_integration, .x, time_point = "Basal + Post-NAT")))
+firth_models <- map2(models_sets$vars, models_sets$set, ~ firth_model_eval(data_integration, .x, time_point = .y))
 
 firth_models_table(firth_models, var_labels)
 ```

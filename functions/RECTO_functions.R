@@ -2394,7 +2394,7 @@ firth_models_table <- function(models_list, var_labels, caption = "") {
   df_table <- map_dfr(models_list, function(m) {
     m$coefs %>% 
       mutate(
-        `Time point` = m$time_point,
+        `Candidate set` = m$time_point,
         Model        = paste(var_labels[m$vars], collapse = " + "),
         `n (Responders)`   = paste0(m$n, " (", m$n_good, ")"),
         Variable     = var_labels[Variable],
@@ -2404,7 +2404,7 @@ firth_models_table <- function(models_list, var_labels, caption = "") {
         AUC          = round(m$auc, 2),
         `AUC LOOCV`  = round(m$auc_loocv, 2),
         `AUC optimism-corrected` = round(m$auc_optcorr, 2))}) %>% 
-    select(`Time point`, Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, AUC, `AUC LOOCV`, `AUC optimism-corrected`)
+    select(`Candidate set`, Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, AUC, `AUC LOOCV`, `AUC optimism-corrected`)
   
   df_table %>%
     kable(booktabs = TRUE, format = "html", align = "lllllcccc", caption = caption, row.names = FALSE) %>%
