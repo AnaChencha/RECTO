@@ -353,6 +353,7 @@ The following table compares the percentage of each cytometry population between
 #| label: Table-cytometry
 #| tbl-cap: Basal and post-neoadjuvant therapy (post-NAT) cytometry biomarkers. Median (Q1, Q3). p-value - quantile regression on the median adjusted by sex. p-adjusted - Benjamini-Hochberg within each moment. p-values \< 0.05 are highlighted in green
 
+tau_val <- 0.5
 set.seed(123)
 
 cytometry_B_PT <- cytometry_long %>%
