@@ -2948,81 +2948,100 @@ firth_models <- map2(models_sets$vars, models_sets$set, ~ firth_model_eval(data_
 firth_models_table(firth_models, var_labels)
 ```
 
-**Basal models.** Combining two basal candidates increased the AUC from 0.63–0.73 to 0.76–0.83. The best models were basal KLRG1-CD28+ combined with *Blautia_A* (AUC 0.83, LOOCV 0.78; n = 48, 13 Responders) or with high basal CEA (AUC 0.79, LOOCV 0.72; n = 54, 17 Responders), with both variables significant in the two models. High basal CEA + *Blautia_A* had a lower discrimination (AUC 0.76, LOOCV 0.65), and high CEA was not significant in this model (p = 0.106). Basal KLRG1-CD28+ was part of the best models and remained significant in all its combinations. The models with *Blautia_A* include fewer patients (50, with 13 Responders), since microbiota data were not available for all patients. In addition, *Blautia_A* was identified by ANCOM-BC2 among many genera compared in the same samples used here to build the models, so its performance is probably overestimated and should be confirmed in an independent cohort. Therefore, **high basal CEA + basal KLRG1-CD28+** was proposed as the basal model, as both variables are measured before treatment, CEA is already used in clinical practice (as normal or high), and it includes the largest number of patients among the best models.
+**Set 1a and Set 1b (basal biomarkers).** The composite response alone had a modest discrimination (AUC 0.65; n = 59, 18 Responders). Adding a basal biomarker to the composite response increased the AUC to 0.76–0.78 with basal KLRG1-CD28+ (AUC 0.78, optimism-corrected 0.77), *Blautia_A* (0.78, 0.76) or continuous basal CEA (0.76, 0.73), and to 0.71 with high basal CEA. The biomarker remained significant in all these combinations except high CEA, whereas the composite response was not significant in any of them (p = 0.07–0.20). The highest AUCs were obtained by combining two basal biomarkers: basal KLRG1-CD28+ + *Blautia_A* (AUC 0.83, optimism-corrected 0.81; n = 48, 13 Responders), continuous basal CEA + *Blautia_A* (0.82, 0.81; n = 49, 13 Responders), continuous basal CEA + basal KLRG1-CD28+ (0.81, 0.80; n = 54, 17 Responders) and high basal CEA + basal KLRG1-CD28+ (0.79, 0.79; n = 54, 17 Responders). Basal KLRG1-CD28+ remained significant in all its combinations. The models with *Blautia_A* include fewer patients, since microbiota data were not available for all patients. In addition, KLRG1-CD28+, CD11b+PDL1+ and *Blautia_A* were selected after comparing many variables (cytometry populations and microbiota genera) in the same patients used to build the models, so their performance is probably overestimated, especially for *Blautia_A*, which was selected among a larger number of genera. Although preliminary, the association of *Blautia_A* with the response is consistent at both time points and could be worth exploring in future studies.
 
-**Basal + Post-NAT models.** The best model was **basal KLRG1-CD28+ + CD11b+PDL1+ change** (AUC 0.88, LOOCV 0.82, optimism-corrected 0.87; n = 46, 14 Responders), with both variables significant (p = 0.004 and 0.002). The composite response alone had a lower discrimination (AUC 0.65), and its combination with the KLRG1-CD28+ change reached an AUC of 0.82. This model requires both blood samples, so it can only be applied at the end of neoadjuvant therapy.
+**Set 2 (post-NAT).** The CD11b+PDL1+ change alone had an AUC of 0.74 (n = 47, 14 Responders), and its combination with the composite response reached an AUC of 0.76, with the composite response not significant (p = 0.078). The best model was **CD11b+PDL1+ change + basal KLRG1-CD28+** (AUC 0.88, LOOCV 0.82, optimism-corrected 0.87; n = 46, 14 Responders), with both variables significant (p = 0.002 and 0.004). This model requires both blood samples, so it can only be applied at the end of neoadjuvant therapy.
 
-### Comparison with CEA
+### Comparison with the composite response
 
-Basal CEA is already measured in clinical practice, and its interpretation takes into account the smoking status. Therefore, the proposed models were compared with two reference models, in the same patients: (1) high basal CEA according to smoking status (normal as reference), which is how CEA is interpreted in clinical practice, and (2) basal CEA as a continuous variable adjusted by smoking (current smoker), which keeps all the information of CEA. In the basal comparison, a fourth model with continuous basal CEA + basal KLRG1-CD28+ was added, to evaluate how much discrimination the proposed model loses when CEA is dichotomized. The AUC 95% CI and the 95% CI of the differences in AUC between models were obtained with 1,000 stratified bootstrap samples. For each model, the optimal cut-off point was the predicted probability of being a Responder that maximizes the Youden index (sensitivity + specificity − 1). Its 95% CI was obtained with 1,000 stratified bootstrap samples, re-estimating the cut-off in each sample, and the 95% CIs of the sensitivity (proportion of Responders correctly identified), the specificity (proportion of Non-responders correctly identified), the positive predictive value (PPV, proportion of patients predicted as Responders that are Responders) and the negative predictive value (NPV, proportion of patients predicted as Non-responders that are Non-responders) at this cut-off were calculated with the exact Clopper-Pearson method. Unlike sensitivity and specificity, PPV and NPV depend on the proportion of Responders in the cohort, so they would change in a population with a different response rate. For high CEA, the cut-off corresponds to its clinical definition (patients with normal CEA are classified as Responders).
+The composite response by MRI and endoscopy is the clinical assessment of the response at the end of neoadjuvant therapy, so it was used as the reference model. Within each candidate set, the most relevant models were compared with the composite response alone in the same patients: (1) the composite response, (2) the composite response combined with one biomarker, to evaluate whether the biomarker adds information to the clinical assessment, and (3–4) the best combinations of two biomarkers. As the microbiota data were not available for all patients, Set 1a and Set 1b were compared without and with the models including *Blautia_A*, so that the models without *Blautia_A* could be evaluated in a larger number of patients. The AUC 95% CI and the 95% CI of the differences in AUC between models were obtained with 1,000 stratified bootstrap samples.
 
 ```{r}
 #| label: data-integration-comparison
 #| include: false
 
-comparison_basal <- compare_firth_models(
-  data_integration,
-  list("1. High CEA basal"                              = "CEA_high",
-       "2. CEA basal (continuous) + smoking"           = c("logCEA_1", "smoker"),
-       "3. High CEA basal + KLRG1-CD28+ basal"         = c("CEA_high", "klrg1_basal"),
-       "4. CEA basal (continuous) + KLRG1-CD28+ basal" = c("logCEA_1", "klrg1_basal")))
+comparisons <- list(
+  "Set 1a - without Blautia_A" = list(
+    "1. Composite response"                     = "composite",
+    "2. Composite response + KLRG1-CD28+ basal" = c("composite", "klrg1_basal"),
+    "3. High CEA basal + KLRG1-CD28+ basal"     = c("CEA_high", "klrg1_basal")),
+  "Set 1a - with Blautia_A" = list(
+    "1. Composite response"                     = "composite",
+    "2. Composite response + KLRG1-CD28+ basal" = c("composite", "klrg1_basal"),
+    "3. High CEA basal + KLRG1-CD28+ basal"     = c("CEA_high", "klrg1_basal"),
+    "4. KLRG1-CD28+ basal + Blautia_A"          = c("klrg1_basal", "blautia_basal")),
+  "Set 1b - without Blautia_A" = list(
+    "1. Composite response"                          = "composite",
+    "2. Composite response + CEA basal (continuous)" = c("composite", "logCEA_1"),
+    "3. CEA basal (continuous) + KLRG1-CD28+ basal"  = c("logCEA_1", "klrg1_basal")),
+  "Set 1b - with Blautia_A" = list(
+    "1. Composite response"                          = "composite",
+    "2. Composite response + CEA basal (continuous)" = c("composite", "logCEA_1"),
+    "3. CEA basal (continuous) + KLRG1-CD28+ basal"  = c("logCEA_1", "klrg1_basal"),
+    "4. CEA basal (continuous) + Blautia_A"          = c("logCEA_1", "blautia_basal")),
+  "Set 2 - post-NAT" = list(
+    "1. Composite response"                      = "composite",
+    "2. Composite response + CD11b+PDL1+ change" = c("composite", "cd11_change"),
+    "3. CD11b+PDL1+ change + KLRG1-CD28+ basal"  = c("cd11_change", "klrg1_basal")))
 
-comparison_postNAT <- compare_firth_models(
-  data_integration,
-  list("1. High CEA basal"                              = "CEA_high",
-       "2. CEA basal (continuous) + smoking"           = c("logCEA_1", "smoker"),
-       "3. KLRG1-CD28+ basal + CD11b+PDL1+ change"     = c("klrg1_basal", "cd11_change")))
+comparison_results <- map(comparisons, ~ compare_firth_models(data_integration, .x))
+
+roc_comparison <- function(set) {
+  plot_roc_models(comparison_results[[set]]$scores, comparison_results[[set]]$y,
+                  title = paste0("n = ", length(comparison_results[[set]]$y), ", ", sum(comparison_results[[set]]$y), " Responders"))}
 ```
 
 ```{r}
 #| label: tbl-data-integration-comparison
-#| tbl-cap: "Comparison of the proposed models with high basal CEA and with continuous basal CEA + smoking in the same patients. Basal model: patients with CEA, smoking status and KLRG1-CD28+ available; model 4 (continuous CEA + KLRG1-CD28+) is shown as a sensitivity analysis of the proposed model with CEA as a continuous variable. Basal + Post-NAT model: patients with CEA, smoking status, KLRG1-CD28+ and CD11b+PDL1+ change available (paired basal and post-NAT samples). AUC and AUC differences with 95% bootstrap CI (1,000 stratified samples)."
+#| tbl-cap: "Comparison of the selected models with the composite response in the same patients, within each candidate set. Set 1a and Set 1b are shown without and with the models including Blautia_A, as microbiota data were not available for all patients. Set 2: patients with paired basal and post-NAT samples. AUC and AUC differences with 95% bootstrap CI (1,000 stratified samples)."
 
-bind_rows(comparison_basal$table %>% mutate(`Proposed model` = "Basal", .before = 1),
-          comparison_postNAT$table %>% mutate(`Proposed model` = "Basal + Post-NAT", .before = 1)) %>%
+imap_dfr(comparison_results, ~ .x$table %>% mutate(`Candidate set` = .y, .before = 1)) %>%
   kable(booktabs = TRUE, format = "html", align = "llcccccc", row.names = FALSE) %>%
   kableExtra::kable_styling(
     bootstrap_options = c("striped", "hover", "condensed", "responsive"),
     full_width = FALSE, position = "center", font_size = 11) %>%
   kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
-  kableExtra::collapse_rows(columns = 1:2, valign = "top")
+  kableExtra::collapse_rows(columns = c(1, 3), valign = "top")
 ```
 
 ```{r}
-#| label: tbl-data-integration-cutoff
-#| tbl-cap: "Diagnostic performance of the models at the optimal cut-off, in the same patients as in the previous table. Optimal cut-off: predicted probability of being a Responder that maximizes the Youden index, with 95% bootstrap CI (1,000 stratified samples, re-estimating the cut-off in each sample). Sensitivity (Responders correctly identified), specificity (Non-responders correctly identified), positive predictive value (PPV: patients predicted as Responders that are Responders) and negative predictive value (NPV: patients predicted as Non-responders that are Non-responders), with 95% exact Clopper-Pearson CI. PPV and NPV depend on the proportion of Responders in the cohort (31%)."
-
-bind_rows(comparison_basal$table_cutoff %>% mutate(`Proposed model` = "Basal", .before = 1),
-          comparison_postNAT$table_cutoff %>% mutate(`Proposed model` = "Basal + Post-NAT", .before = 1)) %>%
-  kable(booktabs = TRUE, format = "html", align = "llcccccc", row.names = FALSE) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "hover", "condensed", "responsive"),
-    full_width = FALSE, position = "center", font_size = 11) %>%
-  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
-  kableExtra::collapse_rows(columns = 1:2, valign = "top")
-```
-
-```{r}
-#| label: fig-data-integration-roc
-#| fig-cap: "ROC curves of high basal CEA, continuous basal CEA + smoking and the proposed models in the same patients. A - basal model (high CEA + KLRG1-CD28+, orange), and the same model with CEA as a continuous variable (blue). B - basal + post-NAT model (KLRG1-CD28+ basal + CD11b+PDL1+ change, orange). The number of patients in B is lower because the CD11b+PDL1+ change requires paired samples, that is, both the basal and the post-NAT measurement of the same patient."
+#| label: fig-data-integration-roc-set1a
+#| fig-cap: "ROC curves of the composite response and the selected models of Set 1a (high basal CEA) in the same patients. A - models without Blautia_A. B - models including Blautia_A, in the patients with microbiota data."
 #| fig-width: 12
 #| fig-height: 6.5
 
-A <- plot_roc_models(comparison_basal$scores, comparison_basal$y,
-                     title = paste0("n = ", length(comparison_basal$y), ", ", sum(comparison_basal$y), " Responders"))
-B <- plot_roc_models(comparison_postNAT$scores, comparison_postNAT$y,
-                     title = paste0("n = ", length(comparison_postNAT$y), ", ", sum(comparison_postNAT$y), " Responders"))
-
-ggarrange(A, B,
+ggarrange(roc_comparison("Set 1a - without Blautia_A"), roc_comparison("Set 1a - with Blautia_A"),
           labels = c("A", "B"),
           ncol = 2, nrow = 1)
 ```
 
-**Basal model.** In the same 54 patients (17 Responders), high basal CEA alone had a low discrimination (AUC 0.62, 95% CI 0.53–0.70; p = 0.052), as only 1 of the 17 Responders had a high CEA. Continuous CEA + smoking had a higher AUC (0.73; difference +0.11, 95% CI -0.01 to +0.23), which reflects the information lost when CEA is dichotomized; smoking was not associated with the response in this model (p = 0.53). The model with high basal CEA + basal KLRG1-CD28+ reached an AUC of 0.79 (LOOCV 0.72, optimism-corrected 0.79), significantly higher than high CEA alone (+0.17, 95% CI +0.06 to +0.28) and higher than continuous CEA + smoking, although in this case the 95% CI of the difference included zero (+0.07, 95% CI -0.09 to +0.22). With CEA as a continuous variable, the model with basal KLRG1-CD28+ reached an AUC of 0.81 (LOOCV 0.78, optimism-corrected 0.80), with both variables significant (p = 0.006 for both), only slightly higher than the proposed model with high CEA (+0.02, 95% CI -0.05 to +0.09). Therefore, dichotomizing CEA hardly reduces the discrimination of the model, while it makes it easier to interpret in clinical practice. At the optimal cut-off, high CEA alone identified almost all Responders (sensitivity 0.94, 95% CI 0.71–1.00), as only one of them had a high CEA, but with a low specificity (0.30, 95% CI 0.16–0.47). Continuous CEA + smoking showed the opposite profile (sensitivity 0.47, 95% CI 0.23–0.72; specificity 0.89, 95% CI 0.75–0.97). Adding basal KLRG1-CD28+ to high CEA kept the sensitivity (0.94, 95% CI 0.71–1.00) and doubled the specificity (0.59, 95% CI 0.42–0.75), and with continuous CEA the specificity reached 0.73 (95% CI 0.56–0.86) with a sensitivity of 0.88 (95% CI 0.64–0.99). Regarding the predictive values, the proposed basal model had a high NPV (0.96, 95% CI 0.78–1.00): almost all patients predicted as Non-responders did not respond. However, its PPV was moderate (0.52, 95% CI 0.33–0.70), so only half of the patients predicted as Responders responded. Therefore, the basal model is mainly useful to identify the patients who will probably not respond to neoadjuvant therapy.
+```{r}
+#| label: fig-data-integration-roc-set1b
+#| fig-cap: "ROC curves of the composite response and the selected models of Set 1b (continuous basal CEA) in the same patients. A - models without Blautia_A. B - models including Blautia_A, in the patients with microbiota data."
+#| fig-width: 12
+#| fig-height: 6.5
 
-**Basal + Post-NAT model.** In the same 45 patients (14 Responders), the model with basal KLRG1-CD28+ + CD11b+PDL1+ change reached an AUC of 0.87 (LOOCV 0.81, optimism-corrected 0.86), compared with 0.61 for high CEA and 0.70 for continuous CEA + smoking (differences +0.26, 95% CI +0.07 to +0.42, and +0.18, 95% CI -0.00 to +0.36). At the optimal cut-off, it had a sensitivity of 0.79 (95% CI 0.49–0.95) and a specificity of 0.94 (95% CI 0.79–0.99), the best balance between both of all the models compared. It was also the only model with a high PPV (0.85, 95% CI 0.55–0.98), together with a high NPV (0.91, 95% CI 0.75–0.98), so it could help to identify both Responders and Non-responders at the end of neoadjuvant therapy. The optimal cut-off points of the models were unstable, with wide 95% CIs (e.g. 0.16–0.51 for the proposed basal model), so they should not be used for classification without validation in an independent cohort.
+ggarrange(roc_comparison("Set 1b - without Blautia_A"), roc_comparison("Set 1b - with Blautia_A"),
+          labels = c("A", "B"),
+          ncol = 2, nrow = 1)
+```
 
-**Interpretation.** Basal KLRG1-CD28+ was the most consistent biomarker, as it was part of the best models both at basal and post-NAT. The proposed models showed higher AUCs than high CEA and continuous CEA + smoking, both in the apparent and in the internally validated AUCs. The differences were significant compared with high CEA, but not compared with continuous CEA + smoking, probably due to the small number of patients. These results come from a small cohort, the candidates were selected from many comparisons performed in the same patients, and the validation is only internal, so the performance in new patients will probably be lower. The models should be validated in an independent cohort before any clinical use.
+```{r}
+#| label: fig-data-integration-roc-set2
+#| fig-cap: "ROC curves of the composite response and the selected models of Set 2 (post-NAT) in the same patients. The number of patients is lower because the CD11b+PDL1+ change requires paired samples, that is, both the basal and the post-NAT measurement of the same patient."
+#| fig-width: 6.5
+#| fig-height: 6.5
+
+roc_comparison("Set 2 - post-NAT")
+```
+
+**Set 1a (high basal CEA).** In the same 54 patients (17 Responders), the composite response alone had an AUC of 0.66 (95% CI 0.52–0.79). Adding basal KLRG1-CD28+ to the composite response increased the AUC to 0.78 (optimism-corrected 0.77), a significant improvement (+0.12, 95% CI +0.03 to +0.22). High basal CEA + basal KLRG1-CD28+ reached a similar AUC (0.79, optimism-corrected 0.79; +0.14 vs the composite response, 95% CI -0.02 to +0.30), and it can be measured before treatment. In the 47 patients with microbiota data (13 Responders), basal KLRG1-CD28+ + *Blautia_A* had the highest AUC (0.83, optimism-corrected 0.81), significantly higher than the composite response (+0.17, 95% CI +0.02 to +0.35), but not significantly different from the composite response + KLRG1-CD28+ (+0.05, 95% CI -0.08 to +0.18).
+
+**Set 1b (continuous basal CEA).** In the same 54 patients, adding continuous basal CEA to the composite response increased the AUC from 0.66 to 0.75 (optimism-corrected 0.73; +0.10, 95% CI +0.00 to +0.21), and continuous basal CEA + basal KLRG1-CD28+ reached an AUC of 0.81 (optimism-corrected 0.80), significantly higher than the composite response (+0.16, 95% CI +0.01 to +0.31). In the 47 patients with microbiota data, continuous basal CEA + *Blautia_A* reached an AUC of 0.81 (optimism-corrected 0.80; +0.16 vs the composite response, 95% CI -0.00 to +0.34), similar to continuous basal CEA + KLRG1-CD28+ (0.79).
+
+**Set 2 (post-NAT).** In the same 46 patients with paired samples (14 Responders), the composite response alone had an AUC of 0.68, and adding the CD11b+PDL1+ change did not significantly improve it (AUC 0.75; +0.08, 95% CI -0.06 to +0.20). The model with CD11b+PDL1+ change + basal KLRG1-CD28+ reached an AUC of 0.88 (LOOCV 0.82, optimism-corrected 0.87), significantly higher than both the composite response (+0.20, 95% CI +0.05 to +0.35) and the composite response + CD11b+PDL1+ change (+0.12, 95% CI +0.02 to +0.27).
+
+**Interpretation.** The composite response by MRI and endoscopy had a modest discrimination (AUC 0.65–0.68), and adding a biomarker improved it in all the candidate sets. Basal KLRG1-CD28+ was the most consistent biomarker, as it remained significant in all its combinations and was part of the best models in all the candidate sets. Once a biomarker was included, the composite response did not add significant information to the models, and the best models were those combining two biomarkers. These results come from a small cohort, the candidates were selected from many comparisons performed in the same patients, and the validation is only internal, so the performance in new patients will probably be lower. The models should be validated in an independent cohort before any clinical use.
 
 # Conclusions
 
@@ -3082,14 +3101,14 @@ The detection of ctDNA did not differ between response groups, neither at basal 
 
 ## Data integration
 
-**Candidate biomarkers.** In the univariate analysis, the variables most associated with the response before treatment were basal CEA, basal KLRG1-CD28+ and the presence of *Blautia_A* (AUC 0.72–0.73); after neoadjuvant therapy, the CD11b+PDL1+ change, the KLRG1-CD28+ change and the composite response by MRI and endoscopy (AUC 0.65–0.74). For the models, CEA was used as a dichotomous variable (high CEA according to smoking status), as it is interpreted in clinical practice. These candidates provide independent information, as they were not correlated with each other (VIF \< 2).
+**Candidate biomarkers.** In the univariate analysis, the variables most associated with the response before treatment were basal CEA, basal KLRG1-CD28+ and the presence of *Blautia_A* (AUC 0.72–0.73); after neoadjuvant therapy, the CD11b+PDL1+ change, the KLRG1-CD28+ change and the composite response by MRI and endoscopy (AUC 0.65–0.74). The candidates were grouped in three candidate sets (basal biomarkers with high or continuous CEA, and post-NAT biomarkers), all of them including the composite response, which was used as the reference model. These candidates provide independent information, as they were not correlated with each other (VIF \< 2).
 
-**Proposed models.** Combining two biomarkers increased the discrimination compared with each biomarker alone:
+**Models compared with the composite response.** The composite response alone had a modest discrimination (AUC 0.65–0.68), and adding a biomarker improved it:
 
--   **Basal model (before treatment): high basal CEA + basal KLRG1-CD28+** (AUC 0.79, LOOCV 0.72, optimism-corrected 0.79; n = 54, 17 Responders), compared with 0.62 for high CEA alone and 0.73 for continuous CEA + smoking in the same patients. Smoking did not add information to CEA. With CEA as a continuous variable, the model reached a similar AUC (0.81), so dichotomizing CEA hardly reduces its discrimination. At the optimal cut-off, it had a sensitivity of 0.94 (95% CI 0.71–1.00) and a specificity of 0.59 (95% CI 0.42–0.75), with a high NPV (0.96) but a moderate PPV (0.52).
--   **Basal + Post-NAT model (end of neoadjuvant therapy, paired samples): basal KLRG1-CD28+ + CD11b+PDL1+ change** (AUC 0.88, LOOCV 0.82, optimism-corrected 0.87; n = 46, 14 Responders). In the same 45 patients with CEA available, it reached an AUC of 0.87, compared with 0.61 for high CEA and 0.70 for continuous CEA + smoking. At the optimal cut-off, it had a sensitivity of 0.79 (95% CI 0.49–0.95) and a specificity of 0.94 (95% CI 0.79–0.99), with a PPV of 0.85 and an NPV of 0.91.
+-   **Basal biomarkers (Set 1a and Set 1b).** Adding basal KLRG1-CD28+ to the composite response significantly increased the AUC (0.78 vs 0.66; n = 54, 17 Responders). The combinations of two basal biomarkers reached similar AUCs, with high basal CEA + KLRG1-CD28+ (0.79) or continuous basal CEA + KLRG1-CD28+ (0.81), and these models can be applied before treatment. In the patients with microbiota data, KLRG1-CD28+ + *Blautia_A* had the highest AUC (0.83, optimism-corrected 0.81; n = 47, 13 Responders), although *Blautia_A* reduces the number of patients and its performance is probably overestimated.
+-   **Post-NAT biomarkers (Set 2, paired samples): CD11b+PDL1+ change + basal KLRG1-CD28+** (AUC 0.88, LOOCV 0.82, optimism-corrected 0.87; n = 46, 14 Responders), significantly higher than the composite response alone (0.68) and than the composite response + CD11b+PDL1+ change (0.75) in the same patients.
 
-**Interpretation.** Basal KLRG1-CD28+ was the most consistent biomarker of this study, as it was associated with the response at basal, it remained significant in all its combinations, and it was part of the best models both before treatment and at the end of neoadjuvant therapy. The proposed models showed higher AUCs than high CEA and continuous CEA + smoking, both in the apparent and in the internally validated AUCs; the differences were significant compared with high CEA, but not compared with continuous CEA + smoking, probably due to the small number of patients. The two models could play complementary roles. Before treatment, the basal model (high CEA + KLRG1-CD28+) was mainly useful to identify the patients who will probably not respond (NPV 0.96), whereas half of the patients predicted as Responders did not respond (PPV 0.52). At the end of neoadjuvant therapy, the basal + post-NAT model (KLRG1-CD28+ + CD11b+PDL1+ change) identified both Responders (PPV 0.85) and Non-responders (NPV 0.91), so it could support decisions such as organ preservation. However, predictive values depend on the proportion of Responders in the cohort (31%), the optimal cut-off points were unstable, and the confidence intervals were wide, so these models should be validated in an independent cohort before any clinical use.
+**Interpretation.** Basal KLRG1-CD28+ was the most consistent biomarker of this study, as it was associated with the response at basal, it remained significant in all its combinations, and it was part of the best models in all the candidate sets. The biomarkers improved the discrimination of the composite response, which did not add significant information once a biomarker was included. At the end of neoadjuvant therapy, the model with CD11b+PDL1+ change + basal KLRG1-CD28+ could complement the clinical assessment by MRI and endoscopy, for example in decisions such as organ preservation. However, the confidence intervals were wide, the candidates were selected in the same patients and the validation is only internal, so these models should be validated in an independent cohort before any clinical use.
 
 # Limitations
 

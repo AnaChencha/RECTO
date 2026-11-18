@@ -2406,13 +2406,17 @@ firth_models_table <- function(models_list, var_labels, caption = "") {
         `AUC optimism-corrected` = round(m$auc_optcorr, 2))}) %>% 
     select(`Candidate set`, Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, AUC, `AUC LOOCV`, `AUC optimism-corrected`)
   
+  #El candidate set va como cabecera de grupo y las columnas de cada modelo se fusionan por modelo (target = 1),
+  #para que no se unan celdas con el mismo valor de modelos distintos
   df_table %>%
-    kable(booktabs = TRUE, format = "html", align = "lllllcccc", caption = caption, row.names = FALSE) %>%
+    select(-`Candidate set`) %>%
+    kable(booktabs = TRUE, format = "html", align = "llllccccc", caption = caption, row.names = FALSE) %>%
     kableExtra::kable_styling(
       bootstrap_options = c("striped", "hover", "condensed", "responsive"),
       full_width = FALSE, position = "center", font_size = 11) %>%
     kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>% 
-    kableExtra::collapse_rows(columns = c(1:3, 7:10), valign = "middle")}
+    kableExtra::collapse_rows(columns = c(1:2, 6:9), target = 1, valign = "middle") %>%
+    kableExtra::pack_rows(index = table(factor(df_table$`Candidate set`, levels = unique(df_table$`Candidate set`))), indent = FALSE)}
 
 
 #Curvas ROC de varias puntuaciones sobre los mismos pacientes
