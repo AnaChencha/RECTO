@@ -2709,6 +2709,7 @@ The clinical variables and the variables derived from the results of this report
 -   **Low rectal tumour**: tumours located in the lower rectum compared with the rest of tumour locations (reference).
 -   **cT4**: cT4 tumours compared with cT1-T3 tumours (reference).
 -   **cN1-N2**: tumours with clinical lymph node involvement (cN1-N2) compared with cN0 tumours (reference).
+-   **ISB low**: low ImmunoScore from biopsy (ISB) compared with intermediate and high ISB (reference), as most Responders had an intermediate ISB and the association was not linear across the three categories.
 
 ```{r}
 #| label: data-integration-df
@@ -2740,6 +2741,7 @@ var_labels <- c(
   cd15_density       = "CD15+ density (per 100 cells/mm2)",
   log_ratio_CD4_CD8  = "log(CD4/CD8 ratio)",
   ISB_percentage     = "ISB (per 10%)",
+  ISB_low            = "ISB low (vs intermediate-high)",
   klrg1_basal        = "KLRG1-CD28+ basal (%)",
   cd11_basal         = "CD11b+PDL1+ basal (%)",
   blautia_basal      = "Blautia_A present (basal)",
@@ -2757,8 +2759,8 @@ var_labels <- c(
   klrg1_change       = "KLRG1-CD28+ change (log2 ratio)",
   cd11_change        = "CD11b+PDL1+ change (log2 ratio)")
 
-vars_basal <- names(var_labels)[1:32]
-vars_postNAT <- names(var_labels)[33:42]
+vars_basal <- names(var_labels)[1:33]
+vars_postNAT <- names(var_labels)[34:43]
 
 cytometry_integration <- cytometry_long %>%
   filter(Cells %in% c("klrg1neg_cd28pos", "cd11pos_pdl1pos"), moment %in% c("Basal", "Post_NAT")) %>%
@@ -2822,6 +2824,7 @@ data_integration <- recto_DB %>%
     cd15_density  = cd15_density / 100,
     log_ratio_CD4_CD8 = log(ratio_CD4_CD8),
     ISB_percentage = ISB_percentage / 10,
+    ISB_low       = case_when(ISB_category == "ISB low" ~ 1, !is.na(ISB_category) ~ 0),
     RM_complete   = case_when(respuesta_RM == "Complete" ~ 1, !is.na(respuesta_RM) ~ 0),
     endo_complete = case_when(respuesta_endoscopia == "Complete" ~ 1, !is.na(respuesta_endoscopia) ~ 0),
     composite     = case_when(response_composite == "Responders" ~ 1, !is.na(response_composite) ~ 0),
@@ -2838,7 +2841,7 @@ data_integration <- recto_DB %>%
 
 univariate_integration <- bind_rows(
   firth_univariate(data_integration, vars_basal) %>% mutate(`Time point` = "Basal"),
-  firth_univariate(data_integration, vars_postNAT) %>% mutate(`Time point` = "Basal + Post-NAT"))
+  firth_univariate(data_integration, vars_postNAT) %>% mutate(`Time point` = "Post-NAT"))
 
 univariate_table <- univariate_integration %>%
   mutate(
