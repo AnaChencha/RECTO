@@ -1698,20 +1698,39 @@ plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, 
 
 ## 6.Differential Abundance Analysis - ANCOMBC2----
 
-ancombc2_lfc_table <- function(df_sig) {
+ancombc2_lfc_table <- function(df_sig, ps = NULL, group = "response", rank = "Genus") {
   if (is.null(df_sig) || nrow(df_sig) == 0) {
     return(knitr::asis_output("*No statistically significant results*"))}
-  
+
   prev_cols <- grep("^Prev_Pct_", colnames(df_sig), value = TRUE)
-  
+
   df <- df_sig %>%
     filter(!is.na(LFC)) %>%
     mutate(
       enriched_group = str_remove(Biomarker_Status, "^Enriched in "),
       prev_enriched = ifelse(enriched_group == str_remove(prev_cols[1], "^Prev_Pct_"), .data[[prev_cols[1]]], .data[[prev_cols[2]]]),
       prev_other    = ifelse(enriched_group == str_remove(prev_cols[1], "^Prev_Pct_"), .data[[prev_cols[2]]], .data[[prev_cols[1]]]),
-      `LFC vs prevalence` = ifelse(prev_enriched >= prev_other, "Concordant", "Discordant")) %>%
-    select(Taxon, Biomarker = Biomarker_Status, LFC, `Q-value` = Q_val, all_of(prev_cols), `LFC vs prevalence`) %>%
+      `LFC vs prevalence` = ifelse(prev_enriched >= prev_other, "Concordant", "Discordant"))
+
+  #Fisher's exact test of the prevalence (presence > 0) between groups, only if the phyloseq object is given
+  fisher_col <- NULL
+  if (!is.null(ps)) {
+    grupos <- str_remove(prev_cols, "^Prev_Pct_")
+    sd_ps <- data.frame(sample_data(ps))
+    otu_ps <- as(otu_table(ps), "matrix")
+    if (!taxa_are_rows(ps)) otu_ps <- t(otu_ps)
+    taxon_ps <- as.character(tax_table(ps)[, rank])
+    df <- df %>%
+      mutate(`Fisher p (prevalence)` = map_dbl(Taxon, function(tx) {
+        presente <- colSums(otu_ps[taxon_ps %in% tx, , drop = FALSE]) > 0
+        grupo <- sd_ps[colnames(otu_ps), group]
+        keep <- grupo %in% grupos
+        tabla <- table(factor(grupo[keep], levels = grupos), factor(presente[keep], levels = c(FALSE, TRUE)))
+        fisher.test(tabla)$p.value}))
+    fisher_col <- "Fisher p (prevalence)"}
+
+  df <- df %>%
+    select(Taxon, Biomarker = Biomarker_Status, LFC, `Q-value` = Q_val, all_of(prev_cols), all_of(fisher_col), `LFC vs prevalence`) %>%
     rename_with(~ paste0("Prevalence ", str_remove(.x, "^Prev_Pct_"), " (%)"), all_of(prev_cols)) %>%
     arrange(desc(abs(LFC)))
   

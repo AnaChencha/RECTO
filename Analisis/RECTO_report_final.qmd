@@ -2243,7 +2243,7 @@ We observed difference in the abundance of some bacteria between sexes. Accordin
 The y axis uses a **pseudo-logarithmic scale** (pseudo-log). A logarithmic scale is useful for microbiome data, because relative abundances range over several orders of magnitude (from 0.001% to more than 10%), but it cannot represent zeros (log(0) is not defined). The pseudo-log transformation (asinh(x / 2σ) / ln(10)) behaves as a log10 scale for values much greater than σ and as a linear scale close to 0, so zeros are displayed at the bottom of the axis. We used σ = 0.001%, which approximately corresponds to a single read in a sample of 100,000 reads. No pseudocount is added to the data: only the axis is transformed.\
 Below each relative abundance boxplot, a second boxplot shows the bias-corrected log abundances estimated by ANCOMBC2, which are the values on which the model is based. Since the logarithm of zero is not defined, samples in which the taxon was not detected are not shown in this second plot (only the samples in which the taxon is present), and its values are not adjusted by sex. Comparing both plots helps to understand the LFC: in all the significant taxa, the group indicated by the LFC is the one with the highest median bias-corrected abundance among the samples in which the taxon is present, also when the LFC direction is discordant with the prevalence.\
 These boxplots are descriptive. The statistical test is the one performed by ANCOMBC2 (bias-corrected log fold change, adjusted by sex), which is mainly driven by the abundance of the taxon in the samples in which it is present. For this reason, the direction of the LFC may not always match the prevalence: for example, a taxon can be present in fewer samples of one group but reach higher abundances in them, resulting in a positive LFC for that group.\
-To help the interpretation, the results tables include the prevalence of each taxon in each group and a column "LFC vs prevalence": *Concordant* when the group in which the taxon is enriched (according to the LFC) is also the group with the highest prevalence, and *Discordant* otherwise (rows highlighted). Discordant taxa are not necessarily wrong, but should be interpreted with caution. The LFC of each taxon is also shown in the title of each boxplot panel.
+To help the interpretation, the results tables include the prevalence of each taxon in each group and a column "LFC vs prevalence": *Concordant* when the group in which the taxon is enriched (according to the LFC) is also the group with the highest prevalence, and *Discordant* otherwise (rows highlighted). Discordant taxa are not necessarily wrong, but should be interpreted with caution. In the basal and post-NAT tables, the column "Fisher p (prevalence)" compares the prevalence (presence > 0) of each taxon between Responders and Non-responders with Fisher's exact test. It is descriptive and complementary to ANCOMBC2: it evaluates whether the taxon is present in a different proportion of samples, not its abundance, it is not adjusted by sex nor for multiple comparisons, and it is not shown in the paired analysis (interaction). The LFC of each taxon is also shown in the title of each boxplot panel.
 
 ### Genus
 
@@ -2252,7 +2252,7 @@ To help the interpretation, the results tables include the prevalence of each ta
 ```{r}
 #| label: ANCOMBC2-genus-basal
 
-ancombc2_lfc_table_genus_basal <- ancombc2_lfc_table(ancombc2_df_genus_basal)
+ancombc2_lfc_table_genus_basal <- ancombc2_lfc_table(ancombc2_df_genus_basal, ps = ps_genus_basal)
 ancombc2_lfc_table_genus_basal
 
 ancombc2_str_zero_table(ancombc2_df_genus_basal)
@@ -2279,7 +2279,7 @@ ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal,
 ```{r}
 #| label: ANCOMBC2-genus-pre-surgery
 
-ancombc2_lfc_table_genus_pre_surgery <- ancombc2_lfc_table(ancombc2_df_genus_pre_surgery)
+ancombc2_lfc_table_genus_pre_surgery <- ancombc2_lfc_table(ancombc2_df_genus_pre_surgery, ps = ps_genus_pre_surgery)
 ancombc2_lfc_table_genus_pre_surgery
 
 ancombc2_str_zero_table(ancombc2_df_genus_pre_surgery)
