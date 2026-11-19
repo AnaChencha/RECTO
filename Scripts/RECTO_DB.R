@@ -243,8 +243,31 @@ tils_DB <- tils %>%
 
 recto_DB <- recto %>% 
   left_join(tils_DB, by = "NHC") %>% 
-  left_join(Volumen_RM, by = "NHC") %>% 
-  select(-NHC) %>% 
+  left_join(Volumen_RM, by = "NHC") %>%
+  select(-NHC) %>%
+
+  #Corregir volumen en pacientes con una sola RM (basal): el volumen aparece en volumen_cm3_2
+  mutate(
+    volumen_basal_en_2 = is.na(volumen_cm3_1) & !is.na(volumen_cm3_2) &
+      !is.na(difusion_simetria1) & is.na(difusion_simetria2),
+    volumen_cm3_1 = case_when(
+      volumen_basal_en_2 ~ volumen_cm3_2,
+      TRUE ~ volumen_cm3_1),
+    volumen_cm3_2 = case_when(
+      volumen_basal_en_2 ~ NA_real_,
+      TRUE ~ volumen_cm3_2)
+  ) %>%
+  select(-volumen_basal_en_2) %>%
+
+  #BT1225: segunda RM poco fiable y muy artefactada (radiólogo), no se tiene en cuenta
+  mutate(
+    volumen_cm3_2 = case_when(
+      codigo_BB == "BT1225" ~ NA_real_,
+      TRUE ~ volumen_cm3_2),
+    diferencia_volumen = case_when(
+      codigo_BB == "BT1225" ~ NA_real_,
+      TRUE ~ diferencia_volumen)
+  ) %>%
   
   #Calcular el ratio CD4/CD8 e infiltración
   mutate(ratio_CD4_CD8 = cd4_density / cd8_density,
