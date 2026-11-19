@@ -1,0 +1,302 @@
+#GRÁFICOS DEL PROYECTO RECTO EN PNG
+#última actualización: 19/11/2026
+
+
+source(here::here("RECTO_dependencies.R"))
+source(here::here("functions", "RECTO_functions.R"))
+
+#Carpetas de salida de los gráficos
+dir.create(here("Analisis", "graphs"), showWarnings = FALSE, recursive = TRUE)
+dir.create(here("Analisis", "graphs", "graphs_diversity_alpha"), showWarnings = FALSE, recursive = TRUE)
+
+
+#Cargar datasets-----
+
+ctDNA_selected <- read_xlsx(
+  here("Datasets", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_selected", col_names = TRUE)
+MAF_clinical_variables_basal <- read_xlsx(
+  here("Datasets", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_basal")
+MAF_clinical_variables_postNAT <- read_xlsx(
+  here("Datasets", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_postNAT")
+MAF_clinical_variables_paired <- read_xlsx(
+  here("Datasets", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_paired")
+onco_maf_pareado <- read.maf(here("Datasets", "maf_dataset_pareada.maf"),
+                              vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                              clinicalData = MAF_clinical_variables_paired)
+
+
+#Oncoplots - Oncogenic and non M-CHIP filter for TP53 and GNAS-----
+#(misma clasificación que en RECTO_report_final.qmd)
+
+##Orden de las muestras pareadas-----
+
+clin <- onco_maf_pareado@clinical.data
+
+# Ordenar por Response y luego por código_BB
+clin <- clin[order(clin$Response, clin$codigo_BB), ]
+
+sample_order <- clin$Tumor_Sample_Barcode
+
+
+##Colores y anotaciones-----
+
+annotation_col <- list(
+  Response =c('Non-responders' = "red", 'Responders' = "chartreuse4"),
+  TNM_cT = c("T2" = "steelblue","T3" = "steelblue2", "T4" = "royalblue4"),
+  TNM_cN = c("N0" = "turquoise1", "N1" = "turquoise3", "N2" = "turquoise4", "Nx" = "turquoise"),
+  Sex = c("Male" = "goldenrod1", "Female" = "orange"),
+  BMI_cat = c("underweight" = "magenta4", "normalweight" = "magenta3", "overweight" = "magenta2", "obesity" = "hotpink2"),
+  Scheme = c("RAPIDO" = "lightsalmon1", "CONCOMITANT" = "coral3"))
+
+col2 = c("orange", "orchid3", "indianred2", "gray92", "brown4")
+
+names(col2) = c('Likely_Oncogenic', 'Moderate_Oncogenic_Support', 'Oncogenic', 'Silent', 'Multi_Hit')
+
+#Copia de oncoplot() de maftools cambiando la etiqueta de la barra superior "TMB" por "Mutation count"
+#(la barra es el número de variantes por muestra; maftools 2.26.0 no tiene argumento para cambiar esta etiqueta).
+oncoplot_mutcount <- eval(parse(text = gsub('"TMB"', '"Mutation count"', deparse(maftools::oncoplot))))
+environment(oncoplot_mutcount) <- asNamespace("maftools")
+
+
+##MAF-----
+
+#En TP53 y GNAS solo se mantienen las variantes "Oncogenic" y no M-CHIP (sin tener en cuenta BoostDM).
+#El resto de variantes de TP53 y GNAS (y las benignas/inciertas de todos los genes) pasan a "Silent".
+#Las muestras que se quedan sin variantes se dejan con una sola fila NO_VARIANTS para que aparezcan en el oncoplot.
+
+maf_oncogenic <- ctDNA_selected %>%
+  drop_na(response) %>%
+  separate(Locus, into=c("Chromosome", "Start_Position"), sep= ":") %>%
+  rename(Tumor_Sample_Barcode = Sample.ID,
+         Hugo_Symbol = Genes,
+         Reference_Allele = Ref,
+         Tumor_Seq_Allele2 = Observed.Allele,
+         Variant_Type = Type,
+         Variant_Classification = ClinGen_CGC_VICC) %>%
+  select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, Reference_Allele,
+         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, BoostDM_CH, BoostDM, Present_PMID_34663986, response, VAF) %>%
+  mutate(Start_Position = as.numeric(Start_Position),
+         End_Position = Start_Position, .after = Start_Position) %>%
+  mutate(
+    Variant_Type = case_when(
+      Variant_Type == "SNV" ~ "SNP",
+      Variant.Effect == "frameshiftDeletion" ~ "DEL",
+      Variant.Effect == "frameshiftInsertion" ~ "INS",
+      Variant_Type == "MNV" ~ "DNP",
+      is.na(Variant_Type) ~ "SNP"),
+    Variant_Classification = case_when(
+      is.na(Variant_Classification) ~ "Silent",
+      Variant_Classification %in% c("Likely_Benign", "Low_oncogenic_support", "Uncertain", "Benign") ~ "Silent",
+      Hugo_Symbol %in% c("TP53", "GNAS") &
+        !(Variant_Classification == "Oncogenic" & !Present_PMID_34663986 %in% "M-CHIP") ~ "Silent",
+      TRUE ~ Variant_Classification)) %>%
+  group_by(Tumor_Sample_Barcode) %>%
+  mutate(n_variants = sum(Variant_Classification != "Silent")) %>%
+  filter(Variant_Classification != "Silent" | (n_variants == 0 & row_number() == 1)) %>%
+  ungroup() %>%
+  mutate(
+    Hugo_Symbol = case_when(n_variants == 0 ~ "NO_VARIANTS",
+                            TRUE ~ Hugo_Symbol),
+    Chromosome = case_when(n_variants == 0 ~ "chr1",
+                           TRUE ~ Chromosome),
+    Start_Position = case_when(n_variants == 0 ~ 100000,
+                               TRUE ~ Start_Position),
+    End_Position = case_when(n_variants == 0 ~ 100000,
+                             TRUE ~ End_Position),
+    Reference_Allele = case_when(n_variants == 0 ~ NA,
+                                 TRUE ~ Reference_Allele),
+    Tumor_Seq_Allele2 = case_when(n_variants == 0 ~ NA,
+                                  TRUE ~ Tumor_Seq_Allele2),
+    Variant_Type = case_when(n_variants == 0 ~ "SNP",
+                             TRUE ~ Variant_Type))
+
+maf_oncogenic_basal <- maf_oncogenic %>%
+  filter(Sample.Type == "basal") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_oncogenic_postNAT <- maf_oncogenic %>%
+  filter(Sample.Type == "post_NAT") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_oncogenic_pareada <- maf_oncogenic %>%
+  group_by(codigo_BB) %>%
+  filter(n_distinct(Sample.Type) == 2) %>%
+  ungroup() %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type) %>%
+  mutate(Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D3", ".D2"),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, "-segunda tanda", ""),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D4", ".D2")) %>%
+  arrange(Tumor_Sample_Barcode)
+
+onco_maf_oncogenic_basal <- read.maf(maf_oncogenic_basal,
+                                       vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                       clinicalData = MAF_clinical_variables_basal, verbose = FALSE)
+onco_maf_oncogenic_postNAT <- read.maf(maf_oncogenic_postNAT,
+                                         vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                         clinicalData = MAF_clinical_variables_postNAT, verbose = FALSE)
+onco_maf_oncogenic_pareado <- read.maf(maf_oncogenic_pareada,
+                                         vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                         clinicalData = MAF_clinical_variables_paired, verbose = FALSE)
+
+
+##Oncoplot basal-----
+
+png(here("Analisis", "graphs", "Oncoplot_basal_oncogenic_nonMCHIP.png"), width = 12, height = 11, units = "in", res = 300)
+
+oncoplot_mutcount(
+  onco_maf_oncogenic_basal,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes =FALSE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+
+dev.off()
+
+
+##Oncoplot post-NAT-----
+
+png(here("Analisis", "graphs", "Oncoplot_postNAT_oncogenic_nonMCHIP.png"), width = 12, height = 11, units = "in", res = 300)
+
+oncoplot_mutcount(
+  onco_maf_oncogenic_postNAT,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = FALSE,
+  drawColBar = TRUE, colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+
+dev.off()
+
+
+##Oncoplot pareadas-----
+
+png(here("Analisis", "graphs", "Oncoplot_paired_oncogenic_nonMCHIP.png"), width = 12, height = 11, units = "in", res = 300)
+
+oncoplot_mutcount(
+  onco_maf_oncogenic_pareado,
+  sampleOrder = sample_order,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = TRUE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response"),
+  sortByAnnotation = FALSE,
+  annotationColor = annotation_col,
+  anno_height = 0.5)
+
+dev.off()
+
+
+#Microbiota-----
+#(mismas funciones y datos que en RECTO_report_final.qmd)
+
+##Cargar datasets-----
+
+ps_ASVs_basal_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_basal_rarefied.rds"))
+ps_ASVs_pre_surgery_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_pre_surgery_rarefied.rds"))
+ps_ASVs_paired_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_paired_rarefied.rds"))
+
+ps_genus_basal <- readRDS(
+  here("Datasets", "ps_genus_basal.rds"))
+ps_genus_pre_surgery <- readRDS(
+  here("Datasets", "ps_genus_pre_surgery.rds"))
+
+ps_phylum_basal <- readRDS(
+  here("Datasets", "ps_phylum_basal.rds"))
+ps_phylum_pre_surgery <- readRDS(
+  here("Datasets", "ps_phylum_pre_surgery.rds"))
+
+
+##Árboles filogenéticos coloreados por phylum-----
+
+phylogenetic_tree_no_colors_genus_basal <- tree_no_colors(ps_genus_basal, title = "Basal")
+phylogenetic_tree_no_colors_genus_pre_surgery <- tree_no_colors(ps_genus_pre_surgery, title = "Post-NAT")
+
+ggsave(here("Analisis", "graphs", "Tree_phylum_basal.png"),
+       phylogenetic_tree_no_colors_genus_basal + theme(legend.position = "bottom"),
+       width = 7, height = 7.5, dpi = 300, bg = "white")
+ggsave(here("Analisis", "graphs", "Tree_phylum_postNAT.png"),
+       phylogenetic_tree_no_colors_genus_pre_surgery + theme(legend.position = "bottom"),
+       width = 7, height = 7.5, dpi = 300, bg = "white")
+
+
+##Firmicutes y Bacteroidetes-----
+
+firmicutes_bacteroidetes_ratio_basal_df <- firmicutes_bacteroidetes_ratio(ps_phylum_basal)
+plot_firmicutes_bacteroidetes_ratio_basal <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_basal_df, moment = "basal", adjust = "Sex", title = "F/B ratio - Basal")
+plot_firmicutes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Firmicutes", moment = "basal", adjust = "Sex", title = "Firmicutes - Basal")
+plot_bacteroidetes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Bacteroidetes", moment = "basal", adjust = "Sex", title = "Bacteroidetes - Basal")
+
+firmicutes_bacteroidetes_ratio_pre_surgery_df <- firmicutes_bacteroidetes_ratio(ps_phylum_pre_surgery)
+plot_firmicutes_bacteroidetes_ratio_pre_surgery <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", title = "F/B ratio - Post-NAT")
+plot_firmicutes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Firmicutes", moment = "pre_surgery", adjust = "Sex", title = "Firmicutes - Post-NAT")
+plot_bacteroidetes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Bacteroidetes", moment = "pre_surgery", adjust = "Sex", title = "Bacteroidetes - Post-NAT")
+
+graphs_firmicutes_bacteroidetes <- list(
+  Firmicutes_basal = plot_firmicutes_basal,
+  Bacteroidetes_basal = plot_bacteroidetes_basal,
+  FB_ratio_basal = plot_firmicutes_bacteroidetes_ratio_basal,
+  Firmicutes_postNAT = plot_firmicutes_pre_surgery,
+  Bacteroidetes_postNAT = plot_bacteroidetes_pre_surgery,
+  FB_ratio_postNAT = plot_firmicutes_bacteroidetes_ratio_pre_surgery)
+
+iwalk(graphs_firmicutes_bacteroidetes, ~ ggsave(
+  here("Analisis", "graphs", paste0(.y, ".png")), .x,
+  width = 5.5, height = 6, dpi = 300, bg = "white"))
+
+
+##Diversidad alfa-----
+
+alpha_diversity_observed_features_R_ASVs_basal <- alpha_diversity_observed_features_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_observed_features_R_ASVs_pre_surgery <- alpha_diversity_observed_features_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Post-NAT")
+alpha_diversity_observed_features_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Observed", title = "Change")
+
+alpha_diversity_chao1_R_ASVs_basal <- alpha_diversity_chao1_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_chao1_R_ASVs_pre_surgery <- alpha_diversity_chao1_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Post-NAT")
+alpha_diversity_chao1_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Chao1", title = "Change")
+
+alpha_diversity_shannon_R_ASVs_basal <- alpha_diversity_shannon_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_shannon_R_ASVs_pre_surgery <- alpha_diversity_shannon_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Post-NAT")
+alpha_diversity_shannon_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Shannon", title = "Change")
+
+alpha_diversity_simpson_R_ASVs_basal <- alpha_diversity_simpson_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+alpha_diversity_simpson_R_ASVs_pre_surgery <- alpha_diversity_simpson_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Post-NAT")
+alpha_diversity_simpson_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Simpson", title = "Change")
+
+filogenetic_diversity_faith_R_ASVs_basal <- filogenetic_diversity_faith_R(ps_ASVs_basal_rarefied, adjust = "Sex", title = "Basal")
+filogenetic_diversity_faith_R_ASVs_pre_surgery <- filogenetic_diversity_faith_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", title = "Post-NAT")
+filogenetic_diversity_faith_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Faith_PD", title = "Change")
+
+graphs_diversity_alpha <- list(
+  Observed_features_basal = alpha_diversity_observed_features_R_ASVs_basal,
+  Observed_features_postNAT = alpha_diversity_observed_features_R_ASVs_pre_surgery,
+  Observed_features_change = alpha_diversity_observed_features_R_ASVs_change,
+  Chao1_basal = alpha_diversity_chao1_R_ASVs_basal,
+  Chao1_postNAT = alpha_diversity_chao1_R_ASVs_pre_surgery,
+  Chao1_change = alpha_diversity_chao1_R_ASVs_change,
+  Shannon_basal = alpha_diversity_shannon_R_ASVs_basal,
+  Shannon_postNAT = alpha_diversity_shannon_R_ASVs_pre_surgery,
+  Shannon_change = alpha_diversity_shannon_R_ASVs_change,
+  Simpson_basal = alpha_diversity_simpson_R_ASVs_basal,
+  Simpson_postNAT = alpha_diversity_simpson_R_ASVs_pre_surgery,
+  Simpson_change = alpha_diversity_simpson_R_ASVs_change,
+  Faith_PD_basal = filogenetic_diversity_faith_R_ASVs_basal,
+  Faith_PD_postNAT = filogenetic_diversity_faith_R_ASVs_pre_surgery,
+  Faith_PD_change = filogenetic_diversity_faith_R_ASVs_change)
+
+iwalk(graphs_diversity_alpha, ~ ggsave(
+  here("Analisis", "graphs", "graphs_diversity_alpha", paste0(.y, ".png")), .x,
+  width = 5, height = 5.5, dpi = 300, bg = "white"))
