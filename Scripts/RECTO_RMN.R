@@ -50,6 +50,7 @@ lista_lineas <- lapply(archivos, function(archivo) {
 
 #Renombrar columnas para guardar DF
 
+
 df_final_1 <- df_final %>% 
   select(-...5, -...6) %>% 
   filter(str_detect(descripcion, "^Vol")) %>% 
