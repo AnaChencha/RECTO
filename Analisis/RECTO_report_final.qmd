@@ -2986,10 +2986,10 @@ comparisons <- list(
     "3. CD11b+PDL1+ change + KLRG1-CD28+ basal"  = c("cd11_change", "klrg1_basal")),
   "Set 2b - with volume change" = list(
     "1. Composite response"                        = "composite",
-    "2. Composite response + CD11b+PDL1+ change"   = c("composite", "cd11_change"),
-    "3. Composite response + MRI volume change"    = c("composite", "volume_change"),
-    "4. CD11b+PDL1+ change + KLRG1-CD28+ basal"    = c("cd11_change", "klrg1_basal"),
-    "5. CD11b+PDL1+ change + MRI volume change"    = c("cd11_change", "volume_change")))
+    "2. Composite response + MRI volume change"    = c("composite", "volume_change"),
+    "3. CD11b+PDL1+ change + MRI volume change"    = c("cd11_change", "volume_change"),
+    "4. KLRG1-CD28+ basal + MRI volume change"     = c("klrg1_basal", "volume_change"),
+    "5. CD11b+PDL1+ change + KLRG1-CD28+ basal"    = c("cd11_change", "klrg1_basal")))
 
 comparison_results <- map(comparisons, ~ compare_firth_models(data_integration, .x))
 
