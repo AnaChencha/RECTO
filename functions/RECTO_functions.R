@@ -2451,7 +2451,7 @@ plot_roc_models <- function(scores, y, title = "") {
   ggplot(df_roc, aes(x = fpr, y = tpr, color = Model)) +
     geom_abline(linetype = "dashed", color = "grey60") +
     geom_path(linewidth = 1) +
-    scale_color_manual(values = c("grey40", "#1b9e77", "#E66101", "#2166AC")[seq_along(scores)]) +
+    scale_color_manual(values = c("grey40", "#1b9e77", "#E66101", "#2166AC", "#7B3294")[seq_along(scores)]) +
     coord_equal() +
     labs(title = title, x = "1 - Specificity", y = "Sensitivity") +
     theme_classic() +

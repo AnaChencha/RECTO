@@ -2900,7 +2900,7 @@ corr_candidates %>%
 
 ```{r}
 #| label: tbl-data-integration-vif
-#| tbl-cap: "Variance inflation factor (VIF) of the candidate variables selected after the correlation analysis, grouped in candidate sets. Set 1a and Set 1b include the basal candidates and the composite response, with high CEA (Set 1a) or with continuous CEA (log(CEA + 1); Set 1b), as both are used in the models. Set 2 includes the post-NAT candidates and basal KLRG1-CD28+. VIF values above 5 indicate collinearity."
+#| tbl-cap: "Variance inflation factor (VIF) of the candidate variables selected after the correlation analysis, grouped in candidate sets. Set 1a and Set 1b include the basal candidates and the composite response, with high CEA (Set 1a) or with continuous CEA (log(CEA + 1); Set 1b), as both are used in the models. Set 2a includes the post-NAT candidates and basal KLRG1-CD28+, and Set 2b also includes the MRI volume change, as MRI volume data were not available for all patients. VIF values above 5 indicate collinearity."
 
 vif_table <- function(vars, time_point) {
   df_vif <- data_integration %>%
@@ -2916,7 +2916,8 @@ vif_table <- function(vars, time_point) {
 candidate_sets <- list(
   "Set 1a - basal (high CEA)"       = c("composite", "CEA_high", "klrg1_basal", "blautia_basal"),
   "Set 1b - basal (continuous CEA)" = c("composite", "logCEA_1", "klrg1_basal", "blautia_basal"),
-  "Set 2 - post-NAT"                = c("composite", "cd11_change", "klrg1_basal"))
+  "Set 2a - post-NAT"               = c("composite", "cd11_change", "klrg1_basal"),
+  "Set 2b - post-NAT (MRI volume)"  = c("composite", "cd11_change", "klrg1_basal", "volume_change"))
 
 imap_dfr(candidate_sets, vif_table) %>%
   kable(booktabs = TRUE, format = "html", align = "llcc", row.names = FALSE) %>%
@@ -2979,10 +2980,16 @@ comparisons <- list(
     "2. Composite response + CEA basal (continuous)" = c("composite", "logCEA_1"),
     "3. CEA basal (continuous) + KLRG1-CD28+ basal"  = c("logCEA_1", "klrg1_basal"),
     "4. CEA basal (continuous) + Blautia_A"          = c("logCEA_1", "blautia_basal")),
-  "Set 2 - post-NAT" = list(
+  "Set 2a - without volume change" = list(
     "1. Composite response"                      = "composite",
     "2. Composite response + CD11b+PDL1+ change" = c("composite", "cd11_change"),
-    "3. CD11b+PDL1+ change + KLRG1-CD28+ basal"  = c("cd11_change", "klrg1_basal")))
+    "3. CD11b+PDL1+ change + KLRG1-CD28+ basal"  = c("cd11_change", "klrg1_basal")),
+  "Set 2b - with volume change" = list(
+    "1. Composite response"                        = "composite",
+    "2. Composite response + CD11b+PDL1+ change"   = c("composite", "cd11_change"),
+    "3. Composite response + MRI volume change"    = c("composite", "volume_change"),
+    "4. CD11b+PDL1+ change + KLRG1-CD28+ basal"    = c("cd11_change", "klrg1_basal"),
+    "5. CD11b+PDL1+ change + MRI volume change"    = c("cd11_change", "volume_change")))
 
 comparison_results <- map(comparisons, ~ compare_firth_models(data_integration, .x))
 
@@ -2993,7 +3000,7 @@ roc_comparison <- function(set) {
 
 ```{r}
 #| label: tbl-data-integration-comparison
-#| tbl-cap: "Comparison of the selected models with the composite response in the same patients, within each candidate set. Set 1a and Set 1b are shown without and with the models including Blautia_A, as microbiota data were not available for all patients. Set 2: patients with paired basal and post-NAT samples. AUC and AUC differences with 95% bootstrap CI (1,000 stratified samples)."
+#| tbl-cap: "Comparison of the selected models with the composite response in the same patients, within each candidate set. Set 1a and Set 1b are shown without and with the models including Blautia_A, as microbiota data were not available for all patients. Set 2a and Set 2b: patients with paired basal and post-NAT samples, without (Set 2a) and with (Set 2b) the models including the MRI volume change, as MRI volume data were not available for all patients. AUC and AUC differences with 95% bootstrap CI (1,000 stratified samples)."
 
 imap_dfr(comparison_results, ~ .x$table %>% mutate(`Candidate set` = .y, .before = 1)) %>%
   kable(booktabs = TRUE, format = "html", align = "llcccccc", row.names = FALSE) %>%
@@ -3028,11 +3035,13 @@ ggarrange(roc_comparison("Set 1b - without Blautia_A"), roc_comparison("Set 1b -
 
 ```{r}
 #| label: fig-data-integration-roc-set2
-#| fig-cap: "ROC curves of the composite response and the selected models of Set 2 (post-NAT) in the same patients. The number of patients is lower because the CD11b+PDL1+ change requires paired samples, that is, both the basal and the post-NAT measurement of the same patient."
-#| fig-width: 6.5
+#| fig-cap: "ROC curves of the composite response and the selected models of Set 2a and Set 2b (post-NAT) in the same patients. A - Set 2a, models without the MRI volume change. B - Set 2b, models including the MRI volume change, in the patients with MRI volume data. The number of patients is lower because the CD11b+PDL1+ change requires paired samples, that is, both the basal and the post-NAT measurement of the same patient."
+#| fig-width: 12
 #| fig-height: 6.5
 
-roc_comparison("Set 2 - post-NAT")
+ggarrange(roc_comparison("Set 2a - without volume change"), roc_comparison("Set 2b - with volume change"),
+          labels = c("A", "B"),
+          ncol = 2, nrow = 1)
 ```
 
 **Set 1a (high basal CEA).** In the same 54 patients (17 Responders), the composite response alone had an AUC of 0.66 (95% CI 0.52–0.79). Adding basal KLRG1-CD28+ to the composite response increased the AUC to 0.78 (optimism-corrected 0.77), a significant improvement (+0.12, 95% CI +0.03 to +0.22). High basal CEA + basal KLRG1-CD28+ reached a similar AUC (0.79, optimism-corrected 0.79; +0.14 vs the composite response, 95% CI -0.02 to +0.30), and it can be measured before treatment. In the 47 patients with microbiota data (13 Responders), basal KLRG1-CD28+ + *Blautia_A* had the highest AUC (0.83, optimism-corrected 0.81), significantly higher than the composite response (+0.17, 95% CI +0.02 to +0.35), but not significantly different from the composite response + KLRG1-CD28+ (+0.05, 95% CI -0.08 to +0.18).
