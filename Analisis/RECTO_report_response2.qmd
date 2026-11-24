@@ -1,0 +1,1696 @@
+---
+title: "RECTO_report"
+date: today
+format: 
+  html:
+    fontsize: medium
+    embed-resources: true
+    html-table-processing: none
+    self-contained-math: true
+    toc: true
+    toc-title: Contents
+    toc-depth: 4
+    toc-expand: 1
+    grid:
+      body-width: 1000px
+      margin-width: 250px 
+execute:
+  echo: false
+  warning: false
+editor_options:
+  chunk_output_type: console
+---
+
+Developed by: Ana Elsa Huerta Hernández and Irene Cáseda Moreno
+
+```{r}
+#| label: load-dependencies-functions
+#| include: false
+
+source(here::here("RECTO_dependencies.R"))
+source(here::here("functions", "RECTO_functions.R"))
+```
+
+```{r}
+#| label: load-datasets
+#| include: false
+
+recto_DB <- read_xlsx(
+  here("Datasets_response2", "Recto_DB.xlsx"), col_names = TRUE)
+
+citometry_wide <- read_xlsx(
+  here("Datasets_response2", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
+cytometry_long <- read_xlsx(
+  here("Datasets_response2", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
+cytometry_changes <- read_xlsx(
+  here("Datasets_response2", "RECTO_cytometry.xlsx"), sheet = "cytometry_changes", col_names = TRUE)
+
+corr_matrix_basal <- readRDS(
+  here("Datasets_response2", "corr_matrix_basal.rds")) 
+
+corr_matrix_NAT <- readRDS(
+  here("Datasets_response2", "corr_matrix_NAT.rds")) 
+
+CIC_basal <- readRDS(
+  here("Datasets_response2", "CIC_basal.rds")) 
+
+CIC_NAT <- readRDS(
+  here("Datasets_response2", "CIC_NAT.rds"))
+
+tils_lista <- readRDS(
+  here("Datasets_response2", "tils_lista.rds")) 
+
+ctDNA_QC <- read_xlsx(
+  here("Datasets_response2", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "ctDNA_QC", col_names = TRUE)
+ctDNA_selected <- read_xlsx(
+  here("Datasets_response2", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_selected", col_names = TRUE)
+MAF_clinical_variables_all <- read_xlsx(
+  here("Datasets_response2", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_all")
+MAF_clinical_variables_basal <- read_xlsx(
+  here("Datasets_response2", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_basal")
+MAF_clinical_variables_postNAT <- read_xlsx(
+  here("Datasets_response2", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_postNAT")
+MAF_clinical_variables_paired <- read_xlsx(
+  here("Datasets_response2", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_paired")
+onco_maf_basal2 <- read.maf(here("Datasets_response2", "maf_dataset_basal2.maf"), 
+                           vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
+                           clinicalData = MAF_clinical_variables_basal)
+onco_maf_postNAT2 <- read.maf(here("Datasets_response2", "maf_dataset_postNAT2.maf"), 
+                             vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
+                             clinicalData = MAF_clinical_variables_postNAT)
+onco_maf_pareado <- read.maf(here("Datasets_response2", "maf_dataset_pareada.maf"), 
+                              vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"), 
+                              clinicalData = MAF_clinical_variables_paired)
+
+```
+
+# Flowchart participants
+
+The "Responders" group includes patients classified as TRG 1, as well as those under a Watch and Wait (W&W) strategy with a follow-up of at least 1 year since the completion of neoadjuvant therapy who remain in complete response. Patients who received only 1 or 2 cycles of chemotherapy have also been included in this analysis.
+
+The "Non-responders" group comprises the remaining Mandard categories (TRG 2–5), patients who did not undergo surgery due to an incomplete response (refusal of surgery) in post-neoadjuvant assessments, and those who experienced a relapse under the W&W protocol.
+
+Based on this classification, the "Responders" group includes a total of 18 patients (11 TRG 1 and 7 without a Mandard score but with a follow-up of at least 1 year). The median follow-up of the 7 W&W patients without a Mandard score, from the committee decision after neoadjuvant therapy, was **17.3 months (min 13.5, max 37.9)**. The "Non-responders" group consists of 41 patients: 10 TRG2, 17 TRG3, 8 TRG4, 4 TRG5, and 2 who did not undergo surgery (1 W&W patient who relapsed and 1 patient who could not be operated on due to a poor response). The median follow-up of all patients (Responders and Non-responders), from diagnosis, was **24.6 months (min 9.0, max 44.3)**.
+
+![Flowchart of patients included in RECTO study.](../Docs/FlowChart_participants_2.jpg){width="100%"}
+
+# General table
+
+The following table describes the clinical and biochemical parameters of the participants. Biochemical parameters were only considered at baseline, before treatment, since most patients (approximately 86%) did not have blood tests available after neoadjuvant therapy.
+
+```{r}
+#| label: tbl-General-all
+#| tbl-cap: General characteristics of all the included patients
+
+Table_general <- recto_DB %>% 
+  drop_na(response) %>% 
+  mutate(obesity = if_else(IMC_cat == "obesity", "Yes", "No")) %>% 
+  select(Response = response, `Follow-up from diagnosis (months)` = follow_up, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Obesity (BMI ≥ 30)` = obesity, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema2, 
+    MMR, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, TN, TN_estadio, `Tumour location` = localizacion, `Involved margin` = margen_afectacion, EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    response_composite, `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Albumin_1 = albumina_1, Neutrophils_1 = neutrofilos_1, Lymphocytes_1 = linfocitos_1, Platelets_1 = plaquetas_1, NLR_1, CEA_1, CEA_1_dic) %>% 
+  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous",
+                                        all_dichotomous() ~ "categorical")) %>% 
+  add_overall() %>% 
+  add_p() 
+Table_general
+```
+
+## Basal CEA, tumour stage and smoking status
+
+Basal CEA was lower in Responders. To evaluate whether basal CEA is associated with the response independently of tumour burden and smoking status, Firth's penalized logistic regression was performed, with the response (being a Responder) as the dependent variable, as in the Data integration section. Basal CEA was log-transformed (log(CEA + 1)) due to its skewed distribution. Tumour burden was evaluated with the basal tumour volume by MRI (log(cm^3^)) in the patients with available data, and smoking status as current smoker (compared with non-smokers and former smokers). Basal CEA was evaluated alone, adjusted for each factor and adjusted for both; given the number of Responders with MRI tumour volume, the model with three variables is shown as a sensitivity analysis.
+
+```{r}
+#| label: firth-regression-CEA
+#| tbl-cap: "Firth's logistic regression to predict being a Responder with basal CEA, adjusted for MRI tumour volume and smoking status. OR: odds ratio of being a Responder per unit of each variable, with its 95% profile penalized likelihood CI. p-values < 0.05 are highlighted in green."
+
+CEA_datos <- recto_DB %>%
+  drop_na(response, CEA_1) %>%
+  transmute(
+    good        = as.integer(response == "Responders"),
+    logCEA_1    = log1p(CEA_1),
+    log_volume_1 = log(as.numeric(volumen_cm3_1)),
+    smoker      = case_when(tabaco == "1.si" ~ 1, !is.na(tabaco) ~ 0))
+
+CEA_labels <- c(
+  logCEA_1     = "log(CEA basal + 1)",
+  log_volume_1 = "log(MRI tumour volume, cm3)",
+  smoker       = "Current smoker")
+
+CEA_modelos <- list(
+  "logCEA_1",
+  c("logCEA_1", "smoker"),
+  c("logCEA_1", "log_volume_1"),
+  c("logCEA_1", "log_volume_1", "smoker"))
+
+CEA_ajustes <- map_dfr(CEA_modelos, function(vars) {
+  datos <- CEA_datos %>%
+    select(good, all_of(vars)) %>%
+    drop_na() %>%
+    as.data.frame()
+  modelo <- logistf(reformulate(vars, "good"), data = datos)
+  data.frame(
+    Model            = paste(CEA_labels[vars], collapse = " + "),
+    `n (Responders)` = paste0(nrow(datos), " (", sum(datos$good), ")"),
+    Variable         = CEA_labels[vars],
+    OR               = exp(coef(modelo)[-1]),
+    OR_low           = exp(modelo$ci.lower[-1]),
+    OR_high          = exp(modelo$ci.upper[-1]),
+    P_val            = modelo$prob[-1],
+    check.names = FALSE, row.names = NULL)})
+
+CEA_ajustes %>%
+  mutate(`OR (95% CI)` = sprintf("%.2f (%.2f–%.2f)", OR, OR_low, OR_high),
+         `P-value` = ifelse(P_val < 0.001, "<0.001", sprintf("%.3f", P_val))) %>%
+  select(Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`) %>%
+  kable(booktabs = TRUE, format = "html", align = "lllcc", row.names = FALSE) %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::column_spec(5, background = p_color(CEA_ajustes$P_val)) %>%
+  kableExtra::collapse_rows(columns = 1:2, valign = "top")
+```
+
+Lower basal CEA was associated with being a Responder (OR 0.27 per unit of log(CEA + 1), 95% CI 0.07–0.72, p = 0.004; n = 57, 18 Responders). The association did not change after adjusting for tumour burden or smoking status: the OR of CEA remained between 0.27 and 0.32 and significant in all the models, adjusted for smoking status (OR 0.27, p = 0.004), for the MRI tumour volume (OR 0.31, p = 0.008; n = 51, 16 Responders) and for both (OR 0.32, p = 0.010). Smoking status (p ≥ 0.48) and MRI tumour volume (p ≥ 0.30) were not associated with the response, and tumour volume was similar between Responders and Non-responders (median 6.1 vs 5.8 cm^3^). Therefore, the association between basal CEA and the response does not seem to be explained by tumour burden or smoking status.
+
+## Kappa statistic - Response vs MRI/Endoscopy
+
+Cohen’s kappa coefficient was calculated to evaluate the level of agreement between the response group (Responders vs Non-responders) and the response assessed by magnetic resonance imaging (MRI) or endoscopy after neoadjuvant therapy. This analysis included all patients with an available response group, both those with a Mandard score and those without surgery. MRI and endoscopic assessments were categorized into the 'Responders' group if they showed a 'complete' response, while those with 'near-complete' or 'partial' responses were assigned to the 'Non-responders' group.
+
+In terms of interpretation, a kappa value up to 0.20 was considered slight, 0.21–0.40 fair, and 0.41–0.60 moderate. Additionally, the sensitivity (ability to detect true positives) and specificity (ability to detect true negatives) of both MRI and endoscopy were evaluated.
+
+The agreement between MRI and the response group was fair and statistically significant (kappa = 0.32, p = 0.013; n = 58), with a sensitivity of 0.41 (95% CI 0.18–0.67) and a specificity of 0.88 (95% CI 0.74–0.96). The agreement between endoscopy and the response group was slight and not significant (kappa = 0.13, p = 0.34; n = 53), with a sensitivity of 0.47 (95% CI 0.23–0.72) and a specificity of 0.67 (95% CI 0.49–0.81). It should be noted that patients without surgery (Watch and Wait) were classified as Responders based on a sustained clinical complete response, which is partly assessed by MRI and endoscopy; therefore, the agreement may be overestimated compared with the analysis restricted to patients with a Mandard score (MRI kappa = 0.08; endoscopy kappa = −0.04).
+
+Finally, a composite response combining both MRI and endoscopy was evaluated. Patients were classified as 'Responders' when both tests showed a 'complete' response, when one test showed a 'complete' response and the other a 'near-complete' response, or when only one of the two tests could be assessed and it showed a 'complete' response; the remaining patients were classified as 'Non-responders'. The composite response showed a fair agreement with the response group, similar to that of MRI alone (kappa = 0.31, p = 0.017; n = 59), with a sensitivity of 0.50 (95% CI 0.26–0.74) and a specificity of 0.80 (95% CI 0.65–0.91). Compared with MRI alone, the composite response increased the sensitivity (0.50 vs 0.41) at the expense of a lower specificity (0.80 vs 0.88). Restricted to patients with a Mandard score, the composite kappa was −0.02.
+
+**Kappa statistics: Response vs MRI Response and MRI sensibility and specificity**
+
+```{r}
+#| label: kappa-index-mandard-MRI
+
+kappa_index <- recto_DB %>% 
+  drop_na(response) %>% 
+  mutate(
+    respuesta_RM_k = case_when(respuesta_RM == "Partial" ~ "Non-responders",
+                             respuesta_RM == "Near-complete" ~ "Responders",
+                             respuesta_RM == "Complete" ~ "Responders"),
+    respuesta_endoscopia_k = case_when(respuesta_endoscopia == "Partial" ~ "Non-responders",
+                                     respuesta_endoscopia == "Near-complete" ~ "Responders",
+                                     respuesta_endoscopia == "Complete" ~ "Responders"),
+    respuesta_RM_k = factor(respuesta_RM_k, levels = c("Responders", "Non-responders")),
+    respuesta_endoscopia_k = factor(respuesta_endoscopia_k, levels = c("Responders", "Non-responders")),
+    response_composite = factor(response_composite, levels = c("Responders", "Non-responders")),
+    response = factor(response, levels = c("Responders", "Non-responders")))
+
+kappa_complete1 <- kappa_index %>% 
+  filter(!is.na(respuesta_RM_k)) %>%
+  select(respuesta_RM_k, response)
+  
+tabla1_kappa <-  kappa_complete1 %>%
+  with(table(respuesta_RM_k, response))
+tabla1_kappa
+
+
+kappa2(kappa_complete1)
+epi.tests(tabla1_kappa)
+```
+
+**Kappa statistics: Response vs Endoscopy Response and Endoscopy sensibility and specificity.**
+
+```{r}
+#| label: kappa-index-mandard-endoscopy
+
+kappa_complete2 <- kappa_index %>% 
+  filter(!is.na(respuesta_endoscopia_k)) %>%
+  select(respuesta_endoscopia_k, response)
+
+tabla2_kappa <-  kappa_complete2 %>%
+  with(table(respuesta_endoscopia_k, response))
+tabla2_kappa
+
+
+kappa2(kappa_complete2)
+epi.tests(tabla2_kappa)
+```
+
+**Kappa statistics: Composite score (MRI and Endoscopy)**
+
+```{r}
+#| label: kappa-index-composite
+
+kappa_complete3 <- kappa_index %>% 
+  filter(!is.na(response_composite)) %>%
+  select(response_composite, response)
+
+tabla3_kappa <-  kappa_complete3 %>%
+  with(table(response_composite, response))
+tabla3_kappa
+
+
+kappa2(kappa_complete3)
+epi.tests(tabla3_kappa)
+```
+
+# Magnetic Resonance Imaging (MRI)
+
+Among the patients included in the 'Non-responders' group, three presented with mucinous tumors (BT701, BT1014, and BT1069) and lacked diffusion-weighted imaging (DWI) data. Furthermore, two patients had both baseline and post-treatment MRI scans that were degraded by artifacts (BT927 and BT979), and another two had a second MRI that was either artifacted or of poor quality (BT1243 and BT1225), so only their basal tumour volume was considered. Within the 'Responders' group, one patient (BT1141) had both baseline and post-treatment scans affected by artifacts.
+
+Results have also been compared adjusting by sex. The difference in the volume change between groups (greater tumour volume reduction in Responders, median −87% vs −69%; Wilcoxon p = 0.007) remained significant after adjusting by sex (p = 0.002) and after adjusting for multiple comparisons (p-adjusted = 0.032). Diffusion mean at diagnosis was different according sex (Females had greater values - see RECTO_report_sexdifferences.html) and no differences in TNM classification were observed. 
+
+```{r}
+#| label: tbl-MRI
+#| tbl-cap: MRI Diffusion parameteres
+
+MRI_table <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(Response = response, `Diffusion mean 1` = difusion_mean1, `Diffusion mean 2` = difusion_mean2, `Diffusion mean Per` = dif_mean_por, `Diffusion median 1` = difusion_median1, `Diffusion median 2` = difusion_median2, `Diffusion median Per` = dif_median_por,
+         `Diffusion symmetry 1` = difusion_simetria1, `Diffusion symmetry 2` = difusion_simetria2, `Diffusion symmetry Por` = dif_simetria_por, `Diffusion kurtosis 1` = difusion_curtosis1, `Diffusion kurtosis 2` = difusion_curtosis2,
+         `Diffusion kurtosis Por` = dif_curtosis_por, `Volume cm3 1` = volumen_cm3_1, `Volume cm3 2`= volumen_cm3_2, `Volume difference` = diferencia_volumen) %>% 
+  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous",
+                                                       all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+MRI_table
+```
+
+```{r}
+#| label: quantile-regression-MRI
+#| tbl-cap: Quantile regression for MRI Diffusion parameteres
+
+tau_val <- 0.5
+set.seed(123)
+
+resonancia_ajustes <- recto_DB %>% 
+  select(codigo_BB, difusion_mean1, difusion_mean2, dif_mean_por, difusion_median1, difusion_median2, dif_median_por,
+         difusion_simetria1, difusion_simetria2, dif_simetria_por, difusion_curtosis1, difusion_curtosis2,
+         dif_curtosis_por, volumen_cm3_1, volumen_cm3_2, diferencia_volumen, response, sexo) %>%
+  drop_na(response) %>%
+  mutate(across(c(volumen_cm3_1, volumen_cm3_2, diferencia_volumen), as.numeric)) %>%
+  pivot_longer(!c("codigo_BB", "response", "sexo"), names_to = "parameter", values_to = "value") %>% 
+  drop_na(value) %>% 
+  mutate(sexo = factor(sexo, levels = c("Male", "Female")),
+         response = factor(response, levels = c("Non-responders", "Responders"))) %>% 
+  nest(data = -parameter) %>% 
+  mutate(
+    test = purrr::map(
+      data,
+      ~ {
+        modelo <- rq(value ~ response + sexo, data = .x, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000)})) %>%
+  unnest(test) %>%
+  filter(term %in% c("responseResponders", "sexoFemale")) %>%
+  mutate(
+    coef_name = case_when(
+      term == "responseResponders" ~ "response",
+      term == "sexoFemale" ~ "sexo"))%>% 
+  select(parameter, coef_name, estimate, p.value) %>%
+  pivot_wider(
+    names_from = coef_name,
+    values_from = c(estimate, p.value),
+    names_sep = "_") %>%
+  mutate(
+    p.adjust = p.adjust(p.value_response, method = "BH")) %>%
+  arrange(p.value_response)
+resonancia_ajustes %>%
+  select(parameter, estimate_response, p.value_response, p.adjust, estimate_sexo, p.value_sexo) %>%
+  kable(col.names = c("Parameter", "Estimate", "p-value", "p-adjusted", "Estimate", "p-value"),
+        digits = 3, booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Responders" = 3, "Female" = 2)) %>%
+  kableExtra::column_spec(3, background = p_color(resonancia_ajustes$p.value_response)) %>%
+  kableExtra::column_spec(4, background = p_color(resonancia_ajustes$p.adjust)) %>%
+  kableExtra::column_spec(6, background = p_color(resonancia_ajustes$p.value_sexo))
+
+```
+
+# Tumour Infiltrating Lymphocytes (TILs)
+
+For each biopsy, evaluable tumor fragments or regions of interest (ROIs) were manually selected, excluding areas of necrosis, acellular mucin, hemorrhage, processing artifacts, and non-tumoral tissue. Positive cells were quantified within the selected ROIs using QuPath software, generating a single measurement for each marker expressed as cell density (positive cells/mm²). Cell density was calculated by dividing the total number of immunoreactive cells detected within the ROIs by the total analyzed ROI area. The populations analysed were CD3+, CD4+, CD8+ and CD15+ cells.
+
+The biopsy Immunoscore (ISB) was calculated according to the methodology described by Sissy et al. (2020, 2023). Briefly, CD3+ and CD8+ cell densities were converted into percentiles, and the mean percentile value was subsequently transformed into a final percentile score representing the ISB.
+
+
+```{r}
+#| label: tbl-TILS
+#| tbl-cap: Tumour Infiltrating Lymphocytes (TILs)
+
+Table_TILs <- recto_DB %>% 
+  drop_na(response) %>% 
+  select(Response = response, `CD3 density`= cd3_density, `CD4 density` = cd4_density, `CD8 density` = cd8_density, `CD15 density` = cd15_density, ISB_category, ratio_CD4_CD8) %>% 
+  tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous",
+                                        all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Table_TILs
+```
+
+# Cytometry
+
+The following table compares the percentage of each cytometry population between Responders and Non-responders at baseline and post-NAT. Comparisons were performed with quantile regression on the median adjusted by sex (per ~ response + sex). P-values were obtained with 1,000 bootstrap samples and adjusted for multiple comparisons with the Benjamini-Hochberg method within each moment (p-adjusted). The number of patients varies between populations (basal: 13–17 Responders and 27–39 Non-responders; post-NAT: 12–16 Responders and 27–35 Non-responders).
+
+## Table Basal-Post-NAT
+
+```{r}
+#| label: Table-cytometry
+#| tbl-cap: Basal and post-neoadjuvant therapy (post-NAT) cytometry biomarkers. Median (Q1, Q3). p-value - quantile regression on the median adjusted by sex. p-adjusted - Benjamini-Hochberg within each moment. p-values \< 0.05 are highlighted in green
+
+set.seed(123)
+
+cytometry_B_PT <- cytometry_long %>%
+  filter(moment %in% c("Basal", "Post_NAT")) %>%
+  drop_na(response, per) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         sexo = factor(sexo, levels = c("Male", "Female")))
+
+cytometry_medianas <- cytometry_B_PT %>%
+  group_by(moment, Cells, response) %>%
+  summarise(median_IQR = sprintf("%.2f (%.2f, %.2f)", median(per), quantile(per, 0.25), quantile(per, 0.75)),
+            .groups = "drop") %>%
+  pivot_wider(names_from = response, values_from = median_IQR)
+
+cytometry_regquant <- cytometry_B_PT %>%
+  nest(data = -c(moment, Cells)) %>%
+  arrange(moment, Cells) %>%
+  mutate(
+    test = purrr::map(
+      data,
+      ~ {modelo <- rq(per ~ response + sexo, data = .x, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000)})) %>%
+  unnest(test) %>%
+  filter(term %in% c("responseResponders", "sexoFemale")) %>%
+  mutate(
+    coef_name = case_when(
+      term == "responseResponders" ~ "response",
+      term == "sexoFemale" ~ "sexo"))%>%
+  select(moment, Cells, coef_name, estimate, p.value) %>%
+  pivot_wider(
+    names_from = coef_name,
+    values_from = c(estimate, p.value),
+    names_sep = "_") %>%
+  group_by(moment) %>%
+  mutate(p.adjust = p.adjust(p.value_response, method = "BH")) %>%
+  ungroup()
+
+Table_cytometry <- cytometry_medianas %>%
+  left_join(cytometry_regquant %>% select(moment, Cells, p.value_response, p.adjust), by = c("moment", "Cells")) %>%
+  mutate(across(c(p.value_response, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))),
+         Cells = factor(Cells, levels = unique(cytometry_long$Cells))) %>%
+  pivot_wider(names_from = moment,
+              values_from = c(`Non-responders`, Responders, p.value_response, p.adjust),
+              names_glue = "{moment}_{.value}",
+              names_vary = "slowest") %>%
+  arrange(Cells)
+
+Table_cytometry %>%
+  knitr::kable(col.names = c("Cells", rep(c("Non-responders", "Responders", "p-value", "p-adjusted"), 2)),
+               align = "lcccccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Basal" = 4, "Post-NAT" = 4)) %>%
+  kableExtra::column_spec(4, background = p_color(Table_cytometry$Basal_p.value_response)) %>%
+  kableExtra::column_spec(5, background = p_color(Table_cytometry$Basal_p.adjust)) %>%
+  kableExtra::column_spec(8, background = p_color(Table_cytometry$Post_NAT_p.value_response)) %>%
+  kableExtra::column_spec(9, background = p_color(Table_cytometry$Post_NAT_p.adjust))
+
+```
+
+At baseline, the KLRG1-CD28+ population was lower in Responders (median 2.24% vs 3.67%, p = 0.029), and in the post-NAT sample the CD11b+PDL1+ population was lower in Responders (median 1.13% vs 1.80%, p = 0.018). Neither of them was significant after adjusting for multiple comparisons (p-adjusted = 0.606 and 0.368, respectively), and no other population showed differences between response groups.
+
+## Changes Basal vs Post-NAT
+
+In this section, the change of each population between basal and post-NAT is compared between Responders and Non-responders, that is, whether the change of a population during the neoadjuvant therapy is different between both groups. Only patients with both samples (basal and post-NAT) were included: 48 patients (15 Responders and 33 Non-responders), although the number varies between populations (8–15 Responders and 20–33 Non-responders; see the table below).
+
+The change was calculated for each patient and population as the **log2 ratio**: log2(Post-NAT % / Basal %). A value of 0 indicates no change, +1 indicates that the percentage doubles and -1 that it decreases by half. The log2 ratio was used instead of the absolute difference (Post-NAT % - Basal %) for the following reasons:
+
+-   The populations are measured on very different scales (from less than 1% to more than 60%), and the absolute difference depends on the basal level: patients with higher basal percentages show larger absolute changes. In most populations the absolute difference was negatively correlated with the basal value (Spearman rho down to -0.79). The log2 ratio measures proportional changes, which are comparable between patients and populations with different basal levels.
+-   The relative change ((Post-NAT - Basal) / Basal x 100) is asymmetric: it is limited to -100% when the population decreases, but it has no upper limit when it increases, and it reaches very high values when the basal percentage is small. The log2 ratio is symmetric (doubling and halving have the same magnitude, +1 and -1). In the Wilcoxon test, the relative change and the log2 ratio give the same result, because both order the patients in the same way.
+
+The log2 ratio was compared between Responders and Non-responders with a Wilcoxon rank-sum test, and p-values were adjusted for multiple comparisons with the Benjamini-Hochberg method (p-adjusted). This analysis was not adjusted by sex: since the change is calculated within each patient (each patient is compared with himself/herself), the factors that do not change over time, such as sex, are cancelled out. Additionally, it was verified that sex was not associated with the log2 ratio in any population (quantile regression log2 ratio ~ response + sex, all p-values for sex \> 0.05).
+
+```{r}
+#| label: Cytometry-populations-changes-basal-postNAT
+#| tbl-cap: Change of each cytometry population between basal and post-NAT (log2 ratio Post-NAT/Basal) in patients with paired samples. Median (Q1, Q3). n - number of patients with paired samples. p-value - Wilcoxon rank-sum test. p-adjusted - Benjamini-Hochberg. p-values \< 0.05 are highlighted in green
+
+changes_BvsPT <- cytometry_changes %>%
+  drop_na(response, log2_ratio) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         sexo = factor(sexo, levels = c("Male", "Female")))
+
+cambios_medianas <- changes_BvsPT %>%
+  group_by(Cells, response) %>%
+  summarise(n = n(),
+            median_IQR = sprintf("%.2f (%.2f, %.2f)", median(log2_ratio), quantile(log2_ratio, 0.25), quantile(log2_ratio, 0.75)),
+            .groups = "drop") %>%
+  pivot_wider(names_from = response, values_from = c(n, median_IQR), names_vary = "slowest")
+
+citometria_cambios_BvsPT <- changes_BvsPT %>%
+  nest(data = -Cells) %>%
+  mutate(test = purrr::map(.x=data, ~wilcox.test(log2_ratio~response, data=.x) %>% tidy))%>%
+  unnest(test) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  select(Cells, p.value, p.adjust)
+
+Table_cambios <- cambios_medianas %>%
+  left_join(citometria_cambios_BvsPT, by = "Cells") %>%
+  mutate(across(c(p.value, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))),
+         Cells = factor(Cells, levels = unique(cytometry_long$Cells))) %>%
+  arrange(Cells)
+
+Table_cambios %>%
+  knitr::kable(col.names = c("Cells", "n", "Non-responders", "n", "Responders", "p-value", "p-adjusted"),
+               align = "lcccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Non-responders" = 2, "Responders" = 2, "Wilcoxon" = 2)) %>%
+  kableExtra::column_spec(6, background = p_color(Table_cambios$p.value)) %>%
+  kableExtra::column_spec(7, background = p_color(Table_cambios$p.adjust))
+
+
+```
+
+```{r}
+#| label: Cytometry-populations-changes-sex
+
+#Sex and log2 ratio
+set.seed(123)
+citometria_cambios_sexo <- changes_BvsPT %>%
+  nest(data = -Cells) %>%
+  mutate(
+    test = purrr::map(
+      data,
+      ~ {modelo <- rq(log2_ratio ~ response + sexo, data = .x, tau = tau_val)
+        tidy(modelo,
+             se.type = "boot",
+             R = 1000)})) %>%
+  unnest(test) %>%
+  filter(term == "sexoFemale") %>%
+  select(Cells, estimate_sexo = estimate, p.value_sexo = p.value) %>%
+  arrange(p.value_sexo)
+
+citometria_cambios_sexo
+
+```
+
+Two populations showed different changes between Responders and Non-responders, although none was significant after adjusting for multiple comparisons (p-adjusted = 0.149). **CD11b+PDL1+** decreased in Responders (median log2 ratio -0.57; n = 14) and increased in Non-responders (median 1.12; n = 33) (p = 0.010). **KLRG1-CD28+** remained stable in Responders (median 0.02; n = 13) and decreased in Non-responders (median -0.35; n = 30) (p = 0.014).
+
+When a population differs between response groups at basal, part of the difference in the change can be due to **regression to the mean**: patients with high basal values tend to decrease and patients with low basal values tend to increase, even without any effect of the treatment. In these paired patients, Responders had lower basal KLRG1-CD28+ (median 2.20% vs 3.69%, p = 0.006) and higher basal CD11b+PDL1+ (median 1.62% vs 0.52%, p = 0.08). Therefore, in these two populations an analysis of covariance (ANCOVA) adjusted by the basal value was also performed: log2(Post-NAT %) ~ response + log2(Basal %). This model evaluates whether patients starting from the same basal level reach different post-NAT levels. In the log2 scale, the residuals of both models followed a normal distribution (Shapiro-Wilk p = 0.92 and 0.82) and the variances were homogeneous between groups (Levene p = 0.16 and 0.77).
+
+```{r}
+#| label: Cytometry-populations-changes-basal-postNAT-ANCOVA
+
+#ANCOVA adjusting by basal moment
+cambios_ancova <- changes_BvsPT %>%
+  filter(Cells %in% c("cd11pos_pdl1pos", "klrg1neg_cd28pos")) %>%
+  nest(data = -Cells) %>%
+  mutate(
+    modelo = purrr::map(data, ~ lm(log2(Post_NAT) ~ response + log2(Basal), data = .x)),
+    n = purrr::map_int(modelo, nobs),
+    shapiro_residuals = purrr::map_dbl(modelo, ~ shapiro.test(resid(.x))$p.value),
+    levene = purrr::map2_dbl(modelo, data, ~ car::leveneTest(resid(.x) ~ .y$response)$`Pr(>F)`[1]),
+    p.interaction = purrr::map_dbl(data, ~ lm(log2(Post_NAT) ~ response * log2(Basal), data = .x) %>%
+                                     tidy() %>%
+                                     filter(term == "responseResponders:log2(Basal)") %>%
+                                     pull(p.value)),
+    test = purrr::map(modelo, ~ tidy(.x, conf.int = TRUE))) %>%
+  unnest(test) %>%
+  filter(term == "responseResponders") %>%
+  mutate(fold_change = 2^estimate,
+         fold_change_low = 2^conf.low,
+         fold_change_high = 2^conf.high) %>%
+  select(Cells, n, estimate, conf.low, conf.high, p.value, fold_change, fold_change_low, fold_change_high, shapiro_residuals, levene, p.interaction)
+cambios_ancova
+
+```
+
+After adjusting by the basal value, **CD11b+PDL1+** remained different between response groups (p = 0.007; n = 47): starting from the same basal level, Responders had 0.44 times the post-NAT percentage of Non-responders (95% CI 0.25–0.78). Therefore, the difference in the change of CD11b+PDL1+ is not explained by the basal level. In **KLRG1-CD28+**, the difference was attenuated and became borderline (p = 0.057; n = 43; Responders 1.42 times the post-NAT percentage of Non-responders, 95% CI 0.99–2.05). In addition, the relationship between basal and post-NAT values was different between response groups (interaction p = 0.008). Therefore, the difference in the change of KLRG1-CD28+ is partly explained by its different basal level (regression to the mean).
+
+## Graphs cytometry
+
+The populations that showed differences between Responders and Non-responders in any of the analyses (KLRG1-CD28+ and CD11b+PDL1+) are plotted. For each population, the left plot shows the percentage at basal and post-NAT in each response group, with the p-value of the quantile regression adjusted by sex (table Basal-Post-NAT). The right plot shows the change between basal and post-NAT (log2 ratio) in patients with paired samples, with the p-values of the Wilcoxon test and of the ANCOVA adjusted by the basal value.
+
+```{r}
+#| label: Cytometry-graphs
+#| fig-cap: KLRG1-CD28+ (A, B) and CD11b+PDL1+ (C, D) populations in Responders and Non-responders. A and C - percentage at basal and post-NAT (p - quantile regression on the median adjusted by sex). B and D - change between basal and post-NAT, log2(Post-NAT/Basal), in patients with paired samples; 0 indicates no change, +1 that the percentage doubles and -1 that it decreases by half (p - Wilcoxon rank-sum test and ANCOVA adjusted by the basal value).
+#| fig-width: 12
+#| fig-height: 12
+
+graphs_B_PT <- cytometry_B_PT %>% 
+  mutate(moment = factor(moment, levels = c("Basal", "Post_NAT"), labels = c("Basal", "Post-NAT")))
+
+p_labels_moment <- function(cells){
+  cytometry_regquant %>% 
+    filter(Cells == cells) %>% 
+    mutate(x_pos = if_else(moment == "Basal", 1, 2),
+           label = paste0("p = ", sprintf("%.3f", p.value_response))) %>% 
+    select(x_pos, label)}
+
+p_labels_change <- function(cells){
+  tibble(x_pos = 1.5,
+         label = paste0("Wilcoxon p = ", sprintf("%.3f", citometria_cambios_BvsPT$p.value[citometria_cambios_BvsPT$Cells == cells]),
+                        "\nANCOVA (basal) p = ", sprintf("%.3f", cambios_ancova$p.value[cambios_ancova$Cells == cells])))}
+
+A <- cytometry_response_plot(
+  df       = graphs_B_PT, 
+  cells    = "klrg1neg_cd28pos", 
+  x        = "moment",
+  per      = "per", 
+  p_labels = p_labels_moment("klrg1neg_cd28pos"),
+  title    = "KLRG1-CD28+", 
+  y_lab    = "%KLRG1-CD28+ \n(from single viable cells)")
+
+B <- cytometry_response_plot(
+  df       = changes_BvsPT, 
+  cells    = "klrg1neg_cd28pos", 
+  x        = "response",
+  per      = "log2_ratio", 
+  p_labels = p_labels_change("klrg1neg_cd28pos"),
+  title    = "KLRG1-CD28+ change", 
+  y_lab    = "log2(Post-NAT/Basal) %KLRG1-CD28+") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
+
+C <- cytometry_response_plot(
+  df       = graphs_B_PT, 
+  cells    = "cd11pos_pdl1pos", 
+  x        = "moment",
+  per      = "per", 
+  p_labels = p_labels_moment("cd11pos_pdl1pos"),
+  title    = "CD11b+PDL1+", 
+  y_lab    = "%CD11b+PDL1+ \n(from single viable cells)")
+
+D <- cytometry_response_plot(
+  df       = changes_BvsPT, 
+  cells    = "cd11pos_pdl1pos", 
+  x        = "response",
+  per      = "log2_ratio", 
+  p_labels = p_labels_change("cd11pos_pdl1pos"),
+  title    = "CD11b+PDL1+ change", 
+  y_lab    = "log2(Post-NAT/Basal) %CD11b+PDL1+") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
+
+ggarrange(A, B, C, D,
+          labels = c("A", "B", "C", "D"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+```
+
+
+# Correlations
+
+Correlation analyses were performed between tissue-infiltrating lymphocytes (TILs) in the basal biopsy and the basal values of the two plasma immune populations that showed differences between response groups (KLRG1-CD28+ at basal, and CD11b+PDL1+ at post-NAT and in the change between basal and post-NAT), using both Pearson and Spearman rank correlation methods. When variables exhibit outliers and deviate from a normal distribution, the Spearman correlation is preferred. While the Pearson method assesses linear relationships, Spearman evaluates monotonic associations; its calculation is not based on raw continuous values but on ranked data, determining whether changes in one variable are consistently associated with changes in another, regardless of linearity. A standard approach involves comparing results from both methods. P-values were adjusted for multiple comparisons with the FDR method, separately for each correlation method (2 populations × 6 TILs variables = 12 correlations). All the results are shown.
+
+## Basal
+
+**Correlations between TILs and KLRG1-CD28+ and CD11b+PDL1+ in the basal sample**
+
+```{r}
+#| label: Correlations-matrices-basal
+#| tbl-cap: Correlations between TILs and basal KLRG1-CD28+ and CD11b+PDL1+. p FDR - p-value adjusted with the FDR method. p-values \< 0.05 are highlighted in green.
+
+CIC_seleccion <- c("klrg1neg_cd28pos_Basal", "cd11pos_pdl1pos_Basal")
+
+tils_seleccion <- tils_lista[!tils_lista %in% c("infiltracion_cd3", "infiltracion_cd4", "infiltracion_cd8", "infiltracion_total", "cd3_percentil", "cd8_percentil")]
+
+tabla_pearson_basal <- calcular_cor(
+  df = corr_matrix_basal, 
+  variables_x = CIC_seleccion, 
+  variables_y = tils_seleccion, 
+  metodo = "pearson"
+)
+
+# Spearman
+tabla_spearman_basal <- calcular_cor(
+  df = corr_matrix_basal, 
+  variables_x = CIC_seleccion, 
+  variables_y = tils_seleccion, 
+  metodo = "spearman"
+)
+
+tabla_combinada <- tabla_pearson_basal %>% 
+  rename(
+    r_pearson = Coeficiente, 
+    p_pearson = p_original,
+    p_FDR_pearson = p_ajustado_FDR
+  ) %>% 
+  left_join(tabla_spearman_basal, 
+            by = c("CIC", "TILS")) %>% 
+  rename(
+    rho_spearman = Coeficiente, 
+    p_spearman = p_original,
+    p_FDR_spearman = p_ajustado_FDR
+  ) %>% 
+  mutate(
+    CIC = gsub("_Basal", "", CIC, fixed= FALSE),
+    n = purrr::map2_int(paste0(CIC, "_Basal"), TILS, ~ sum(complete.cases(corr_matrix_basal[[.x]], corr_matrix_basal[[.y]])))
+  ) %>% 
+  relocate(n, .after = TILS) %>% 
+  arrange(CIC, p_spearman)
+
+tabla_combinada %>% 
+  knitr::kable(col.names = c("CIC", "TILs", "n", "r", "p", "p FDR", "rho", "p", "p FDR"),
+               digits = 3, booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>% 
+  kableExtra::add_header_above(c(" " = 3, "Pearson" = 3, "Spearman" = 3)) %>%
+  kableExtra::column_spec(5, background = p_color(tabla_combinada$p_pearson)) %>%
+  kableExtra::column_spec(6, background = p_color(tabla_combinada$p_FDR_pearson)) %>%
+  kableExtra::column_spec(8, background = p_color(tabla_combinada$p_spearman)) %>%
+  kableExtra::column_spec(9, background = p_color(tabla_combinada$p_FDR_spearman))
+```
+
+KLRG1-CD28+ showed a weak positive correlation with the CD4/CD8 ratio only with the Spearman method (rho = 0.33, p = 0.018; Pearson r = 0.11, p = 0.449). The difference between both methods is due to a few patients with very high CD4/CD8 ratios, so the Spearman correlation is the most appropriate in this case. CD11b+PDL1+ was not correlated with any TILs variable. None of the correlations remained significant after FDR adjustment.
+
+To further explore the correlation between KLRG1-CD28+ and the CD4/CD8 ratio, patients were classified according to their CD4/CD8 ratio in tertiles (Low, Intermediate and High) and in two groups according to the median (Low and High), and the basal percentage of KLRG1-CD28+ was compared between groups with the Kruskal-Wallis test (tertiles, followed by a Dunn post-hoc test if significant) and the Wilcoxon rank-sum test (median). The percentage of KLRG1-CD28+ increased progressively with the CD4/CD8 ratio (median 2.56%, 3.23% and 4.19% in the Low, Intermediate and High tertiles; 2.68% vs 3.90% below and above the median), although the differences were not statistically significant (Kruskal-Wallis p = 0.170; Wilcoxon p = 0.114). This trend is consistent with the Spearman correlation, which uses the continuous ratio and therefore has more power than the comparison between categories.
+
+```{r}
+#| label: KLRG1-ratio-CD4-CD8-groups
+#| fig-cap: Basal percentage of KLRG1-CD28+ according to the CD4/CD8 ratio in the basal biopsy. A - CD4/CD8 ratio in tertiles (Kruskal-Wallis test). B - CD4/CD8 ratio below and above the median (Wilcoxon rank-sum test). The range of the CD4/CD8 ratio in each group is shown in brackets.
+#| fig-width: 12
+#| fig-height: 6
+
+KLRG1_ratio <- corr_matrix_basal %>% 
+  select(ratio_CD4_CD8, klrg1neg_cd28pos_Basal) %>% 
+  drop_na() %>% 
+  mutate(
+    tercil = ntile(ratio_CD4_CD8, 3),
+    mediana = if_else(ratio_CD4_CD8 > median(ratio_CD4_CD8), 2, 1))
+
+etiquetas_grupo <- function(df, grupo, nombres){
+  df %>% 
+    group_by(.data[[grupo]]) %>% 
+    summarise(rango = paste0(nombres[dplyr::first(.data[[grupo]])], "\n(", sprintf("%.2f", min(ratio_CD4_CD8)), "-", sprintf("%.2f", max(ratio_CD4_CD8)), ")"),
+              .groups = "drop") %>% 
+    pull(rango)}
+
+KLRG1_ratio <- KLRG1_ratio %>% 
+  mutate(
+    tercil = factor(tercil, labels = etiquetas_grupo(KLRG1_ratio, "tercil", c("Low", "Intermediate", "High"))),
+    mediana = factor(mediana, labels = etiquetas_grupo(KLRG1_ratio, "mediana", c("Low", "High"))))
+
+kruskal_tercil <- kruskal.test(klrg1neg_cd28pos_Basal ~ tercil, data = KLRG1_ratio)
+wilcox_mediana <- wilcox.test(klrg1neg_cd28pos_Basal ~ mediana, data = KLRG1_ratio)
+
+if (kruskal_tercil$p.value < 0.05) {
+  post_hoc_tercil <- KLRG1_ratio %>%
+    rstatix::dunn_test(klrg1neg_cd28pos_Basal ~ tercil, p.adjust.method = "fdr")
+  post_hoc_tercil}
+
+grafico_ratio <- function(df, grupo, p_valor, test, colores){
+  ggplot(df, aes(x = .data[[grupo]], y = klrg1neg_cd28pos_Basal, fill = .data[[grupo]])) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, color = "grey30") +
+    geom_jitter(width = 0.15, size = 2.5, alpha = 0.6, color = "black") +
+    scale_fill_manual(values = colores) +
+    labs(x = "CD4/CD8 ratio", y = "Basal %KLRG1-CD28+ \n(from single viable cells)",
+         subtitle = paste0(test, " p = ", sprintf("%.3f", p_valor))) +
+    theme_classic() +
+    theme(
+      legend.position = "none",
+      axis.text.x     = element_text(family = "Avenir Next", size = 13),
+      axis.text.y     = element_text(family = "Avenir Next", size = 13),
+      axis.title      = element_text(family = "Avenir Next", size = 14, face = "bold"),
+      plot.subtitle   = element_text(family = "Avenir Next", size = 13))}
+
+set.seed(123)
+A <- grafico_ratio(KLRG1_ratio, "tercil", kruskal_tercil$p.value, "Kruskal-Wallis", c("#C6DBEF", "#6BAED6", "#2171B5"))
+B <- grafico_ratio(KLRG1_ratio, "mediana", wilcox_mediana$p.value, "Wilcoxon", c("#C6DBEF", "#2171B5"))
+
+ggarrange(A, B,
+          labels = c("A", "B"),
+          ncol = 2, nrow = 1)
+```
+
+```{r}
+#| label: KLRG1-ratio-CD4-CD8-scatter
+#| fig-cap: Correlation between the basal percentage of KLRG1-CD28+ and the CD4/CD8 ratio in the basal biopsy as a continuous variable (Spearman correlation). The CD4/CD8 ratio is shown in logarithmic scale due to a few patients with very high values.
+#| fig-width: 7
+#| fig-height: 6
+
+spearman_ratio <- cor.test(KLRG1_ratio$ratio_CD4_CD8, KLRG1_ratio$klrg1neg_cd28pos_Basal, method = "spearman", exact = FALSE)
+
+ggplot(KLRG1_ratio, aes(x = ratio_CD4_CD8, y = klrg1neg_cd28pos_Basal)) +
+  geom_point(size = 2.5, alpha = 0.7, color = "#2171B5") +
+  scale_x_log10() +
+  labs(x = "CD4/CD8 ratio (log scale)", y = "Basal %KLRG1-CD28+ \n(from single viable cells)",
+       subtitle = paste0("Spearman rho = ", sprintf("%.2f", spearman_ratio$estimate),
+                         ", p = ", sprintf("%.3f", spearman_ratio$p.value),
+                         " (n = ", nrow(KLRG1_ratio), ")")) +
+  theme_classic() +
+  theme(
+    axis.text.x     = element_text(family = "Avenir Next", size = 13),
+    axis.text.y     = element_text(family = "Avenir Next", size = 13),
+    axis.title      = element_text(family = "Avenir Next", size = 14, face = "bold"),
+    plot.subtitle   = element_text(family = "Avenir Next", size = 13))
+```
+
+```{r}
+#| label: Correlation-TILs-cytometry
+#| fig-cap: Correlations between TILs and basal KLRG1-CD28+ and CD11b+PDL1+. First graph Pearson. Second graph spearman. Coefficients are shown in each cell (* p < 0.05).
+#| fig-width: 15
+#| fig-height: 6
+
+A <- tabla_pearson_basal %>% 
+  mutate(
+    CIC = gsub("_Basal", "", CIC, fixed= FALSE),
+    label = paste0(sprintf("%.2f", Coeficiente), if_else(p_original < 0.05, "*", ""))
+  ) %>% 
+  ggplot(
+    aes(x= TILS, y = CIC, fill = Coeficiente)
+  ) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = label), size = 4) +
+  scale_fill_gradient2(
+    low = "#2166AC",
+    mid = "white",
+    high = "#B2182B",
+    midpoint = 0,
+    limits = c(-1,1), 
+    name = "Coeficient"
+  ) +
+  labs(x = "TILs", y = "CIC", title = "Pearson")+
+  theme(
+    axis.text.x = element_text(angle = 45, hjust= 1, size = 12),
+    axis.title = element_text(size = 14, face = "bold"),
+    axis.text.y = element_text(size = 12)
+  )
+
+B <- tabla_spearman_basal %>% 
+  mutate(
+    CIC = gsub("_Basal", "", CIC, fixed= FALSE),
+    label = paste0(sprintf("%.2f", Coeficiente), if_else(p_original < 0.05, "*", ""))
+  ) %>% 
+  ggplot(
+    aes(x= TILS, y = CIC, fill = Coeficiente)
+  ) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = label), size = 4) +
+  scale_fill_gradient2(
+    low = "#2166AC",
+    mid = "white",
+    high = "#B2182B",
+    midpoint = 0,
+    limits = c(-1,1), 
+    name = "Coeficient"
+  ) +
+  labs(x = "TILs", y = "CIC", title = "Spearman")+
+  theme(
+    axis.text.x = element_text(angle = 45, hjust= 1, size = 12),
+    axis.title = element_text(size = 14, face = "bold"),
+    axis.text.y = element_text(size = 12)
+  )
+
+
+ggarrange(A, B, 
+          labels = c("A", "B"),
+          ncol = 2, nrow = 1, common.legend = TRUE, legend = "right")
+
+```
+
+## ISB Category
+
+Because ISB (immune score from biopsy) percentage is categorized in three groups, the associations of this score with basal KLRG1-CD28+ and CD11b+PDL1+ were evaluated with Kruskal test. When the Kruskal test was statistically significant, a Dunn post-hoc test was performed. Neither KLRG1-CD28+ (p = 0.757) nor CD11b+PDL1+ (p = 0.324) differed between ISB categories.
+
+```{r}
+recto_ISB <- recto_DB %>% 
+  select(codigo_BB, ISB_category) %>% 
+  drop_na(ISB_category) %>% 
+  mutate(
+    ISB_category = factor(ISB_category, levels = c("ISB low", "ISB intermediate", "ISB high"))
+  )
+
+datos_grafico <- recto_ISB %>% 
+  inner_join(citometry_wide, by = "codigo_BB") %>% 
+  drop_na(codigo_BB) %>% 
+  select(codigo_BB, ISB_category, all_of(CIC_seleccion)) %>% 
+  pivot_longer(
+    cols = !c("codigo_BB", "ISB_category"),
+    names_to = "Cells",
+    values_to = "value"
+  ) %>% 
+  drop_na(value)
+
+corr_matrix <- datos_grafico %>% 
+  group_by(Cells) %>% 
+  rstatix::kruskal_test(value ~ ISB_category) %>% 
+  adjust_pvalue(method = "fdr") %>%
+  arrange(p) 
+corr_matrix
+
+celulas_significativas <- corr_matrix %>% 
+  dplyr::filter(p < 0.05) %>% 
+  pull(Cells)
+
+if (length(celulas_significativas) > 0) {
+  post_hoc <- datos_grafico %>%
+    dplyr::filter(Cells %in% celulas_significativas) %>%
+    group_by(Cells) %>%
+    rstatix::dunn_test(value ~ ISB_category, p.adjust.method = "fdr") %>%
+    dplyr::filter(p.adj < 0.05)
+  post_hoc}
+```
+
+### Graph: CIC vs ISB
+
+```{r}
+#| label: Correlation-ICI-ISBCat
+#| fig-cap: Basal KLRG1-CD28+ and CD11b+PDL1+ according to the ImmunoScore from biopsy (ISB) category. 
+#| fig-width: 10
+#| fig-height: 6
+
+ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
+  geom_boxplot(outlier.shape = NA, alpha = 0.7) + 
+  geom_jitter(width = 0.2, alpha = 0.5, color = "black") + 
+  facet_wrap(~ Cells, scales = "free_y") + 
+  theme_minimal() +
+  labs(
+    title = "Basal KLRG1-CD28+ and CD11b+PDL1+ by ISB Category",
+    x = "ISB Category",
+    y = "% of Circulating Immune Cells"
+  ) +
+  theme(
+    legend.position = "none", axis.title = element_text(size = 14),
+    axis.text.x = element_text(size = 12, angle = 45, hjust= 1))
+```
+
+# ctDNA
+
+In collaboration with CIMA-LAB, 94 samples have been sequenced to date (49 baseline and 45 post-NAT). Out of the 49 baseline samples, 7 were replicates, from which the one with the highest quality was selected. This resulted in a total of 87 sequenced samples (42 baseline and 45 post-NAT). Among the 45 post-NAT samples, one lacked a limit of detection (LOD) value (BT927.D2), leaving 44 analysable post-NAT samples. As a quality control (QC) criterion, we applied a filter requiring an average limit of detection (LOD) ≤ 0.5. Following this benchmark, out of the 42 baseline samples, 28 passed the filter and 14 were excluded from this analysis (due to an LOD \> 0.5). Out of the 44 analysable post-NAT samples, 29 passed the filter and 15 were excluded. All the samples that passed QC have available clinical response data: the 28 baseline samples correspond to 10 Responders and 18 Non-responders, and the 29 post-NAT samples to 10 Responders and 19 Non-responders. In total, 38 patients had at least one sample passing QC. Furthermore, we identified a total of 19 patients with matched pairs (both baseline and post-NAT samples sequenced and passing QC), consisting of 7 Responders and 12 Non-responders.
+
+## QC parameters
+
+A comparison between the samples that passed the filter and those that did not is presented.
+
+```{r}
+#| label: tbl-ctDNA-parameters-selection
+
+Table_QC <- MAF_clinical_variables_all %>% 
+  select(detection_class, response, Sample.Type, sexo, edad_diagnostico, LOD_sec, 
+         ng_ul, ng_total, CFDNA_percentage) 
+```
+
+```{r}
+#| label: tbl-ctDNA-basal
+#| tbl-cap: Basal sequencing samples. Comparison between those meeting the established QC criteria and those that did not.
+
+Table_QC_basal <- Table_QC %>% 
+  filter(Sample.Type == "basal") %>% 
+  select(-Sample.Type) %>% 
+  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous",
+                                                all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Table_QC_basal
+```
+
+```{r}
+#| label: tbl-ctDNA-PT
+#| tbl-cap: Post-NAT sequencing samples. Comparison between those meeting the established QC criteria and those that did not.
+
+Table_QC_PT <- Table_QC %>% 
+  filter(Sample.Type == "post_NAT") %>% 
+  select(-Sample.Type) %>% 
+  tbl_summary(by = detection_class, type = list(where(is.numeric) ~ "continuous",
+                                                all_dichotomous() ~ "categorical")) %>% 
+  add_p() 
+Table_QC_PT
+```
+
+```{r}
+#| label: fig-correlation-ctDNAQC
+#| fig-cap: Correlation between the detection limit and the available ng of DNA.
+#| fig-width: 15
+#| fig-height: 15
+
+res <- cor.test(
+  log10(ctDNA_QC$LOD_sec), 
+  log10(ctDNA_QC$ng_ul),
+  use = "complete.obs",
+  method = "pearson")
+
+r <- res$estimate
+p <- res$p.value
+
+text_label <- paste0("r = ", round(r,2), "\np = ", signif(p, 3))
+
+A <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(LOD_sec), y=log10(ng_ul), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red"))+
+  annotate("text", 
+           x= 1,
+           y= 1,
+           label = text_label,
+           hjust = 0,
+           vjust = 0,
+           size = 5) +
+  theme(axis.line.x = element_line(color = "black", linewidth = 0.5),
+        axis.line.y = element_line(color = "black", linewidth = 0.5),
+        panel.background = element_blank(),
+        axis.text = element_text(size = 16, face = "bold"),
+        axis.title = element_text(size = 16, face = "bold"))
+
+res2 <- cor.test(
+  log10(ctDNA_QC$LOD_sec), 
+  log10(ctDNA_QC$CFDNA_percentage),
+  use = "complete.obs",
+  method = "pearson")
+
+r2 <- res2$estimate
+p2 <- res2$p.value
+
+text_label2 <- paste0("r = ", round(r2,2), "\np = ", signif(p2, 3))
+
+B <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(LOD_sec), y=log10(CFDNA_percentage), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red"))+
+  annotate("text", 
+           x= 1.4,
+           y= 1.99,
+           label = text_label2,
+           hjust = 0,
+           vjust = 0,
+           size = 5) +
+  theme(axis.line.x = element_line(color = "black", linewidth = 0.5),
+        axis.line.y = element_line(color = "black", linewidth = 0.5),
+        panel.background = element_blank(),
+        axis.text = element_text(size = 16, face = "bold"),
+        axis.title = element_text(size = 16, face = "bold"))
+
+res3 <- cor.test(
+  log10(ctDNA_QC$LOD_sec), 
+  log10(ctDNA_QC$ng_total),
+  use = "complete.obs",
+  method = "pearson")
+
+r3 <- res3$estimate
+p3 <- res3$p.value
+
+text_label3 <- paste0("r = ", round(r3,2), "\np = ", signif(p3, 3))
+
+C <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(LOD_sec), y=log10(ng_total), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red"))+
+  annotate("text", 
+           x= 1.4,
+           y= 2.5,
+           label = text_label3,
+           hjust = 0,
+           vjust = 0,
+           size = 5) +
+  theme(axis.line.x = element_line(color = "black", linewidth = 0.5),
+        axis.line.y = element_line(color = "black", linewidth = 0.5),
+        panel.background = element_blank(),
+        axis.text = element_text(size = 16, face = "bold"),
+        axis.title = element_text(size = 16, face = "bold"))
+
+res4 <- cor.test(
+  log10(ctDNA_QC$CFDNA_percentage), 
+  log10(ctDNA_QC$ng_total),
+  use = "complete.obs",
+  method = "pearson")
+
+r4 <- res4$estimate
+p4 <- res4$p.value
+
+text_label4 <- paste0("r = ", round(r4,2), "\np = ", signif(p4, 3))
+
+D <- ctDNA_QC %>% 
+  ggplot(aes(x=log10(CFDNA_percentage), y=log10(ng_total), color = detection_class)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "black")+
+  scale_color_manual(
+    values = c("selected" = "black",
+               "quitadas" = "red"))+
+  annotate("text", 
+           x= 1.8,
+           y= 2.5,
+           label = text_label4,
+           hjust = 0,
+           vjust = 0,
+           size = 5) +
+  theme(
+    axis.line.x = element_line(color = "black", linewidth = 0.5),
+    axis.line.y = element_line(color = "black", linewidth = 0.5),
+    panel.background = element_blank(),
+    axis.text = element_text(size = 16, face = "bold"),
+    axis.title = element_text(size = 16, face = "bold"))
+
+ggarrange(A, B, C, D, 
+          labels = c("A", "B", "C", "D"),
+          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+```
+
+## Oncoplots
+
+```{r}
+#| label: oncoplots-df
+
+clin <- onco_maf_pareado@clinical.data
+
+# Ordenar por Response y luego por código_BB
+clin <- clin[order(clin$Response, clin$codigo_BB), ]
+
+
+# Actualizar el objeto maf con el clinical ordenado
+sample_order <- clin$Tumor_Sample_Barcode
+```
+
+```{r}
+#| label: oncoplots-colors-annotations-for-plots
+
+annotation_col <- list(
+  Response =c('Non-responders' = "red", 'Responders' = "chartreuse4"),
+  TNM_cT = c("T2" = "steelblue","T3" = "steelblue2", "T4" = "royalblue4"),
+  TNM_cN = c("N0" = "turquoise1", "N1" = "turquoise3", "N2" = "turquoise4", "Nx" = "turquoise"),
+  Sex = c("Male" = "goldenrod1", "Female" = "orange"),
+  BMI_cat = c("underweight" = "magenta4", "normalweight" = "magenta3", "overweight" = "magenta2", "obesity" = "hotpink2"),
+  Scheme = c("RAPIDO" = "lightsalmon1", "CONCOMITANT" = "coral3"))
+
+col2 = c("orange", "orchid3", "indianred2", "gray92", "brown4")
+
+names(col2) = c('Likely_Oncogenic', 'Moderate_Oncogenic_Support', 'Oncogenic', 'Silent', 'Multi_Hit')
+
+#Copia de oncoplot() de maftools cambiando la etiqueta de la barra superior "TMB" por "Mutation count"
+#(la barra es el número de variantes por muestra; maftools 2.26.0 no tiene argumento para cambiar esta etiqueta).
+oncoplot_mutcount <- eval(parse(text = gsub('"TMB"', '"Mutation count"', deparse(maftools::oncoplot))))
+environment(oncoplot_mutcount) <- asNamespace("maftools")
+
+#Gráfico de barras apiladas de muestras positivas (alguna variante graficada en el oncoplot) y negativas por respuesta,
+#con el p del test exacto de Fisher.
+ctDNA_status_barplot <- function(maf_object) {
+
+  samples_all <- unique(c(as.character(maf_object@data$Tumor_Sample_Barcode),
+                          as.character(maf_object@maf.silent$Tumor_Sample_Barcode)))
+  samples_variants <- unique(as.character(maf_object@data$Tumor_Sample_Barcode))
+
+  df_status <- data.frame(maf_object@clinical.data) %>%
+    filter(Tumor_Sample_Barcode %in% samples_all) %>%
+    mutate(ctDNA = if_else(Tumor_Sample_Barcode %in% samples_variants, "Positive", "Negative"),
+           ctDNA = factor(ctDNA, levels = c("Positive", "Negative")),
+           Response = factor(Response, levels = c("Non-responders", "Responders")))
+
+  p_fisher <- fisher.test(table(df_status$Response, df_status$ctDNA))$p.value
+
+  df_status %>%
+    count(Response, ctDNA) %>%
+    group_by(Response) %>%
+    mutate(percentage = n / sum(n) * 100) %>%
+    ungroup() %>%
+    ggplot(aes(x = Response, y = percentage, fill = ctDNA)) +
+    geom_col(width = 0.6) +
+    geom_text(aes(label = paste0(n, " (", round(percentage), "%)")),
+              position = position_stack(vjust = 0.5), size = 5) +
+    scale_fill_manual(values = c("Positive" = "darkorange", "Negative" = "gray70")) +
+    labs(x = "", y = "Samples (%)", fill = "ctDNA",
+         title = paste0("Fisher's exact test p = ", signif(p_fisher, 2))) +
+    theme_classic() +
+    theme(
+      axis.text.x = element_text(size = 14),
+      axis.text.y = element_text(size = 13),
+      axis.title = element_text(size = 14, face = "bold"),
+      plot.title = element_text(size = 14, hjust = 0.5),
+      legend.text = element_text(size = 13),
+      legend.title = element_text(size = 13, face = "bold"))
+}
+
+```
+
+**Basal**
+
+```{r}
+#| label: oncoplot-basal-ctDNA-status
+#| fig-cap: ctDNA positive (any variant shown in the oncoplot) and negative basal samples in Non-responders and Responders (all oncogenic, likely oncogenic and moderate oncogenic support variants). Number of samples (percentage). p - Fisher's exact test.
+#| fig-width: 7
+#| fig-height: 5
+
+ctDNA_status_barplot(onco_maf_basal2)
+```
+
+```{r}
+#| label: oncoplot-basal
+#| fig-cap: Oncoplot basal samples
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot_mutcount(
+  onco_maf_basal2, 
+  legendFontSize = 1.3, 
+  showTumorSampleBarcodes =FALSE, 
+  drawColBar = TRUE, 
+  colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT", 
+                       "TNM_cN", "Sex", 
+                       "BMI_cat", "Scheme"), 
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col, 
+  anno_height = 2.5) 
+
+```
+
+**Post-NAT**
+
+```{r}
+#| label: oncoplot-PT-ctDNA-status
+#| fig-cap: ctDNA positive (any variant shown in the oncoplot) and negative post-NAT samples in Non-responders and Responders (all oncogenic, likely oncogenic and moderate oncogenic support variants). Number of samples (percentage). p - Fisher's exact test.
+#| fig-width: 7
+#| fig-height: 5
+
+ctDNA_status_barplot(onco_maf_postNAT2)
+```
+
+```{r}
+#| label: oncoplot-PT
+#| fig-cap: Oncoplot post_NAT samples
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot_mutcount(
+  onco_maf_postNAT2, 
+  legendFontSize = 1.3, 
+  showTumorSampleBarcodes = FALSE, 
+  drawColBar = TRUE, colors = col2, 
+  clinicalFeatures = c("Response", "TNM_cT", 
+                       "TNM_cN", "Sex", 
+                       "BMI_cat", "Scheme"), 
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col, 
+  anno_height = 2.5)
+
+```
+
+**Paired samples**
+
+```{r}
+#| label: oncoplot-paired
+#| fig-cap: Oncoplot of patients with both samples (basal and post-NAT) samples sequenced.
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot_mutcount(
+  onco_maf_pareado,
+  sampleOrder = sample_order,  # ← ESTA ES LA CLAVE
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = TRUE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response"),
+  sortByAnnotation = FALSE,
+  annotationColor = annotation_col,
+  anno_height = 0.5)
+```
+
+## Oncoplots - restrictive filter for TP53 and GNAS
+
+In the following oncoplots a more restrictive filter has been applied to TP53 and GNAS variants: only those classified as Oncogenic (ClinGen/CGC/VICC), Passenger in BoostDM for clonal haematopoiesis (BoostDM_CH), Driver in BoostDM and not described as M-CHIP (PMID 34663986) have been kept. The variants of the other genes are filtered as in the previous oncoplots (Oncogenic, Likely oncogenic and Moderate oncogenic support). Samples without any remaining variant are shown as samples without variants.
+
+```{r}
+#| label: oncoplots-restrictive-df
+
+#En TP53 y GNAS solo se mantienen las variantes "Oncogenic", BoostDM_CH "Passenger", BoostDM "Driver" y no M-CHIP.
+#El resto de variantes de TP53 y GNAS (y las benignas/inciertas de todos los genes) pasan a "Silent".
+#Las muestras que se quedan sin variantes se dejan con una sola fila NO_VARIANTS para que aparezcan en el oncoplot.
+
+maf_restrictive <- ctDNA_selected %>%
+  drop_na(response) %>%
+  separate(Locus, into=c("Chromosome", "Start_Position"), sep= ":") %>%
+  rename(Tumor_Sample_Barcode = Sample.ID,
+         Hugo_Symbol = Genes,
+         Reference_Allele = Ref,
+         Tumor_Seq_Allele2 = Observed.Allele,
+         Variant_Type = Type,
+         Variant_Classification = ClinGen_CGC_VICC) %>%
+  select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, Reference_Allele,
+         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, BoostDM_CH, BoostDM, Present_PMID_34663986, response, VAF) %>%
+  mutate(Start_Position = as.numeric(Start_Position),
+         End_Position = Start_Position, .after = Start_Position) %>%
+  mutate(
+    Variant_Type = case_when(
+      Variant_Type == "SNV" ~ "SNP",
+      Variant.Effect == "frameshiftDeletion" ~ "DEL",
+      Variant.Effect == "frameshiftInsertion" ~ "INS",
+      Variant_Type == "MNV" ~ "DNP",
+      is.na(Variant_Type) ~ "SNP"),
+    Variant_Classification = case_when(
+      is.na(Variant_Classification) ~ "Silent",
+      Variant_Classification %in% c("Likely_Benign", "Low_oncogenic_support", "Uncertain", "Benign") ~ "Silent",
+      Hugo_Symbol %in% c("TP53", "GNAS") &
+        !(Variant_Classification == "Oncogenic" & BoostDM_CH %in% "Passenger" &
+            BoostDM %in% "Driver" & !Present_PMID_34663986 %in% "M-CHIP") ~ "Silent",
+      TRUE ~ Variant_Classification)) %>%
+  group_by(Tumor_Sample_Barcode) %>%
+  mutate(n_variants = sum(Variant_Classification != "Silent")) %>%
+  filter(Variant_Classification != "Silent" | (n_variants == 0 & row_number() == 1)) %>%
+  ungroup() %>%
+  mutate(
+    Hugo_Symbol = case_when(n_variants == 0 ~ "NO_VARIANTS",
+                            TRUE ~ Hugo_Symbol),
+    Chromosome = case_when(n_variants == 0 ~ "chr1",
+                           TRUE ~ Chromosome),
+    Start_Position = case_when(n_variants == 0 ~ 100000,
+                               TRUE ~ Start_Position),
+    End_Position = case_when(n_variants == 0 ~ 100000,
+                             TRUE ~ End_Position),
+    Reference_Allele = case_when(n_variants == 0 ~ NA,
+                                 TRUE ~ Reference_Allele),
+    Tumor_Seq_Allele2 = case_when(n_variants == 0 ~ NA,
+                                  TRUE ~ Tumor_Seq_Allele2),
+    Variant_Type = case_when(n_variants == 0 ~ "SNP",
+                             TRUE ~ Variant_Type))
+
+maf_restrictive_basal <- maf_restrictive %>%
+  filter(Sample.Type == "basal") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_restrictive_postNAT <- maf_restrictive %>%
+  filter(Sample.Type == "post_NAT") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_restrictive_pareada <- maf_restrictive %>%
+  group_by(codigo_BB) %>%
+  filter(n_distinct(Sample.Type) == 2) %>%
+  ungroup() %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type) %>%
+  mutate(Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D3", ".D2"),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, "-segunda tanda", ""),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D4", ".D2")) %>%
+  arrange(Tumor_Sample_Barcode)
+
+onco_maf_restrictive_basal <- read.maf(maf_restrictive_basal,
+                                       vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                       clinicalData = MAF_clinical_variables_basal, verbose = FALSE)
+onco_maf_restrictive_postNAT <- read.maf(maf_restrictive_postNAT,
+                                         vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                         clinicalData = MAF_clinical_variables_postNAT, verbose = FALSE)
+onco_maf_restrictive_pareado <- read.maf(maf_restrictive_pareada,
+                                         vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                         clinicalData = MAF_clinical_variables_paired, verbose = FALSE)
+```
+
+**Basal**
+
+```{r}
+#| label: oncoplot-restrictive-basal-ctDNA-status
+#| fig-cap: ctDNA positive (any variant shown in the oncoplot) and negative basal samples in Non-responders and Responders (restrictive filter for TP53 and GNAS). Number of samples (percentage). p - Fisher's exact test.
+#| fig-width: 7
+#| fig-height: 5
+
+ctDNA_status_barplot(onco_maf_restrictive_basal)
+```
+
+```{r}
+#| label: oncoplot-restrictive-basal
+#| fig-cap: Oncoplot basal samples (restrictive filter for TP53 and GNAS)
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot_mutcount(
+  onco_maf_restrictive_basal,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes =FALSE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+```
+
+**Post-NAT**
+
+```{r}
+#| label: oncoplot-restrictive-PT-ctDNA-status
+#| fig-cap: ctDNA positive (any variant shown in the oncoplot) and negative post-NAT samples in Non-responders and Responders (restrictive filter for TP53 and GNAS). Number of samples (percentage). p - Fisher's exact test.
+#| fig-width: 7
+#| fig-height: 5
+
+ctDNA_status_barplot(onco_maf_restrictive_postNAT)
+```
+
+```{r}
+#| label: oncoplot-restrictive-PT
+#| fig-cap: Oncoplot post_NAT samples (restrictive filter for TP53 and GNAS)
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot_mutcount(
+  onco_maf_restrictive_postNAT,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = FALSE,
+  drawColBar = TRUE, colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+```
+
+**Paired samples**
+
+```{r}
+#| label: oncoplot-restrictive-paired
+#| fig-cap: Oncoplot of patients with both samples (basal and post-NAT) sequenced (restrictive filter for TP53 and GNAS).
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot_mutcount(
+  onco_maf_restrictive_pareado,
+  sampleOrder = sample_order,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = TRUE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response"),
+  sortByAnnotation = FALSE,
+  annotationColor = annotation_col,
+  anno_height = 0.5)
+```
+
+## Oncoplots - Oncogenic and non M-CHIP filter for TP53 and GNAS
+
+In the following oncoplots another filter has been applied to TP53 and GNAS variants: only those classified as Oncogenic (ClinGen/CGC/VICC) and not described as M-CHIP (PMID 34663986) have been kept, regardless of BoostDM. The variants of the other genes are filtered as in the previous oncoplots (Oncogenic, Likely oncogenic and Moderate oncogenic support). Samples without any remaining variant are shown as samples without variants.
+
+```{r}
+#| label: oncoplots-oncogenic-df
+
+#En TP53 y GNAS solo se mantienen las variantes "Oncogenic" y no M-CHIP (sin tener en cuenta BoostDM).
+#El resto de variantes de TP53 y GNAS (y las benignas/inciertas de todos los genes) pasan a "Silent".
+#Las muestras que se quedan sin variantes se dejan con una sola fila NO_VARIANTS para que aparezcan en el oncoplot.
+
+maf_oncogenic <- ctDNA_selected %>%
+  drop_na(response) %>%
+  separate(Locus, into=c("Chromosome", "Start_Position"), sep= ":") %>%
+  rename(Tumor_Sample_Barcode = Sample.ID,
+         Hugo_Symbol = Genes,
+         Reference_Allele = Ref,
+         Tumor_Seq_Allele2 = Observed.Allele,
+         Variant_Type = Type,
+         Variant_Classification = ClinGen_CGC_VICC) %>%
+  select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, Reference_Allele,
+         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, BoostDM_CH, BoostDM, Present_PMID_34663986, response, VAF) %>%
+  mutate(Start_Position = as.numeric(Start_Position),
+         End_Position = Start_Position, .after = Start_Position) %>%
+  mutate(
+    Variant_Type = case_when(
+      Variant_Type == "SNV" ~ "SNP",
+      Variant.Effect == "frameshiftDeletion" ~ "DEL",
+      Variant.Effect == "frameshiftInsertion" ~ "INS",
+      Variant_Type == "MNV" ~ "DNP",
+      is.na(Variant_Type) ~ "SNP"),
+    Variant_Classification = case_when(
+      is.na(Variant_Classification) ~ "Silent",
+      Variant_Classification %in% c("Likely_Benign", "Low_oncogenic_support", "Uncertain", "Benign") ~ "Silent",
+      Hugo_Symbol %in% c("TP53", "GNAS") &
+        !(Variant_Classification == "Oncogenic" & !Present_PMID_34663986 %in% "M-CHIP") ~ "Silent",
+      TRUE ~ Variant_Classification)) %>%
+  group_by(Tumor_Sample_Barcode) %>%
+  mutate(n_variants = sum(Variant_Classification != "Silent")) %>%
+  filter(Variant_Classification != "Silent" | (n_variants == 0 & row_number() == 1)) %>%
+  ungroup() %>%
+  mutate(
+    Hugo_Symbol = case_when(n_variants == 0 ~ "NO_VARIANTS",
+                            TRUE ~ Hugo_Symbol),
+    Chromosome = case_when(n_variants == 0 ~ "chr1",
+                           TRUE ~ Chromosome),
+    Start_Position = case_when(n_variants == 0 ~ 100000,
+                               TRUE ~ Start_Position),
+    End_Position = case_when(n_variants == 0 ~ 100000,
+                             TRUE ~ End_Position),
+    Reference_Allele = case_when(n_variants == 0 ~ NA,
+                                 TRUE ~ Reference_Allele),
+    Tumor_Seq_Allele2 = case_when(n_variants == 0 ~ NA,
+                                  TRUE ~ Tumor_Seq_Allele2),
+    Variant_Type = case_when(n_variants == 0 ~ "SNP",
+                             TRUE ~ Variant_Type))
+
+maf_oncogenic_basal <- maf_oncogenic %>%
+  filter(Sample.Type == "basal") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_oncogenic_postNAT <- maf_oncogenic %>%
+  filter(Sample.Type == "post_NAT") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_oncogenic_pareada <- maf_oncogenic %>%
+  group_by(codigo_BB) %>%
+  filter(n_distinct(Sample.Type) == 2) %>%
+  ungroup() %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type) %>%
+  mutate(Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D3", ".D2"),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, "-segunda tanda", ""),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D4", ".D2")) %>%
+  arrange(Tumor_Sample_Barcode)
+
+onco_maf_oncogenic_basal <- read.maf(maf_oncogenic_basal,
+                                       vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                       clinicalData = MAF_clinical_variables_basal, verbose = FALSE)
+onco_maf_oncogenic_postNAT <- read.maf(maf_oncogenic_postNAT,
+                                         vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                         clinicalData = MAF_clinical_variables_postNAT, verbose = FALSE)
+onco_maf_oncogenic_pareado <- read.maf(maf_oncogenic_pareada,
+                                         vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                         clinicalData = MAF_clinical_variables_paired, verbose = FALSE)
+```
+
+**Basal**
+
+```{r}
+#| label: oncoplot-oncogenic-basal-ctDNA-status
+#| fig-cap: ctDNA positive (any variant shown in the oncoplot) and negative basal samples in Non-responders and Responders (Oncogenic and non M-CHIP filter for TP53 and GNAS). Number of samples (percentage). p - Fisher's exact test.
+#| fig-width: 7
+#| fig-height: 5
+
+ctDNA_status_barplot(onco_maf_oncogenic_basal)
+```
+
+```{r}
+#| label: oncoplot-oncogenic-basal
+#| fig-cap: Oncoplot basal samples (Oncogenic and non M-CHIP filter for TP53 and GNAS)
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot_mutcount(
+  onco_maf_oncogenic_basal,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes =FALSE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+```
+
+**Post-NAT**
+
+```{r}
+#| label: oncoplot-oncogenic-PT-ctDNA-status
+#| fig-cap: ctDNA positive (any variant shown in the oncoplot) and negative post-NAT samples in Non-responders and Responders (Oncogenic and non M-CHIP filter for TP53 and GNAS). Number of samples (percentage). p - Fisher's exact test.
+#| fig-width: 7
+#| fig-height: 5
+
+ctDNA_status_barplot(onco_maf_oncogenic_postNAT)
+```
+
+```{r}
+#| label: oncoplot-oncogenic-PT
+#| fig-cap: Oncoplot post_NAT samples (Oncogenic and non M-CHIP filter for TP53 and GNAS)
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot_mutcount(
+  onco_maf_oncogenic_postNAT,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = FALSE,
+  drawColBar = TRUE, colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+```
+
+**Paired samples**
+
+```{r}
+#| label: oncoplot-oncogenic-paired
+#| fig-cap: Oncoplot of patients with both samples (basal and post-NAT) sequenced (Oncogenic and non M-CHIP filter for TP53 and GNAS).
+#| fig-width: 12
+#| fig-height: 11
+
+oncoplot_mutcount(
+  onco_maf_oncogenic_pareado,
+  sampleOrder = sample_order,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = TRUE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response"),
+  sortByAnnotation = FALSE,
+  annotationColor = annotation_col,
+  anno_height = 0.5)
+```
+
+## Qualitative LB-RECIST criteria
+
+Patients with paired samples (basal and post-NAT, both passing QC; 19 patients, 7 Responders and 12 Non-responders) were classified into four groups according to the qualitative liquid biopsy RECIST (LB-RECIST) criteria, as described by Martelli et al. (Clinical validation of liquid biopsy-RECIST (LB-RECIST) in metastatic colorectal cancer patients: findings from the PLATFORM-B study. ESMO Open, 2025). Only the variants shown in the corresponding oncoplot were taken into account, so the classification was performed for each of the three filters (all oncogenic, likely oncogenic and moderate oncogenic support variants; restrictive filter for TP53 and GNAS; Oncogenic and non M-CHIP filter for TP53 and GNAS):
+
+-   **Group 1**: variants in both the basal and the post-NAT samples.
+-   **Group 2**: variants in the basal sample but not in the post-NAT sample.
+-   **Group 3**: no variants in the basal sample but variants in the post-NAT sample.
+-   **Group 4**: no variants in either the basal or the post-NAT sample.
+
+The groups were compared between Responders and Non-responders with Fisher's exact test. Given the small number of patients with paired samples, this analysis is exploratory.
+
+```{r}
+#| label: LB-RECIST-df
+
+#Muestras con variantes = las que tienen alguna variante no silente en el maf pareado (las que se grafican en el oncoplot).
+#Los nombres de las muestras del maf pareado ya están cambiados (.D2) y coinciden con MAF_clinical_variables_paired.
+
+LB_RECIST_groups <- function(maf_object) {
+
+  samples_all <- unique(c(as.character(maf_object@data$Tumor_Sample_Barcode),
+                          as.character(maf_object@maf.silent$Tumor_Sample_Barcode)))
+  samples_variants <- unique(as.character(maf_object@data$Tumor_Sample_Barcode))
+
+  MAF_clinical_variables_paired %>%
+    filter(Tumor_Sample_Barcode %in% samples_all) %>%
+    mutate(variants = if_else(Tumor_Sample_Barcode %in% samples_variants, "yes", "no")) %>%
+    select(codigo_BB, Response, Sample.Type, variants) %>%
+    pivot_wider(names_from = Sample.Type, values_from = variants) %>%
+    mutate(
+      LB_RECIST = case_when(
+        basal == "yes" & post_NAT == "yes" ~ "Group 1",
+        basal == "yes" & post_NAT == "no" ~ "Group 2",
+        basal == "no" & post_NAT == "yes" ~ "Group 3",
+        basal == "no" & post_NAT == "no" ~ "Group 4"),
+      LB_RECIST = factor(LB_RECIST, levels = c("Group 1", "Group 2", "Group 3", "Group 4")))
+}
+
+LB_RECIST_all <- LB_RECIST_groups(onco_maf_pareado)
+LB_RECIST_restrictive <- LB_RECIST_groups(onco_maf_restrictive_pareado)
+LB_RECIST_oncogenic <- LB_RECIST_groups(onco_maf_oncogenic_pareado)
+```
+
+```{r}
+#| label: tbl-LB-RECIST
+#| tbl-cap: Qualitative LB-RECIST groups in Responders and Non-responders with paired samples, according to the variants shown in each oncoplot. Group 1 - variants at basal and post-NAT; Group 2 - variants only at basal; Group 3 - variants only at post-NAT; Group 4 - no variants. p-value - Fisher's exact test.
+
+Table_LB_RECIST_all <- LB_RECIST_all %>%
+  select(Response, LB_RECIST) %>%
+  tbl_summary(by = Response, label = list(LB_RECIST ~ "LB-RECIST group")) %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_LB_RECIST_restrictive <- LB_RECIST_restrictive %>%
+  select(Response, LB_RECIST) %>%
+  tbl_summary(by = Response, label = list(LB_RECIST ~ "LB-RECIST group")) %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_LB_RECIST_oncogenic <- LB_RECIST_oncogenic %>%
+  select(Response, LB_RECIST) %>%
+  tbl_summary(by = Response, label = list(LB_RECIST ~ "LB-RECIST group")) %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+tbl_merge(
+  tbls = list(Table_LB_RECIST_all, Table_LB_RECIST_restrictive, Table_LB_RECIST_oncogenic),
+  tab_spanner = c("**All oncogenic variants**", "**Restrictive TP53 and GNAS**", "**Oncogenic and non M-CHIP TP53 and GNAS**"))
+```
+
+## Quantitative LB-RECIST criteria
+
+Patients with paired samples were also classified according to the quantitative LB-RECIST criteria (Martelli et al., 2025, ESMO Open), based on the sum of the VAF of the variants shown in the corresponding oncoplot, for each of the three filters. The relative change was calculated as (post-NAT sum - basal sum) / basal sum x 100:
+
+-   **CPD**: increase of the sum of VAF \> 10% or de novo ctDNA detection (no variants in the basal sample and variants in the post-NAT sample).
+-   **CSD**: increase or decrease of the sum of VAF up to 10%.
+-   **CPR**: decrease of the sum of VAF \> 10%, with variants still detected in the post-NAT sample.
+-   **CCR**: variants detected in the basal sample and no variants in the post-NAT sample.
+-   **CND**: no variants in either the basal or the post-NAT sample.
+
+The groups were compared between Responders and Non-responders with Fisher's exact test. As for the qualitative criteria, this analysis is exploratory.
+
+```{r}
+#| label: LB-RECIST-quantitative-df
+
+#Variantes graficadas en cada oncoplot: todas = Oncogenic, Likely_Oncogenic y Moderate_Oncogenic_Support;
+#restrictivo y Oncogenic/no M-CHIP = las que no son "Silent" en maf_restrictive y maf_oncogenic.
+#CPD = aumento de la suma de VAF > 10% o detección de novo (sin variantes en la basal y con variantes en la post-NAT),
+#según la lectura literal de Martelli et al. ("de novo ctDNA detection"); las variantes nuevas con ctDNA ya detectable en la
+#basal no se consideran CPD por sí mismas.
+
+variants_all <- ctDNA_selected %>% 
+  drop_na(response) %>% 
+  separate(Locus, into=c("Chromosome", "Start_Position"), sep= ":") %>% 
+  mutate(plotted = ClinGen_CGC_VICC %in% c("Oncogenic", "Likely_Oncogenic", "Moderate_Oncogenic_Support")) %>% 
+  select(codigo_BB, response, Sample.Type, Hugo_Symbol = Genes, Chromosome, Start_Position, VAF, plotted)
+
+variants_restrictive <- maf_restrictive %>% 
+  mutate(plotted = Variant_Classification != "Silent") %>% 
+  select(codigo_BB, response, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, VAF, plotted)
+
+variants_oncogenic <- maf_oncogenic %>% 
+  mutate(plotted = Variant_Classification != "Silent") %>% 
+  select(codigo_BB, response, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, VAF, plotted)
+
+LB_RECIST_quantitative <- function(variants_df) {
+  
+  variants_paired <- variants_df %>% 
+    group_by(codigo_BB) %>%
+    filter(n_distinct(Sample.Type) == 2) %>% 
+    ungroup() %>% 
+    mutate(VAF = if_else(plotted, VAF, 0))
+
+  variants_paired %>%
+    group_by(codigo_BB, response, Sample.Type) %>%
+    summarise(VAF_sum = sum(VAF), .groups = "drop") %>%
+    pivot_wider(names_from = Sample.Type, values_from = VAF_sum, names_prefix = "VAF_sum_") %>%
+    mutate(
+      VAF_change = (VAF_sum_post_NAT - VAF_sum_basal) / VAF_sum_basal * 100,
+      LB_RECIST = case_when(
+        VAF_sum_basal == 0 & VAF_sum_post_NAT == 0 ~ "CND",
+        VAF_sum_basal > 0 & VAF_sum_post_NAT == 0 ~ "CCR",
+        VAF_sum_basal == 0 | VAF_change > 10 ~ "CPD",
+        VAF_change < -10 ~ "CPR",
+        TRUE ~ "CSD"),
+      LB_RECIST = factor(LB_RECIST, levels = c("CPD", "CSD", "CPR", "CCR", "CND")))
+}
+
+LB_RECIST_quant_all <- LB_RECIST_quantitative(variants_all)
+LB_RECIST_quant_restrictive <- LB_RECIST_quantitative(variants_restrictive)
+LB_RECIST_quant_oncogenic <- LB_RECIST_quantitative(variants_oncogenic)
+```
+
+```{r}
+#| label: tbl-LB-RECIST-quantitative
+#| tbl-cap: Quantitative LB-RECIST groups in Responders and Non-responders with paired samples, according to the sum of VAF of the variants shown in each oncoplot. CPD - increase of the sum of VAF > 10% or de novo detection; CSD - change up to 10%; CPR - decrease > 10%; CCR - variants only at basal; CND - no variants. p-value - Fisher's exact test.
+
+Table_LB_RECIST_quant_all <- LB_RECIST_quant_all %>% 
+  select(response, LB_RECIST) %>% 
+  tbl_summary(by = response, label = list(LB_RECIST ~ "LB-RECIST group")) %>% 
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_LB_RECIST_quant_restrictive <- LB_RECIST_quant_restrictive %>% 
+  select(response, LB_RECIST) %>% 
+  tbl_summary(by = response, label = list(LB_RECIST ~ "LB-RECIST group")) %>% 
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_LB_RECIST_quant_oncogenic <- LB_RECIST_quant_oncogenic %>% 
+  select(response, LB_RECIST) %>% 
+  tbl_summary(by = response, label = list(LB_RECIST ~ "LB-RECIST group")) %>% 
+  add_p(test = all_categorical() ~ "fisher.test")
+
+tbl_merge(
+  tbls = list(Table_LB_RECIST_quant_all, Table_LB_RECIST_quant_restrictive, Table_LB_RECIST_quant_oncogenic),
+  tab_spanner = c("**All oncogenic variants**", "**Restrictive TP53 and GNAS**", "**Oncogenic and non M-CHIP TP53 and GNAS**"))
+```
+

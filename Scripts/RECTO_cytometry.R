@@ -477,7 +477,7 @@ cytometry_full_long <- rbind(cytometry_full_long, panel4_cells_long)
 ##Add clinical data ----
 
 recto_DB <- read_xlsx(
-  here("Datasets", "Recto_DB.xlsx"))
+  here("Datasets_response2", "Recto_DB.xlsx"))
 
 metadata_selected <- recto_DB %>%
   select(codigo_BB, response, sexo, esquema2)
@@ -504,19 +504,23 @@ cytometry_changes <- cytometry_dataset %>%
   arrange(Cells, codigo_BB)
 
 
+writexl::write_xlsx(list("cytometry_dataset" = cytometry_dataset, "cytometry_dataset_wide" = cytometry_dataset_wide,
+                         "cytometry_changes" = cytometry_changes),
+                    here("Datasets_response2", "RECTO_cytometry.xlsx"))
+
 
 #Correlations:TILs vs CIC----
 
 ##TILs: tumor infiltrating lymphocytes; CIC: circulating immune cells
 
 recto_DB <- read_xlsx(
-  here("Datasets", "Recto_DB.xlsx"), col_names = TRUE)
+  here("Datasets_response2", "Recto_DB.xlsx"), col_names = TRUE)
 
 recto_tils <- recto_DB %>% 
   select(codigo_BB, matches("cd|ISB|infil|ratio_CD4"))
 
 citometry_wide <- read_xlsx(
-  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
+  here("Datasets_response2", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset_wide", col_names = TRUE)
 
 ##Correlation matrix------
 corr_matrix <- recto_tils %>% 
@@ -558,22 +562,15 @@ CIC_NAT <- citometry_wide %>%
   select(where(is.numeric)) %>%
   colnames() 
 
+saveRDS(corr_matrix_basal, here("Datasets_response2", "corr_matrix_basal.rds"))
 
+saveRDS(corr_matrix_NAT, here("Datasets_response2", "corr_matrix_NAT.rds"))
 
+saveRDS(CIC_basal, here("Datasets_response2", "CIC_basal.rds"))
 
-writexl::write_xlsx(list("cytometry_dataset" = cytometry_dataset, "cytometry_dataset_wide" = cytometry_dataset_wide,
-                         "cytometry_changes" = cytometry_changes),
-                    here("Datasets", "RECTO_cytometry.xlsx"))
+saveRDS(CIC_NAT, here("Datasets_response2", "CIC_NAT.rds"))
 
-saveRDS(corr_matrix_basal, here("Datasets", "corr_matrix_basal.rds"))
-
-saveRDS(corr_matrix_NAT, here("Datasets", "corr_matrix_NAT.rds"))
-
-saveRDS(CIC_basal, here("Datasets", "CIC_basal.rds"))
-
-saveRDS(CIC_NAT, here("Datasets", "CIC_NAT.rds"))
-
-saveRDS(tils_lista, here("Datasets", "tils_lista.rds"))
+saveRDS(tils_lista, here("Datasets_response2", "tils_lista.rds"))
 
 
 

@@ -78,7 +78,7 @@ ctDNA_QC <- ctDNA %>%
   inner_join(samples_select, by = "MB") 
 
 recto_DB <- read_xlsx(
-  here("Datasets", "Recto_DB.xlsx"))
+  here("Datasets_response2", "Recto_DB.xlsx"))
 
 response <- recto_DB %>% 
   select(codigo_BB, response)
@@ -134,7 +134,7 @@ writexl::write_xlsx(list("ctDNA_QC" = ctDNA_QC,
                          "datos_selected" = datos_selected_3,
                          "datos_quitados" = datos_quitados,
                          "datos_pareados" = datos_pareados), 
-                    here("Datasets", "RECTO_ctDNA_datosunidos.xlsx")) 
+                    here("Datasets_response2", "RECTO_ctDNA_datosunidos.xlsx")) 
 
 ##MAF format-----
 #Crear variables clínicas para unirlas luego al MAF
@@ -182,13 +182,13 @@ MAF_clinical_variables <- list(
   "MAF_clinical_variables_paired" = MAF_clinical_variables_paired)
 write_xlsx(
   x = MAF_clinical_variables,
-  path = here("Datasets", "MAF_clinical_variables.xlsx"))
+  path = here("Datasets_response2", "MAF_clinical_variables.xlsx"))
 
 ##maf df2-------
 ###Separados-------
 
 maf_oncoclass <- read_xlsx(
-  here("Datasets", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_selected", col_names = TRUE)
+  here("Datasets_response2", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_selected", col_names = TRUE)
 
 
 maf_df2 <- maf_oncoclass %>% 
@@ -243,7 +243,7 @@ maf_postNAT2 <- maf_df2 %>%
 
 ###Pareados------
 maf_oncoclass_pareada <- read_xlsx(
-  here("Datasets", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_pareados", col_names = TRUE)
+  here("Datasets_response2", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_pareados", col_names = TRUE)
 
 maf_df_pareada <- maf_oncoclass_pareada %>% 
   drop_na(response) %>% 
@@ -295,18 +295,18 @@ maf_df_pareada <- maf_oncoclass_pareada %>%
 
 write.table(
   maf_basal2,
-  file = here("Datasets", "maf_dataset_basal2.maf"),
+  file = here("Datasets_response2", "maf_dataset_basal2.maf"),
   sep = "\t", quote = FALSE,
   row.names = FALSE)
 
 write.table(
   maf_postNAT2,
-  file = here("Datasets", "maf_dataset_postNAT2.maf"),
+  file = here("Datasets_response2", "maf_dataset_postNAT2.maf"),
   sep = "\t", quote = FALSE,
   row.names = FALSE)
 
 write.table(
   maf_df_pareada,
-  file = here("Datasets", "maf_dataset_pareada.maf"),
+  file = here("Datasets_response2", "maf_dataset_pareada.maf"),
   sep = "\t", quote = FALSE,
   row.names = FALSE)

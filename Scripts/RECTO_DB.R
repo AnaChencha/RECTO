@@ -70,7 +70,8 @@ recto <- Recto %>%
   mutate(
     response = case_when(
       mandard == "1.I" ~ "Responders",
-      mandard == "2.II" ~ "Non-responders",
+      mandard == "2.II" & relapse == "no" ~ "Responders",
+      mandard == "2.II" & relapse == "yes" ~ "Non-responders",
       mandard == "3.III" ~ "Non-responders",
       mandard == "4.IV" ~ "Non-responders",
       mandard == "5.V" ~ "Non-responders"),
@@ -188,6 +189,7 @@ recto <- Recto %>%
   
   mutate(response_composite = case_when(
     respuesta_RM == "Complete" & respuesta_endoscopia == "Complete" ~ "Responders", 
+    respuesta_RM == "Near-complete" & respuesta_endoscopia == "Near-complete" ~ "Responders",
     respuesta_RM == "Complete" & is.na(respuesta_endoscopia) ~ "Responders",
     is.na(respuesta_RM) & respuesta_endoscopia == "Complete" ~"Responders",
     respuesta_RM == "Near-complete" & respuesta_endoscopia == "Complete" ~ "Responders",
@@ -323,5 +325,8 @@ recto_DB <- recto_DB %>%
   )
 
 #Dataset RECTO-----
-writexl::write_xlsx(recto_DB, here("Datasets", "Recto_DB.xlsx"))
+writexl::write_xlsx(recto_DB, here("Datasets_response2", "Recto_DB.xlsx"))
 
+recto_DB %>% count(mandard, relapse, response)
+
+recto_DB %>% count(response)
