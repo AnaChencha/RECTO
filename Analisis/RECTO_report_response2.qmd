@@ -104,9 +104,8 @@ The following table describes the clinical and biochemical parameters of the par
 
 Table_general <- recto_DB %>% 
   drop_na(response) %>% 
-  mutate(obesity = if_else(IMC_cat == "obesity", "Yes", "No")) %>% 
-  select(Response = response, `Follow-up from diagnosis (months)` = follow_up, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Obesity (BMI ≥ 30)` = obesity, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema2, 
-    MMR, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, TN, TN_estadio, `Tumour location` = localizacion, `Involved margin` = margen_afectacion, EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    response_composite, `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Glucose_1 = glucosa_1, Albumin_1 = albumina_1, Neutrophils_1 = neutrofilos_1, Lymphocytes_1 = linfocitos_1, Platelets_1 = plaquetas_1, NLR_1, CEA_1, CEA_1_dic) %>% 
+  select(Response = response, `Follow-up from diagnosis (months)` = follow_up, Mandard = mandard, Sex = sexo, `Age at diagnosis` = edad_diagnostico, `Weight (kg)` = peso, `Height (m)` = talla, BMI = IMC, `BMI categorical` = IMC_cat, `Alcohol consumption` = alcohol, `Smoking status` = tabaco, `Treatment scheme` = esquema2, 
+    MMR, `Tumour differentiation grade` = grado_diferenciacion, TN_cT = TNM_cT, TN_cN = TNM_cN, TN, TN_estadio, `Tumour location` = localizacion, `Involved margin` = margen_afectacion, EMVI, `Sphincter involvement` = afectacion_esfinter, `Mucinous tumour` = tumor_mucinoso, `MRI response` = respuesta_RM, `Endoscopic response` = respuesta_endoscopia,    response_composite, `Mesorectal quality` = calidad_mesorrecto, `Resection margin (AP)` = margen_reseccion_ap, `Lymphovascular invasion` = invasion_lifovascular, `Perineural invasion` = invasion_perineural, `Adjuvant therapy` = adyuvancia, Albumin_1 = albumina_1, Neutrophils_1 = neutrofilos_1, Lymphocytes_1 = linfocitos_1, Platelets_1 = plaquetas_1, NLR_1, CEA_1, CEA_1_dic) %>% 
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_overall() %>% 
@@ -1482,3 +1481,63 @@ Table_LB_RECIST_quant_oncogenic <- LB_RECIST_quant_oncogenic %>%
 Table_LB_RECIST_quant_oncogenic
 ```
 
+# Conclusions
+
+In this subanalysis, the "Responders" group includes TRG 1 and TRG 2 patients who have not relapsed and W&W patients with at least 1 year of follow-up (26 Responders and 33 Non-responders), whereas in the main analysis (RECTO_report_final) TRG 2 patients were included in the "Non-responders" group (18 Responders and 41 Non-responders). In addition, in the Kappa analysis, a 'near-complete' response by MRI or endoscopy was considered as Responder, and the composite response also includes the patients with a 'near-complete' response in both tests.
+
+## Clinical variables and CEA
+
+**Treatment scheme.** The treatment scheme no longer differs between groups: 77% of Responders received the RAPIDO scheme, compared with 58% of Non-responders (p = 0.12). Therefore, the treatment scheme is a weaker confounder than in the main analysis.
+
+**Basal CEA.** Basal CEA was lower in Responders (median 2 vs 4 ng/mL, p = 0.021). In Firth's logistic regression, lower basal CEA was associated with being a Responder (OR 0.46 per unit of log(CEA + 1), p = 0.015), and this association did not change after adjusting for MRI tumour volume and smoking status (OR 0.46–0.51, p ≤ 0.040 in all the models). High CEA according to smoking status was less frequent in Responders, although not significantly (12% vs 32%, p = 0.063).
+
+**Other variables.** The rest of the clinical and tumour characteristics at diagnosis did not differ between groups.
+
+## MRI and endoscopy
+
+**Clinical response assessment.** The agreement between MRI and the response group was fair (kappa = 0.32, p = 0.015), with a sensitivity of 0.52 and a specificity of 0.79. The agreement with endoscopy was also fair and significant (kappa = 0.37, p = 0.002), with a high sensitivity (0.92) but a low specificity (0.46), and it was the only test that remained significant in the patients with a Mandard score (kappa = 0.32, p = 0.014). The composite response showed an agreement similar to that of MRI alone (kappa = 0.30, p = 0.020; sensitivity 0.50 and specificity 0.79), so it did not improve the MRI assessment.
+
+**Diffusion and volume.** No diffusion parameter differed between groups. Responders showed a greater reduction of tumour volume after neoadjuvant therapy (median −85% vs −69%, p = 0.035), which remained significant after adjusting by sex (p = 0.015) but not after adjusting for multiple comparisons (p-adjusted = 0.22). The post-NAT tumour volume was also lower in Responders (median 0.9 vs 2.2 cm^3^, p = 0.037), although not after adjusting by sex (p = 0.12).
+
+## Tumour Infiltrating Lymphocytes (TILs)
+
+Responders showed a higher CD8+ density (median 870 vs 444 cells/mm², p = 0.003), a lower CD4/CD8 ratio (2.4 vs 3.6, p = 0.048) and were less frequently classified as ISB low (2/24 vs 13/30, p = 0.017) in the basal biopsy. After adjusting by sex, ISB low remained associated with being a Non-responder (OR of ISB low in Responders 0.11, p = 0.008), CD8+ density was borderline (p = 0.064) and the CD4/CD8 ratio was no longer significant (p = 0.39). Therefore, the infiltration by CD8+ lymphocytes and the ISB are the main candidates from the biopsy with this classification.
+
+## Cytometry
+
+No population differed between Responders and Non-responders at basal or post-NAT, nor in the change between basal and post-NAT. KLRG1-CD28+ at basal (p = 0.132) and CD11b+PDL1+ at post-NAT (p = 0.307) and in its change (p = 0.085; ANCOVA adjusted by the basal value p = 0.118) were no longer significant. The populations closest to significance were LDN CXCR2-CXCR4- (lower in Responders at post-NAT, p = 0.089, and with a lower increase during treatment, p = 0.073) and CD11b+ cells (lower in Responders at post-NAT, p = 0.097).
+
+## Correlations
+
+The correlations between TILs and the cytometry populations do not depend on the response grouping, so basal KLRG1-CD28+ maintained its weak positive correlation with the CD4/CD8 ratio (Spearman rho = 0.33, p = 0.018). LDN CXCR2-CXCR4- and CD11b+ were not correlated with any TILs variable, and none of the four populations differed between ISB categories.
+
+## ctDNA
+
+With the Oncogenic and non M-CHIP filter for TP53 and GNAS, the detection of ctDNA did not differ between response groups, neither at basal (8/14 Responders vs 4/14 Non-responders, p = 0.25) nor at post-NAT (3/13 vs 8/16, p = 0.25). The qualitative and quantitative LB-RECIST groups did not differ either (p = 0.13), although the 3 patients with variants only at basal (clearance of ctDNA) were Responders. Only 28 basal and 29 post-NAT samples passed the quality control, which limits these analyses.
+
+## Comparison with the main response grouping
+
+The following table summarises the results that change between the response grouping of the main analysis (RECTO_report_final) and the grouping of this subanalysis.
+
+| Variable | Main analysis (18 R / 41 NR) | This subanalysis (26 R / 33 NR) | Change |
+|---|---|---|---|
+| Treatment scheme (RAPIDO) | 89% vs 56%, p = 0.029 | 77% vs 58%, p = 0.12 | **Lost** (lower confounding) |
+| Basal CEA | 2 vs 4 ng/mL, p = 0.006; Firth OR 0.27, p = 0.004 | 2 vs 4 ng/mL, p = 0.021; Firth OR 0.46, p = 0.015 | Maintained (weaker) |
+| High basal CEA | 6% vs 31%, p = 0.044 | 12% vs 32%, p = 0.063 | **Lost** |
+| Kappa MRI | 0.32, p = 0.013 | 0.32, p = 0.015 | Maintained |
+| Kappa endoscopy | 0.13, p = 0.34 | 0.37, p = 0.002 | **Gained** |
+| Kappa composite response | 0.31, p = 0.017 | 0.30, p = 0.020 | Maintained |
+| MRI volume change | −87% vs −69%, p = 0.007; p-adjusted = 0.032 | −85% vs −69%, p = 0.035; p-adjusted = 0.22 | Maintained, **lost** after multiple comparisons |
+| Post-NAT MRI volume | 0.85 vs 1.45 cm^3^, p = 0.082 | 0.9 vs 2.2 cm^3^, p = 0.037 (adjusted by sex p = 0.12) | **Gained** (unadjusted only) |
+| CD8+ density (TILs) | 763 vs 493 cells/mm², p = 0.073 | 870 vs 444 cells/mm², p = 0.003 (adjusted by sex p = 0.064) | **Gained** |
+| CD4/CD8 ratio (TILs) | 2.35 vs 3.17, p = 0.073 | 2.4 vs 3.6, p = 0.048 (adjusted by sex p = 0.39) | **Gained** (unadjusted only) |
+| ISB low | Not significant | 2/24 vs 13/30, p = 0.017 (adjusted by sex p = 0.008) | **Gained** |
+| Basal KLRG1-CD28+ | 2.24% vs 3.67%, p = 0.029 | 2.46% vs 3.67%, p = 0.132 | **Lost** |
+| Post-NAT CD11b+PDL1+ | 1.13% vs 1.80%, p = 0.018 | 1.31% vs 1.61%, p = 0.307 | **Lost** |
+| CD11b+PDL1+ change | p = 0.010; ANCOVA p = 0.007 | p = 0.085; ANCOVA p = 0.118 | **Lost** |
+| KLRG1-CD28+ change | p = 0.014; ANCOVA p = 0.057 | p = 0.104; ANCOVA p = 0.230 | **Lost** |
+| ctDNA detection | Not significant | Not significant | No change |
+
+The changes in the agreement with MRI and endoscopy are partly due to the new criteria for the clinical response (a 'near-complete' response considered as Responder), and not only to the new response grouping.
+
+**Interpretation.** Including TRG 2 patients without relapse in the "Responders" group shifts the candidate biomarkers from the blood to the tumour. Basal CEA is the only biomarker that remains significant with both groupings, although with a weaker association, so it is the most robust candidate of the study. The cytometry candidates of the main analysis (basal KLRG1-CD28+ and the CD11b+PDL1+ change), which were part of the best models in the Data integration section, are lost, so those models are not supported with this classification. In contrast, the immune infiltration of the basal biopsy (CD8+ density and especially the ISB, which remains significant after adjusting by sex) and the agreement with endoscopy are gained. The difference in the treatment scheme of the main analysis is also lost, so the groups are more similar in their treatment. Overall, these results suggest that the TRG 2 patients without relapse behave more like the TRG 1 patients for the tumour immune infiltration, and more like the Non-responders for the blood cytometry populations. Since this is a subanalysis with a small number of patients, these differences should be interpreted with caution, and the choice of the response grouping should be based on clinical criteria rather than on the results obtained.
