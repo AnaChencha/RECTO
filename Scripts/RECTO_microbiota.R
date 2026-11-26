@@ -472,13 +472,23 @@ ps_phylum_pre_surgery <- readRDS(
 
 ancombc2_specie_basal <- run_ancombc2(ps_specie_basal, "response + Sex", "response")
 ancombc2_df_specie_basal <- process_ancombc2(ancombc2_specie_basal, ps_specie_basal)
-saveRDS(ancombc2_df_specie_basal, file = here("Datasets", "ancombc2_df_specie_basal.rds"))
+saveRDS(ancombc2_df_specie_basal, file = here("Datasets_response2", "ancombc2_df_specie_basal.rds"))
 saveRDS(ancombc2_specie_basal, file = here("Datasets_response2", "ancombc2_specie_basal.rds"))
 
 ancombc2_specie_pre_surgery <- run_ancombc2(ps_specie_pre_surgery, "response + Sex", "response")
 ancombc2_df_specie_pre_surgery <- process_ancombc2(ancombc2_specie_pre_surgery, ps_specie_pre_surgery)
 saveRDS(ancombc2_df_specie_pre_surgery, file = here("Datasets_response2", "ancombc2_df_specie_pre_surgery.rds"))
 saveRDS(ancombc2_specie_pre_surgery, file = here("Datasets_response2", "ancombc2_specie_pre_surgery.rds"))
+
+ancombc2_specie_basal_batch <- run_ancombc2(ps_specie_basal, "response + Sex + Batch", "response")
+ancombc2_df_specie_basal_batch <- process_ancombc2(ancombc2_specie_basal_batch, ps_specie_basal)
+saveRDS(ancombc2_df_specie_basal_batch, file = here("Datasets_response2", "ancombc2_df_specie_basal_batch.rds"))
+saveRDS(ancombc2_specie_basal_batch, file = here("Datasets_response2", "ancombc2_specie_basal_batch.rds"))
+
+ancombc2_specie_pre_surgery_batch <- run_ancombc2(ps_specie_pre_surgery, "response + Sex + Batch", "response")
+ancombc2_df_specie_pre_surgery_batch <- process_ancombc2(ancombc2_specie_pre_surgery_batch, ps_specie_pre_surgery)
+saveRDS(ancombc2_df_specie_pre_surgery_batch, file = here("Datasets_response2", "ancombc2_df_specie_pre_surgery_batch.rds"))
+saveRDS(ancombc2_specie_pre_surgery_batch, file = here("Datasets_response2", "ancombc2_specie_pre_surgery_batch.rds"))
 
 ancombc2_specie_paired <- run_ancombc2(ps_specie_paired, "moment * response", "response", type = "paired")
 ancombc2_df_specie_paired <- process_ancombc2(ancombc2_specie_paired, ps_specie_paired, type = "paired")
@@ -493,11 +503,20 @@ ancombc2_df_genus_basal <- process_ancombc2(ancombc2_genus_basal, ps_genus_basal
 saveRDS(ancombc2_df_genus_basal, file = here("Datasets_response2", "ancombc2_df_genus_basal.rds"))
 saveRDS(ancombc2_genus_basal, file = here("Datasets_response2", "ancombc2_genus_basal.rds"))
 
-
 ancombc2_genus_pre_surgery <- run_ancombc2(ps_genus_pre_surgery, "response + Sex", "response")
 ancombc2_df_genus_pre_surgery <- process_ancombc2(ancombc2_genus_pre_surgery, ps_genus_pre_surgery)
 saveRDS(ancombc2_df_genus_pre_surgery, file = here("Datasets_response2", "ancombc2_df_genus_pre_surgery.rds"))
 saveRDS(ancombc2_genus_pre_surgery, file = here("Datasets_response2", "ancombc2_genus_pre_surgery.rds"))
+
+ancombc2_genus_basal_batch <- run_ancombc2(ps_genus_basal, "response + Sex + Batch", "response")
+ancombc2_df_genus_basal_batch <- process_ancombc2(ancombc2_genus_basal_batch, ps_genus_basal)
+saveRDS(ancombc2_df_genus_basal_batch, file = here("Datasets_response2", "ancombc2_df_genus_basal_batch.rds"))
+saveRDS(ancombc2_genus_basal_batch, file = here("Datasets_response2", "ancombc2_genus_basal_batch.rds"))
+
+ancombc2_genus_pre_surgery_batch <- run_ancombc2(ps_genus_pre_surgery, "response + Sex + Batch", "response")
+ancombc2_df_genus_pre_surgery_batch <- process_ancombc2(ancombc2_genus_pre_surgery_batch, ps_genus_pre_surgery)
+saveRDS(ancombc2_df_genus_pre_surgery_batch, file = here("Datasets_response2", "ancombc2_df_genus_pre_surgery_batch.rds"))
+saveRDS(ancombc2_genus_pre_surgery_batch, file = here("Datasets_response2", "ancombc2_genus_pre_surgery_batch.rds"))
 
 ancombc2_genus_paired <- run_ancombc2(ps_genus_paired, "moment * response", "response", type = "paired")
 ancombc2_df_genus_paired <- process_ancombc2(ancombc2_genus_paired, ps_genus_paired, type = "paired")
@@ -517,6 +536,16 @@ ancombc2_df_family_pre_surgery <- process_ancombc2(ancombc2_family_pre_surgery, 
 saveRDS(ancombc2_df_family_pre_surgery, file = here("Datasets_response2", "ancombc2_df_family_pre_surgery.rds"))
 saveRDS(ancombc2_family_pre_surgery, file = here("Datasets_response2", "ancombc2_family_pre_surgery.rds"))
 
+ancombc2_family_basal_batch <- run_ancombc2(ps_family_basal, "response + Sex + Batch", "response")
+ancombc2_df_family_basal_batch <- process_ancombc2(ancombc2_family_basal_batch, ps_family_basal)
+saveRDS(ancombc2_df_family_basal_batch, file = here("Datasets_response2", "ancombc2_df_family_basal_batch.rds"))
+saveRDS(ancombc2_family_basal_batch, file = here("Datasets_response2", "ancombc2_family_basal_batch.rds"))
+
+ancombc2_family_pre_surgery_batch <- run_ancombc2(ps_family_pre_surgery, "response + Sex + Batch", "response")
+ancombc2_df_family_pre_surgery_batch <- process_ancombc2(ancombc2_family_pre_surgery_batch, ps_family_pre_surgery)
+saveRDS(ancombc2_df_family_pre_surgery_batch, file = here("Datasets_response2", "ancombc2_df_family_pre_surgery_batch.rds"))
+saveRDS(ancombc2_family_pre_surgery_batch, file = here("Datasets_response2", "ancombc2_family_pre_surgery_batch.rds"))
+
 ancombc2_family_paired <- run_ancombc2(ps_family_paired, "moment * response", "response", type = "paired")
 
 ###Phylum-----
@@ -531,6 +560,15 @@ ancombc2_df_phylum_pre_surgery <- process_ancombc2(ancombc2_phylum_pre_surgery, 
 saveRDS(ancombc2_df_phylum_pre_surgery, file = here("Datasets_response2", "ancombc2_df_phylum_pre_surgery.rds"))
 saveRDS(ancombc2_phylum_pre_surgery, file = here("Datasets_response2", "ancombc2_phylum_pre_surgery.rds"))
 
+ancombc2_phylum_basal_batch <- run_ancombc2(ps_phylum_basal, "response + Sex + Batch", "response")
+ancombc2_df_phylum_basal_batch <- process_ancombc2(ancombc2_phylum_basal_batch, ps_phylum_basal)
+saveRDS(ancombc2_df_phylum_basal_batch, file = here("Datasets_response2", "ancombc2_df_phylum_basal_batch.rds"))
+saveRDS(ancombc2_phylum_basal_batch, file = here("Datasets_response2", "ancombc2_phylum_basal_batch.rds"))
+
+ancombc2_phylum_pre_surgery_batch <- run_ancombc2(ps_phylum_pre_surgery, "response + Sex + Batch", "response")
+ancombc2_df_phylum_pre_surgery_batch <- process_ancombc2(ancombc2_phylum_pre_surgery_batch, ps_phylum_pre_surgery)
+saveRDS(ancombc2_df_phylum_pre_surgery_batch, file = here("Datasets_response2", "ancombc2_df_phylum_pre_surgery_batch.rds"))
+saveRDS(ancombc2_phylum_pre_surgery_batch, file = here("Datasets_response2", "ancombc2_phylum_pre_surgery_batch.rds"))
 
 #PICRUSt2----
 
