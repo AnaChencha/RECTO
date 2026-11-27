@@ -458,7 +458,7 @@ ps_family_paired <- readRDS(
 ps_phylum <- readRDS(
   here("Datasets_response2", "ps_phylum.rds"))
 ps_phylum_basal <- readRDS(
-  here("Datasets_response", "ps_phylum_basal.rds"))
+  here("Datasets_response2", "ps_phylum_basal.rds"))
 ps_phylum_pre_surgery <- readRDS(
   here("Datasets_response2", "ps_phylum_pre_surgery.rds"))
 
