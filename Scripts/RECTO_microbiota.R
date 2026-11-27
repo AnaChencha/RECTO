@@ -546,7 +546,7 @@ ancombc2_df_family_pre_surgery_batch <- process_ancombc2(ancombc2_family_pre_sur
 saveRDS(ancombc2_df_family_pre_surgery_batch, file = here("Datasets_response2", "ancombc2_df_family_pre_surgery_batch.rds"))
 saveRDS(ancombc2_family_pre_surgery_batch, file = here("Datasets_response2", "ancombc2_family_pre_surgery_batch.rds"))
 
-ancombc2_family_paired <- run_ancombc2(ps_family_paired, "moment * response", "response", type = "paired")
+#ancombc2_family_paired <- run_ancombc2(ps_family_paired, "moment * response", "response", type = "paired")
 
 ###Phylum-----
 
@@ -763,13 +763,17 @@ ps_picrust_basal <- readRDS(
 
 ancombc_picrust_basal <- run_ancombc_picrust(ps_picrust_basal)
 ancombc_picrust_basal_adjSex <- run_ancombc_picrust(ps_picrust_basal, "response + Sex")
+ancombc_picrust_basal_adjSex_batch <- run_ancombc_picrust(ps_picrust_basal, "response + Sex + Batch")
 saveRDS(ancombc_picrust_basal, here("Datasets_response2", "ancombc_picrust_basal.rds"))
 saveRDS(ancombc_picrust_basal_adjSex, here("Datasets_response2", "ancombc_picrust_basal_adjSex.rds"))
+saveRDS(ancombc_picrust_basal_adjSex_batch, here("Datasets_response2", "ancombc_picrust_basal_adjSex_batch.rds"))
 
 ancombc_picrust_df_basal <- process_ancombc_picrust(ancombc_picrust_basal, ps_picrust_basal)
 ancombc_picrust_df_basal_adjSex <- process_ancombc_picrust(ancombc_picrust_basal_adjSex, ps_picrust_basal)
+ancombc_picrust_df_basal_adjSex_batch <- process_ancombc_picrust(ancombc_picrust_basal_adjSex_batch, ps_picrust_basal)
 saveRDS(ancombc_picrust_df_basal, here("Datasets_response2", "ancombc_df_picrust_basal.rds"))
 saveRDS(ancombc_picrust_df_basal_adjSex, here("Datasets_response2", "ancombc_picrust_df_basal_adjSex.rds"))
+saveRDS(ancombc_picrust_df_basal_adjSex_batch, here("Datasets_response2", "ancombc_picrust_df_basal_adjSex_batch.rds"))
 
 ###Pre-surgery-------
 
@@ -778,20 +782,18 @@ ps_picrust_pre_surgery <- readRDS(
 
 ancombc_picrust_pre_surgery <- run_ancombc_picrust(ps_picrust_pre_surgery)
 ancombc_picrust_pre_surgery_adjSex <- run_ancombc_picrust(ps_picrust_pre_surgery, "response + Sex")
+ancombc_picrust_pre_surgery_adjSex_batch <- run_ancombc_picrust(ps_picrust_pre_surgery, "response + Sex + Batch")
 saveRDS(ancombc_picrust_pre_surgery, here("Datasets_response2", "ancombc_picrust_pre_surgery.rds"))
 saveRDS(ancombc_picrust_pre_surgery_adjSex, here("Datasets_response2", "ancombc_picrust_pre_surgery_adjSex.rds"))
+saveRDS(ancombc_picrust_pre_surgery_adjSex_batch, here("Datasets_response2", "ancombc_picrust_pre_surgery_adjSex_batch.rds"))
 
-
-ancombc_picrust_pre_surgery_adjSex <- readRDS(
-  here("Datasets_response2", "ancombc_picrust_pre_surgery_adjSex.rds"))
-
-ps_picrust_pre_surgery <- readRDS(
-  here("Datasets_response2", "ps_picrust_pre_surgery.rds"))
 
 ancombc_picrust_df_pre_surgery <- process_ancombc_picrust(ancombc_picrust_pre_surgery, ps_picrust_pre_surgery)
 ancombc_picrust_df_pre_surgery_adjSex <- process_ancombc_picrust(ancombc_picrust_pre_surgery_adjSex, ps_picrust_pre_surgery)
+ancombc_picrust_df_pre_surgery_adjSex_batch <- process_ancombc_picrust(ancombc_picrust_pre_surgery_adjSex_batch, ps_picrust_pre_surgery)
 saveRDS(ancombc_picrust_df_pre_surgery, here("Datasets_response2", "ancombc_df_picrust_pre_surgery.rds"))
 saveRDS(ancombc_picrust_df_pre_surgery_adjSex, here("Datasets_response2", "ancombc_picrust_df_pre_surgery_adjSex.rds"))
+saveRDS(ancombc_picrust_df_pre_surgery_adjSex_batch, here("Datasets_response2", "ancombc_picrust_df_pre_surgery_adjSex_batch.rds"))
 
 ##KEGG KO----
 
@@ -920,23 +922,29 @@ ancombc_kegg_basal_adjSex <- readRDS(
 
 ancombc_kegg_basal <- run_ancombc_picrust(ps_kegg_basal)
 ancombc_kegg_basal_adjSex <- run_ancombc_picrust(ps_kegg_basal, "response + Sex")
+ancombc_kegg_basal_adjSex_batch <- run_ancombc_picrust(ps_kegg_basal, "response + Sex + Batch")
 saveRDS(ancombc_kegg_basal, here("Datasets_response2", "ancombc_kegg_basal.rds"))
 saveRDS(ancombc_kegg_basal_adjSex, here("Datasets_response2", "ancombc_kegg_basal_adjSex.rds"))
+saveRDS(ancombc_kegg_basal_adjSex_batch, here("Datasets_response2", "ancombc_kegg_basal_adjSex_batch.rds"))
 
 ancombc_kegg_df_basal <- process_ancombc_kegg(ancombc_kegg_basal, ps_kegg_basal)
 ancombc_kegg_df_basal_adjSex <- process_ancombc_kegg(ancombc_kegg_basal_adjSex, ps_kegg_basal)
+ancombc_kegg_df_basal_adjSex_batch <- process_ancombc_kegg(ancombc_kegg_basal_adjSex_batch, ps_kegg_basal)
 saveRDS(ancombc_kegg_df_basal, here("Datasets_response2", "ancombc_df_kegg_basal.rds"))
 saveRDS(ancombc_kegg_df_basal_adjSex, here("Datasets_response2", "ancombc_kegg_df_basal_adjSex.rds"))
+saveRDS(ancombc_kegg_df_basal_adjSex_batch, here("Datasets_response2", "ancombc_kegg_df_basal_adjSex_batch.rds"))
 
-####Pre-surgery---------
+####Pre-surgery---------ME QUEDÉ AQUÍ
 
 ps_kegg_pre_surgery <- readRDS(
   here("Datasets_response2", "ps_kegg_pre_surgery.rds"))
 
 ancombc_kegg_pre_surgery <- run_ancombc_picrust(ps_kegg_pre_surgery)
 ancombc_kegg_pre_surgery_adjSex <- run_ancombc_picrust(ps_kegg_pre_surgery, "response + Sex")
+ancombc_kegg_pre_surgery_adjSex_batch <- run_ancombc_picrust(ps_kegg_pre_surgery, "response + Sex + Batch")
 saveRDS(ancombc_kegg_pre_surgery, here("Datasets_response2", "ancombc_kegg_pre_surgery.rds"))
 saveRDS(ancombc_kegg_pre_surgery_adjSex, here("Datasets_response2", "ancombc_kegg_pre_surgery_adjSex.rds"))
+saveRDS(ancombc_kegg_pre_surgery_adjSex_bach, here("Datasets_response2", "ancombc_kegg_pre_surgery_adjSex_batch.rds"))
 
 ps_kegg_pre_surgery <- readRDS(
   here("Datasets_response2", "ps_kegg_pre_surgery.rds"))
@@ -947,8 +955,10 @@ ancombc_kegg_pre_surgery_adjSex <- readRDS(
 
 ancombc_kegg_df_pre_surgery <- process_ancombc_kegg(ancombc_kegg_pre_surgery, ps_kegg_pre_surgery)
 ancombc_kegg_df_pre_surgery_adjSex <- process_ancombc_kegg(ancombc_kegg_pre_surgery_adjSex, ps_kegg_pre_surgery)
+ancombc_kegg_df_pre_surgery_adjSex_batch <- process_ancombc_kegg(ancombc_kegg_pre_surgery_adjSex_batch, ps_kegg_pre_surgery)
 saveRDS(ancombc_kegg_df_pre_surgery, here("Datasets_response2", "ancombc_df_kegg_pre_surgery.rds"))
 saveRDS(ancombc_kegg_df_pre_surgery_adjSex, here("Datasets_response2", "ancombc_kegg_df_pre_surgery_adjSex.rds"))
+saveRDS(ancombc_kegg_df_pre_surgery_adjSex_batch, here("Datasets_response2", "ancombc_kegg_df_pre_surgery_adjSex_batch.rds"))
 
 ###Level2: CHO metabolism----
 #codificado en Phylum
@@ -965,8 +975,10 @@ ps_kegg_basal_level2 <- readRDS(
 
 ancombc_kegg_basal_level2 <- run_ancombc_picrust(ps_kegg_basal_level2)
 ancombc_kegg_basal_level2_adjSex <- run_ancombc_picrust(ps_kegg_basal_level2, "response + Sex")
+ancombc_kegg_basal_level2_adjSex_batch <- run_ancombc_picrust(ps_kegg_basal_level2, "response + Sex + Batch")
 saveRDS(ancombc_kegg_basal_level2, here("Datasets_response2", "ancombc_kegg_basal_level2.rds"))
 saveRDS(ancombc_kegg_basal_level2_adjSex, here("Datasets_response2", "ancombc_kegg_basal_level2_adjSex.rds"))
+saveRDS(ancombc_kegg_basal_level2_adjSex_batch, here("Datasets_response2", "ancombc_kegg_basal_level2_adjSex_batch.rds"))
 
 ps_kegg_basal_level2 <- readRDS(
   here("Datasets_response2", "ps_kegg_basal_level2.rds"))
@@ -977,10 +989,12 @@ ancombc_kegg_basal_level2 <- readRDS(
 
 ancombc_df_kegg_basal_level2 <- process_ancombc_kegg(ancombc_kegg_basal_level2, ps_kegg_basal_level2, desc_rank = "Phylum")
 ancombc_df_kegg_basal_level2_adjSex <- process_ancombc_kegg(ancombc_kegg_basal_level2_adjSex, ps_kegg_basal_level2, desc_rank = "Phylum")
+ancombc_df_kegg_basal_level2_adjSex_batch <- process_ancombc_kegg(ancombc_kegg_basal_level2_adjSex_batch, ps_kegg_basal_level2, desc_rank = "Phylum")
 saveRDS(ancombc_df_kegg_basal_level2, here("Datasets_response2", "ancombc_df_kegg_basal_level2.rds"))
 saveRDS(ancombc_df_kegg_basal_level2_adjSex, here("Datasets_response2", "ancombc_df_kegg_basal_level2_adjSex.rds"))
+saveRDS(ancombc_df_kegg_basal_level2_adjSex_batch, here("Datasets_response2", "ancombc_df_kegg_basal_level2_adjSex_batch.rds"))
 
-####Pre-surgery-----
+####Pre-surgery----- NO HE PUESTO LO DE BATCH
 
 ps_kegg_pre_surgery_level2 <- readRDS(
   here("Datasets_response2", "ps_kegg_pre_surgery_level2.rds"))
