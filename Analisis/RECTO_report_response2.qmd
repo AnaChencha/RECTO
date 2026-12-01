@@ -529,14 +529,14 @@ citometria_cambios_sexo
 
 No population showed significant differences in the change between Responders and Non-responders (all p-values > 0.05; p-adjusted ≥ 0.73). The two populations that differed with the previous response grouping showed only non-significant trends: **CD11b+PDL1+** increased less in Responders (median log2 ratio 0.75; n = 21) than in Non-responders (median 1.01; n = 26) (p = 0.085), and **KLRG1-CD28+** remained stable in Responders (median -0.05; n = 19) and decreased in Non-responders (median -0.32; n = 24) (p = 0.104). The population closest to significance was **LDN CXCR2-CXCR4-**, which increased less in Responders (median log2 ratio 0.25; n = 11) than in Non-responders (median 0.87; n = 17) (p = 0.073).
 
-When a population differs between response groups at basal, part of the difference in the change can be due to **regression to the mean**: patients with high basal values tend to decrease and patients with low basal values tend to increase, even without any effect of the treatment. In these paired patients, Responders had lower basal KLRG1-CD28+ (median 2.24% vs 3.69%, p = 0.020) and higher basal CD11b+PDL1+ (median 1.22% vs 0.51%, p = 0.12). Therefore, in these two populations an analysis of covariance (ANCOVA) adjusted by the basal value was also performed: log2(Post-NAT %) ~ response + log2(Basal %). This model evaluates whether patients starting from the same basal level reach different post-NAT levels. In the log2 scale, the residuals of both models followed a normal distribution (Shapiro-Wilk p = 0.38 and 0.78) and the variances were homogeneous between groups (Levene p = 0.29 and 0.71).
+When a population differs between response groups at basal, part of the difference in the change can be due to **regression to the mean**: patients with high basal values tend to decrease and patients with low basal values tend to increase, even without any effect of the treatment. In these paired patients, Responders had lower basal KLRG1-CD28+ (median 2.24% vs 3.69%, p = 0.020) and higher basal CD11b+PDL1+ (median 1.22% vs 0.51%, p = 0.12). Therefore, an analysis of covariance (ANCOVA) adjusted by the basal value was also performed in these two populations and in the two other populations plotted below (KLRG1+CD28- and LDN CXCR2-CXCR4-; basal median in paired patients 9.58% vs 5.41%, p = 0.089, and 0.50% vs 0.60%, p = 0.43, respectively): log2(Post-NAT %) ~ response + log2(Basal %). This model evaluates whether patients starting from the same basal level reach different post-NAT levels. In the log2 scale, the variances were homogeneous between groups in all models (Levene p ≥ 0.20), and the residuals followed a normal distribution (Shapiro-Wilk p ≥ 0.38) except in KLRG1+CD28- (p = 0.001), so its result should be interpreted with caution.
 
 ```{r}
 #| label: Cytometry-populations-changes-basal-postNAT-ANCOVA
 
 #ANCOVA adjusting by basal moment
 cambios_ancova <- changes_BvsPT %>%
-  filter(Cells %in% c("cd11pos_pdl1pos", "klrg1neg_cd28pos")) %>%
+  filter(Cells %in% c("cd11pos_pdl1pos", "klrg1neg_cd28pos", "klrg1pos_cd28neg", "LDN_cxcr2neg_cxcr4neg")) %>%
   nest(data = -Cells) %>%
   mutate(
     modelo = purrr::map(data, ~ lm(log2(Post_NAT) ~ response + log2(Basal), data = .x)),
@@ -558,17 +558,17 @@ cambios_ancova
 
 ```
 
-After adjusting by the basal value, neither population was different between response groups. In **CD11b+PDL1+** (p = 0.118; n = 47), starting from the same basal level, Responders had 0.64 times the post-NAT percentage of Non-responders (95% CI 0.37–1.13). In **KLRG1-CD28+** (p = 0.230; n = 43), Responders had 1.23 times the post-NAT percentage of Non-responders (95% CI 0.87–1.72), and the relationship between basal and post-NAT values was different between response groups (interaction p = 0.044). Therefore, the trend observed in the change of KLRG1-CD28+ is partly explained by its different basal level (regression to the mean).
+After adjusting by the basal value, neither population was different between response groups. In **CD11b+PDL1+** (p = 0.118; n = 47), starting from the same basal level, Responders had 0.64 times the post-NAT percentage of Non-responders (95% CI 0.37–1.13). In **KLRG1-CD28+** (p = 0.230; n = 43), Responders had 1.23 times the post-NAT percentage of Non-responders (95% CI 0.87–1.72), and the relationship between basal and post-NAT values was different between response groups (interaction p = 0.044). Therefore, the trend observed in the change of KLRG1-CD28+ is partly explained by its different basal level (regression to the mean). In **KLRG1+CD28-** (p = 0.563; n = 43), Responders had 0.90 times the post-NAT percentage of Non-responders (95% CI 0.63–1.29). In **LDN CXCR2-CXCR4-**, the difference was borderline (p = 0.052; n = 28): starting from the same basal level, Responders had 0.45 times the post-NAT percentage of Non-responders (95% CI 0.20–1.01), in line with the smaller increase observed in the change analysis (p = 0.073).
 
 ## Graphs cytometry
 
-The populations that showed differences between Responders and Non-responders with the previous response grouping (KLRG1-CD28+ and CD11b+PDL1+) are plotted for comparison. With the current grouping, only basal KLRG1-CD28+ differed between response groups (Wilcoxon p = 0.043), although it was not significant after adjusting for multiple comparisons. For each population, the left plot shows the percentage at basal and post-NAT in each response group, with the p-value of the Wilcoxon rank-sum test (table Basal-Post-NAT). The right plot shows the change between basal and post-NAT (log2 ratio) in patients with paired samples, with the p-values of the Wilcoxon test and of the ANCOVA adjusted by the basal value.
+Four populations are plotted: KLRG1+CD28- and KLRG1-CD28+, which differed between Responders and Non-responders at basal with the current grouping (Wilcoxon p = 0.043), although they were not significant after adjusting for multiple comparisons; LDN CXCR2-CXCR4-, which was among the populations closest to significance post-NAT and in the change between basal and post-NAT; and CD11b+PDL1+, which differed between response groups with the previous response grouping. For each population, the left plot shows the percentage at basal and post-NAT in each response group, with the p-value of the Wilcoxon rank-sum test (table Basal-Post-NAT). The right plot shows the change between basal and post-NAT (log2 ratio) in patients with paired samples, with the p-values of the Wilcoxon test and of the ANCOVA adjusted by the basal value.
 
 ```{r}
 #| label: Cytometry-graphs
-#| fig-cap: KLRG1-CD28+ (A, B) and CD11b+PDL1+ (C, D) populations in Responders and Non-responders. A and C - percentage at basal and post-NAT (p - Wilcoxon rank-sum test). B and D - change between basal and post-NAT, log2(Post-NAT/Basal), in patients with paired samples; 0 indicates no change, +1 that the percentage doubles and -1 that it decreases by half (p - Wilcoxon rank-sum test and ANCOVA adjusted by the basal value).
+#| fig-cap: KLRG1+CD28- (A, B), KLRG1-CD28+ (C, D), LDN CXCR2-CXCR4- (E, F) and CD11b+PDL1+ (G, H) populations in Responders and Non-responders. A, C, E and G - percentage at basal and post-NAT (p - Wilcoxon rank-sum test). B, D, F and H - change between basal and post-NAT, log2(Post-NAT/Basal), in patients with paired samples; 0 indicates no change, +1 that the percentage doubles and -1 that it decreases by half (p - Wilcoxon rank-sum test and ANCOVA adjusted by the basal value).
 #| fig-width: 12
-#| fig-height: 12
+#| fig-height: 24
 
 graphs_B_PT <- cytometry_B_PT %>% 
   mutate(moment = factor(moment, levels = c("Basal", "Post_NAT"), labels = c("Basal", "Post-NAT")))
@@ -581,51 +581,43 @@ p_labels_moment <- function(cells){
     select(x_pos, label)}
 
 p_labels_change <- function(cells){
-  tibble(x_pos = 1.5,
-         label = paste0("Wilcoxon p = ", sprintf("%.3f", citometria_cambios_BvsPT$p.value[citometria_cambios_BvsPT$Cells == cells]),
-                        "\nANCOVA (basal) p = ", sprintf("%.3f", cambios_ancova$p.value[cambios_ancova$Cells == cells])))}
+  label <- paste0("Wilcoxon p = ", sprintf("%.3f", citometria_cambios_BvsPT$p.value[citometria_cambios_BvsPT$Cells == cells]))
+  if (cells %in% cambios_ancova$Cells) {
+    label <- paste0(label, "\nANCOVA (basal) p = ", sprintf("%.3f", cambios_ancova$p.value[cambios_ancova$Cells == cells]))}
+  tibble(x_pos = 1.5, label = label)}
 
-A <- cytometry_response_plot(
-  df       = graphs_B_PT, 
-  cells    = "klrg1neg_cd28pos", 
-  x        = "moment",
-  per      = "per", 
-  p_labels = p_labels_moment("klrg1neg_cd28pos"),
-  title    = "KLRG1-CD28+", 
-  y_lab    = "%KLRG1-CD28+ \n(from single viable cells)")
+#Gráfico basal/post-NAT y gráfico de cambios para cada población
+graficos_poblacion <- function(cells, title){
+  list(
+    cytometry_response_plot(
+      df       = graphs_B_PT, 
+      cells    = cells, 
+      x        = "moment",
+      per      = "per", 
+      p_labels = p_labels_moment(cells),
+      title    = title, 
+      y_lab    = paste0("%", title, " \n(from single viable cells)")),
+    cytometry_response_plot(
+      df       = changes_BvsPT, 
+      cells    = cells, 
+      x        = "response",
+      per      = "log2_ratio", 
+      p_labels = p_labels_change(cells),
+      title    = paste(title, "change"), 
+      y_lab    = paste0("log2(Post-NAT/Basal) %", title)) +
+      geom_hline(yintercept = 0, linetype = "dashed", color = "grey50"))}
 
-B <- cytometry_response_plot(
-  df       = changes_BvsPT, 
-  cells    = "klrg1neg_cd28pos", 
-  x        = "response",
-  per      = "log2_ratio", 
-  p_labels = p_labels_change("klrg1neg_cd28pos"),
-  title    = "KLRG1-CD28+ change", 
-  y_lab    = "log2(Post-NAT/Basal) %KLRG1-CD28+") +
-  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
+poblaciones_graficos <- c("klrg1pos_cd28neg"      = "KLRG1+CD28-",
+                          "klrg1neg_cd28pos"      = "KLRG1-CD28+",
+                          "LDN_cxcr2neg_cxcr4neg" = "LDN CXCR2-CXCR4-",
+                          "cd11pos_pdl1pos"       = "CD11b+PDL1+")
 
-C <- cytometry_response_plot(
-  df       = graphs_B_PT, 
-  cells    = "cd11pos_pdl1pos", 
-  x        = "moment",
-  per      = "per", 
-  p_labels = p_labels_moment("cd11pos_pdl1pos"),
-  title    = "CD11b+PDL1+", 
-  y_lab    = "%CD11b+PDL1+ \n(from single viable cells)")
+graficos_cytometry <- purrr::imap(poblaciones_graficos, ~ graficos_poblacion(.y, .x)) %>% 
+  purrr::flatten()
 
-D <- cytometry_response_plot(
-  df       = changes_BvsPT, 
-  cells    = "cd11pos_pdl1pos", 
-  x        = "response",
-  per      = "log2_ratio", 
-  p_labels = p_labels_change("cd11pos_pdl1pos"),
-  title    = "CD11b+PDL1+ change", 
-  y_lab    = "log2(Post-NAT/Basal) %CD11b+PDL1+") +
-  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
-
-ggarrange(A, B, C, D,
-          labels = c("A", "B", "C", "D"),
-          ncol = 2, nrow = 2, common.legend = TRUE, legend = "top")
+ggarrange(plotlist = graficos_cytometry,
+          labels = LETTERS[1:8],
+          ncol = 2, nrow = 4, common.legend = TRUE, legend = "top")
 ```
 
 
