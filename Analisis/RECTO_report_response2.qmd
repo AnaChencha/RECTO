@@ -253,7 +253,7 @@ epi.tests(tabla3_kappa)
 
 Among the patients included in the 'Non-responders' group, three presented with mucinous tumors (BT701, BT1014, and BT1069) and lacked diffusion-weighted imaging (DWI) data. Furthermore, two patients had both baseline and post-treatment MRI scans that were degraded by artifacts (BT927 and BT979), and another two had a second MRI that was either artifacted or of poor quality (BT1243 and BT1225), so only their basal tumour volume was considered. Within the 'Responders' group, one patient (BT1141) had both baseline and post-treatment scans affected by artifacts.
 
-Results have also been compared adjusting by sex. The difference in the volume change between groups (greater tumour volume reduction in Responders, median −85% vs −69%; Wilcoxon p = 0.035) remained significant after adjusting by sex (p = 0.015), but not after adjusting for multiple comparisons (p-adjusted = 0.22). The post-treatment tumour volume was also lower in Responders (median 0.9 vs 2.2 cm^3^; Wilcoxon p = 0.037), although this difference was not significant after adjusting by sex (p = 0.12). Diffusion mean at diagnosis was different according sex (Females had greater values - see RECTO_report_sexdifferences.html) and no differences in TNM classification were observed. 
+MRI parameters were compared between Responders and Non-responders with the Wilcoxon rank-sum test (p-value), and p-values were adjusted for multiple comparisons with the Benjamini-Hochberg method (p-FDR). As in the cytometry analysis, a sensitivity analysis was performed with a Wilcoxon rank-sum test stratified by sex (p-strat). Responders showed a greater tumour volume reduction (median −85% vs −69%; p = 0.035) and a lower post-treatment tumour volume (median 0.9 vs 2.2 cm^3^; p = 0.037). Both differences remained significant after stratifying by sex (p-strat = 0.031 and 0.028, respectively), but not after adjusting for multiple comparisons (p-FDR = 0.27). Diffusion mean at diagnosis was different according sex (Females had greater values - see RECTO_report_sexdifferences.html) and no differences in TNM classification were observed. 
 
 ```{r}
 #| label: tbl-MRI
@@ -271,10 +271,9 @@ MRI_table
 ```
 
 ```{r}
-#| label: quantile-regression-MRI
-#| tbl-cap: Quantile regression for MRI Diffusion parameteres
+#| label: stratified-MRI
+#| tbl-cap: MRI parameters in Responders vs Non-responders. p-value - Wilcoxon rank-sum test. p-strat - Wilcoxon rank-sum test stratified by sex. p-FDR - p-value adjusted with the Benjamini-Hochberg method. p-values \< 0.05 are highlighted in green
 
-tau_val <- 0.5
 set.seed(123)
 
 resonancia_ajustes <- recto_DB %>% 
@@ -288,37 +287,20 @@ resonancia_ajustes <- recto_DB %>%
   mutate(sexo = factor(sexo, levels = c("Male", "Female")),
          response = factor(response, levels = c("Non-responders", "Responders"))) %>% 
   nest(data = -parameter) %>% 
-  mutate(
-    test = purrr::map(
-      data,
-      ~ {
-        modelo <- rq(value ~ response + sexo, data = .x, tau = tau_val)
-        tidy(modelo,
-             se.type = "boot",
-             R = 1000)})) %>%
+  mutate(test = purrr::map(.x = data, ~ wilcox.test(value ~ response, data = .x) %>% tidy),
+         p.value_strat = purrr::map_dbl(.x = data, ~ coin::pvalue(coin::wilcox_test(value ~ response | sexo, data = .x %>% drop_na(sexo),
+                                                                                    distribution = coin::approximate(nresample = 10000))))) %>%
   unnest(test) %>%
-  filter(term %in% c("responseResponders", "sexoFemale")) %>%
-  mutate(
-    coef_name = case_when(
-      term == "responseResponders" ~ "response",
-      term == "sexoFemale" ~ "sexo"))%>% 
-  select(parameter, coef_name, estimate, p.value) %>%
-  pivot_wider(
-    names_from = coef_name,
-    values_from = c(estimate, p.value),
-    names_sep = "_") %>%
-  mutate(
-    p.adjust = p.adjust(p.value_response, method = "BH")) %>%
-  arrange(p.value_response)
+  select(parameter, p.value, p.value_strat) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH"))
+
 resonancia_ajustes %>%
-  select(parameter, estimate_response, p.value_response, p.adjust, estimate_sexo, p.value_sexo) %>%
-  kable(col.names = c("Parameter", "Estimate", "p-value", "p-adjusted", "Estimate", "p-value"),
+  kable(col.names = c("Parameter", "p-value", "p-strat", "p-FDR"),
         digits = 3, booktabs = TRUE, format = "html") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
-  kableExtra::add_header_above(c(" " = 1, "Responders" = 3, "Female" = 2)) %>%
-  kableExtra::column_spec(3, background = p_color(resonancia_ajustes$p.value_response)) %>%
-  kableExtra::column_spec(4, background = p_color(resonancia_ajustes$p.adjust)) %>%
-  kableExtra::column_spec(6, background = p_color(resonancia_ajustes$p.value_sexo))
+  kableExtra::column_spec(2, background = p_color(resonancia_ajustes$p.value)) %>%
+  kableExtra::column_spec(3, background = p_color(resonancia_ajustes$p.value_strat)) %>%
+  kableExtra::column_spec(4, background = p_color(resonancia_ajustes$p.adjust))
 
 ```
 
@@ -342,13 +324,12 @@ Table_TILs <- recto_DB %>%
 Table_TILs
 ```
 
-Responders showed higher CD8+ density (median 870 vs 444 cells/mm²; p = 0.003), a lower CD4/CD8 ratio (2.4 vs 3.6; p = 0.048) and were less frequently classified as ISB low (2/24 vs 13/30; p = 0.017). After adjusting by sex, the association with ISB low remained significant (OR 0.11, 95% CI 0.02–0.56, p = 0.008), CD8+ density was borderline (p = 0.064) and the CD4/CD8 ratio was no longer significant (p = 0.39).
+Responders showed higher CD8+ density (median 870 vs 444 cells/mm²; p = 0.003), a lower CD4/CD8 ratio (2.4 vs 3.6; p = 0.048) and were less frequently classified as ISB low (2/24 vs 13/30; p = 0.017). As in the MRI and cytometry analyses, p-values were adjusted for multiple comparisons with the Benjamini-Hochberg method (p-FDR) and a sensitivity analysis stratified by sex was performed: Wilcoxon rank-sum test stratified by sex (p-strat) for cell densities and exact Cochran-Mantel-Haenszel test for ISB low (vs intermediate/high). The higher CD8+ density in Responders remained significant after adjusting for multiple comparisons (p-FDR = 0.013) and after stratifying by sex (p-strat = 0.002). The CD4/CD8 ratio was borderline after stratifying by sex (p-strat = 0.060) and not significant after adjusting for multiple comparisons (p-FDR = 0.12). The association with ISB low remained significant after stratifying by sex (common OR 0.12, 95% CI 0.01–0.63, p = 0.005).
 
 ```{r}
-#| label: quantile-regression-TILs
-#| tbl-cap: Quantile regression for TILs adjusted by sex
+#| label: stratified-TILs
+#| tbl-cap: TILs in Responders vs Non-responders. p-value - Wilcoxon rank-sum test. p-strat - Wilcoxon rank-sum test stratified by sex. p-FDR - p-value adjusted with the Benjamini-Hochberg method. p-values \< 0.05 are highlighted in green
 
-tau_val <- 0.5
 set.seed(123)
 
 TILs_ajustes <- recto_DB %>%
@@ -360,58 +341,41 @@ TILs_ajustes <- recto_DB %>%
   mutate(sexo = factor(sexo, levels = c("Male", "Female")),
          response = factor(response, levels = c("Non-responders", "Responders"))) %>%
   nest(data = -parameter) %>%
-  mutate(
-    test = purrr::map(
-      data,
-      ~ {
-        modelo <- rq(value ~ response + sexo, data = .x, tau = tau_val)
-        tidy(modelo,
-             se.type = "boot",
-             R = 1000)})) %>%
+  mutate(test = purrr::map(.x = data, ~ wilcox.test(value ~ response, data = .x) %>% tidy),
+         p.value_strat = purrr::map_dbl(.x = data, ~ coin::pvalue(coin::wilcox_test(value ~ response | sexo, data = .x %>% drop_na(sexo),
+                                                                                    distribution = coin::approximate(nresample = 10000))))) %>%
   unnest(test) %>%
-  filter(term %in% c("responseResponders", "sexoFemale")) %>%
-  mutate(
-    coef_name = case_when(
-      term == "responseResponders" ~ "response",
-      term == "sexoFemale" ~ "sexo"))%>%
-  select(parameter, coef_name, estimate, p.value) %>%
-  pivot_wider(
-    names_from = coef_name,
-    values_from = c(estimate, p.value),
-    names_sep = "_") %>%
-  mutate(
-    p.adjust = p.adjust(p.value_response, method = "BH")) %>%
-  arrange(p.value_response)
+  select(parameter, p.value, p.value_strat) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH"))
+
 TILs_ajustes %>%
-  select(parameter, estimate_response, p.value_response, p.adjust, estimate_sexo, p.value_sexo) %>%
-  kable(col.names = c("Parameter", "Estimate", "p-value", "p-adjusted", "Estimate", "p-value"),
+  kable(col.names = c("Parameter", "p-value", "p-strat", "p-FDR"),
         digits = 3, booktabs = TRUE, format = "html") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
-  kableExtra::add_header_above(c(" " = 1, "Responders" = 3, "Female" = 2)) %>%
-  kableExtra::column_spec(3, background = p_color(TILs_ajustes$p.value_response)) %>%
-  kableExtra::column_spec(4, background = p_color(TILs_ajustes$p.adjust)) %>%
-  kableExtra::column_spec(6, background = p_color(TILs_ajustes$p.value_sexo))
+  kableExtra::column_spec(2, background = p_color(TILs_ajustes$p.value)) %>%
+  kableExtra::column_spec(3, background = p_color(TILs_ajustes$p.value_strat)) %>%
+  kableExtra::column_spec(4, background = p_color(TILs_ajustes$p.adjust))
 ```
 
 ```{r}
-#| label: logistic-regression-ISB
-#| tbl-cap: Logistic regression for ISB low (vs intermediate/high) adjusted by sex
+#| label: CMH-ISB
+#| tbl-cap: ISB low (vs intermediate/high) in Responders vs Non-responders stratified by sex. Exact Cochran-Mantel-Haenszel test; OR - common odds ratio across sexes
 
-#ISB low (vs intermediate/high) ajustado por sexo
+#ISB low (vs intermediate/high) estratificado por sexo
 ISB_datos <- recto_DB %>%
-  drop_na(response, ISB_category) %>%
-  mutate(ISB_low = as.integer(ISB_category == "ISB low"),
+  drop_na(response, ISB_category, sexo) %>%
+  mutate(ISB_low = factor(ISB_category == "ISB low", levels = c(FALSE, TRUE), labels = c("ISB intermediate/high", "ISB low")),
          sexo = factor(sexo, levels = c("Male", "Female")),
          response = factor(response, levels = c("Non-responders", "Responders")))
 
-ISB_modelo <- glm(ISB_low ~ response + sexo, data = ISB_datos, family = binomial)
+ISB_cmh <- mantelhaen.test(table(ISB_datos$response, ISB_datos$ISB_low, ISB_datos$sexo), exact = TRUE)
 
 ISB_ajustes <- data.frame(
-  Variable = c("Responders (vs Non-responders)", "Female (vs Male)"),
-  OR       = exp(coef(ISB_modelo)[-1]),
-  OR_low   = exp(confint.default(ISB_modelo)[-1, 1]),
-  OR_high  = exp(confint.default(ISB_modelo)[-1, 2]),
-  P_val    = summary(ISB_modelo)$coefficients[-1, 4],
+  Variable = "Responders (vs Non-responders)",
+  OR       = unname(ISB_cmh$estimate),
+  OR_low   = ISB_cmh$conf.int[1],
+  OR_high  = ISB_cmh$conf.int[2],
+  P_val    = ISB_cmh$p.value,
   row.names = NULL)
 
 ISB_ajustes %>%
@@ -428,13 +392,13 @@ ISB_ajustes %>%
 
 # Cytometry
 
-The following table compares the percentage of each cytometry population between Responders and Non-responders at baseline and post-NAT. Comparisons were performed with the Wilcoxon rank-sum test (p-value) and with quantile regression on the median adjusted by sex (per ~ response + sex; p-adjSex). P-values of the quantile regression were obtained with 1,000 bootstrap samples and adjusted for multiple comparisons with the Benjamini-Hochberg method within each moment (p-FDR). The number of patients varies between populations (basal: 18–25 Responders and 22–31 Non-responders; post-NAT: 16–23 Responders and 23–28 Non-responders).
+The following table compares the percentage of each cytometry population between Responders and Non-responders at baseline and post-NAT. Comparisons were performed with the Wilcoxon rank-sum test (p-value), and p-values were adjusted for multiple comparisons with the Benjamini-Hochberg method within each moment (p-FDR). As some populations differed between males and females (see RECTO_report_sexdifferences.html), a sensitivity analysis was performed with a Wilcoxon rank-sum test stratified by sex (p-strat), in which Responders and Non-responders are compared within each sex and the results are combined (coin R package, p-values obtained with 10,000 permutations). Sex was not associated with the response group (Fisher p = 0.57). The number of patients varies between populations (basal: 18–25 Responders and 22–31 Non-responders; post-NAT: 16–23 Responders and 23–28 Non-responders).
 
 ## Table Basal-Post-NAT
 
 ```{r}
 #| label: Table-cytometry
-#| tbl-cap: Basal and post-neoadjuvant therapy (post-NAT) cytometry biomarkers. Median (Q1, Q3). p-value - Wilcoxon rank-sum test. p-adjSex - quantile regression on the median adjusted by sex. p-FDR - p-adjSex adjusted with the Benjamini-Hochberg method within each moment. p-values \< 0.05 are highlighted in green
+#| tbl-cap: Basal and post-neoadjuvant therapy (post-NAT) cytometry biomarkers. Median (Q1, Q3). p-value - Wilcoxon rank-sum test. p-strat - Wilcoxon rank-sum test stratified by sex. p-FDR - p-value adjusted with the Benjamini-Hochberg method within each moment. p-values \< 0.05 are highlighted in green
 
 set.seed(123)
 
@@ -452,61 +416,41 @@ cytometry_medianas <- cytometry_B_PT %>%
 
 cytometry_wilcox <- cytometry_B_PT %>%
   nest(data = -c(moment, Cells)) %>%
-  mutate(test = purrr::map(.x = data, ~ wilcox.test(per ~ response, data = .x) %>% tidy)) %>%
-  unnest(test) %>%
-  select(moment, Cells, p.value_wilcox = p.value)
-
-cytometry_regquant <- cytometry_B_PT %>%
-  nest(data = -c(moment, Cells)) %>%
   arrange(moment, Cells) %>%
-  mutate(
-    test = purrr::map(
-      data,
-      ~ {modelo <- rq(per ~ response + sexo, data = .x, tau = tau_val)
-        tidy(modelo,
-             se.type = "boot",
-             R = 1000)})) %>%
+  mutate(test = purrr::map(.x = data, ~ wilcox.test(per ~ response, data = .x) %>% tidy),
+         p.value_strat = purrr::map_dbl(.x = data, ~ coin::pvalue(coin::wilcox_test(per ~ response | sexo, data = .x %>% drop_na(sexo),
+                                                                                    distribution = coin::approximate(nresample = 10000))))) %>%
   unnest(test) %>%
-  filter(term %in% c("responseResponders", "sexoFemale")) %>%
-  mutate(
-    coef_name = case_when(
-      term == "responseResponders" ~ "response",
-      term == "sexoFemale" ~ "sexo"))%>%
-  select(moment, Cells, coef_name, estimate, p.value) %>%
-  pivot_wider(
-    names_from = coef_name,
-    values_from = c(estimate, p.value),
-    names_sep = "_") %>%
+  select(moment, Cells, p.value, p.value_strat) %>%
   group_by(moment) %>%
-  mutate(p.adjust = p.adjust(p.value_response, method = "BH")) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
   ungroup()
 
 Table_cytometry <- cytometry_medianas %>%
   left_join(cytometry_wilcox, by = c("moment", "Cells")) %>%
-  left_join(cytometry_regquant %>% select(moment, Cells, p.value_response, p.adjust), by = c("moment", "Cells")) %>%
-  mutate(across(c(p.value_wilcox, p.value_response, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))),
+  mutate(across(c(p.value, p.value_strat, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))),
          Cells = factor(Cells, levels = unique(cytometry_long$Cells))) %>%
   pivot_wider(names_from = moment,
-              values_from = c(`Non-responders`, Responders, p.value_wilcox, p.value_response, p.adjust),
+              values_from = c(`Non-responders`, Responders, p.value, p.value_strat, p.adjust),
               names_glue = "{moment}_{.value}",
               names_vary = "slowest") %>%
   arrange(Cells)
 
 Table_cytometry %>%
-  knitr::kable(col.names = c("Cells", rep(c("Non-responders", "Responders", "p-value", "p-adjSex", "p-FDR"), 2)),
+  knitr::kable(col.names = c("Cells", rep(c("Non-responders", "Responders", "p-value", "p-strat", "p-FDR"), 2)),
                align = "lcccccccccc", booktabs = TRUE, format = "html") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
   kableExtra::add_header_above(c(" " = 1, "Basal" = 5, "Post-NAT" = 5)) %>%
-  kableExtra::column_spec(4, background = p_color(Table_cytometry$Basal_p.value_wilcox)) %>%
-  kableExtra::column_spec(5, background = p_color(Table_cytometry$Basal_p.value_response)) %>%
+  kableExtra::column_spec(4, background = p_color(Table_cytometry$Basal_p.value)) %>%
+  kableExtra::column_spec(5, background = p_color(Table_cytometry$Basal_p.value_strat)) %>%
   kableExtra::column_spec(6, background = p_color(Table_cytometry$Basal_p.adjust)) %>%
-  kableExtra::column_spec(9, background = p_color(Table_cytometry$Post_NAT_p.value_wilcox)) %>%
-  kableExtra::column_spec(10, background = p_color(Table_cytometry$Post_NAT_p.value_response)) %>%
+  kableExtra::column_spec(9, background = p_color(Table_cytometry$Post_NAT_p.value)) %>%
+  kableExtra::column_spec(10, background = p_color(Table_cytometry$Post_NAT_p.value_strat)) %>%
   kableExtra::column_spec(11, background = p_color(Table_cytometry$Post_NAT_p.adjust))
 
 ```
 
-With the Wilcoxon test, two populations differed between Responders and Non-responders at baseline: KLRG1-CD28+ was lower in Responders (median 2.46% vs 3.67%, p = 0.043) and KLRG1+CD28- was higher in Responders (median 10.82% vs 6.44%, p = 0.043). Neither of them remained significant after adjusting by sex (p-adjSex = 0.132 and 0.169, respectively) or for multiple comparisons. After adjusting by sex, no population showed significant differences between response groups, either at baseline or post-NAT (all p-adjSex > 0.05; p-FDR ≥ 0.75). The KLRG1-CD28+ population at baseline was also lower in Responders with the previous response grouping, whereas the CD11b+PDL1+ population post-NAT was not different between groups (median 1.31% vs 1.61%, p = 0.327; p-adjSex = 0.307). The populations closest to significance after adjusting by sex were found post-NAT, with lower percentages in Responders of LDN CXCR2-CXCR4- (median 0.48% vs 0.86%, p-adjSex = 0.089) and CD11b+ cells (median 17.03% vs 22.63%, p-adjSex = 0.097).
+At baseline, two populations differed between Responders and Non-responders: KLRG1-CD28+ was lower in Responders (median 2.46% vs 3.67%, p = 0.043) and KLRG1+CD28- was higher in Responders (median 10.82% vs 6.44%, p = 0.043). Neither of them was significant after adjusting for multiple comparisons (p-FDR = 0.449), and both remained borderline after stratifying by sex (p-strat = 0.059 and 0.054, respectively). The KLRG1-CD28+ population at baseline was also lower in Responders with the previous response grouping, whereas the CD11b+PDL1+ population post-NAT was not different between groups with the current grouping (median 1.31% vs 1.61%, p = 0.327). No population differed between response groups post-NAT; the populations closest to significance were CD11b+ cells (median 17.03% vs 22.63%, p = 0.124) and LDN CXCR2-CXCR4- (median 0.48% vs 0.86%, p = 0.135), both lower in Responders. The results stratified by sex were consistent with the unadjusted ones in all populations.
 
 ## Changes Basal vs Post-NAT
 
@@ -563,6 +507,7 @@ Table_cambios %>%
 #| label: Cytometry-populations-changes-sex
 
 #Sex and log2 ratio
+tau_val <- 0.5
 set.seed(123)
 citometria_cambios_sexo <- changes_BvsPT %>%
   nest(data = -Cells) %>%
@@ -617,11 +562,11 @@ After adjusting by the basal value, neither population was different between res
 
 ## Graphs cytometry
 
-The populations that showed differences between Responders and Non-responders with the previous response grouping (KLRG1-CD28+ and CD11b+PDL1+) are plotted for comparison, although none of them was significant with the current grouping. For each population, the left plot shows the percentage at basal and post-NAT in each response group, with the p-value of the quantile regression adjusted by sex (table Basal-Post-NAT). The right plot shows the change between basal and post-NAT (log2 ratio) in patients with paired samples, with the p-values of the Wilcoxon test and of the ANCOVA adjusted by the basal value.
+The populations that showed differences between Responders and Non-responders with the previous response grouping (KLRG1-CD28+ and CD11b+PDL1+) are plotted for comparison. With the current grouping, only basal KLRG1-CD28+ differed between response groups (Wilcoxon p = 0.043), although it was not significant after adjusting for multiple comparisons. For each population, the left plot shows the percentage at basal and post-NAT in each response group, with the p-value of the Wilcoxon rank-sum test (table Basal-Post-NAT). The right plot shows the change between basal and post-NAT (log2 ratio) in patients with paired samples, with the p-values of the Wilcoxon test and of the ANCOVA adjusted by the basal value.
 
 ```{r}
 #| label: Cytometry-graphs
-#| fig-cap: KLRG1-CD28+ (A, B) and CD11b+PDL1+ (C, D) populations in Responders and Non-responders. A and C - percentage at basal and post-NAT (p - quantile regression on the median adjusted by sex). B and D - change between basal and post-NAT, log2(Post-NAT/Basal), in patients with paired samples; 0 indicates no change, +1 that the percentage doubles and -1 that it decreases by half (p - Wilcoxon rank-sum test and ANCOVA adjusted by the basal value).
+#| fig-cap: KLRG1-CD28+ (A, B) and CD11b+PDL1+ (C, D) populations in Responders and Non-responders. A and C - percentage at basal and post-NAT (p - Wilcoxon rank-sum test). B and D - change between basal and post-NAT, log2(Post-NAT/Basal), in patients with paired samples; 0 indicates no change, +1 that the percentage doubles and -1 that it decreases by half (p - Wilcoxon rank-sum test and ANCOVA adjusted by the basal value).
 #| fig-width: 12
 #| fig-height: 12
 
@@ -629,10 +574,10 @@ graphs_B_PT <- cytometry_B_PT %>%
   mutate(moment = factor(moment, levels = c("Basal", "Post_NAT"), labels = c("Basal", "Post-NAT")))
 
 p_labels_moment <- function(cells){
-  cytometry_regquant %>% 
+  cytometry_wilcox %>% 
     filter(Cells == cells) %>% 
     mutate(x_pos = if_else(moment == "Basal", 1, 2),
-           label = paste0("p = ", sprintf("%.3f", p.value_response))) %>% 
+           label = paste0("p = ", sprintf("%.3f", p.value))) %>% 
     select(x_pos, label)}
 
 p_labels_change <- function(cells){
