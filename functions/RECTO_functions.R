@@ -1907,6 +1907,49 @@ ancombc2_str_zero_table <- function(df_sig) {
       position = "center",
       font_size = 11)}
 
+#Comparación del modelo ajustado por sexo (principal) con el ajustado por sexo + batch (sensibilidad)
+#Se muestran los taxones significativos (diff) en al menos uno de los dos modelos
+#Las filas significativas solo en uno de los modelos se resaltan
+ancombc2_batch_table <- function(ancom_sex, ancom_batch, ps, rank = "Genus", target = "responseResponders") {
+
+  tax_df <- data.frame(tax_table(ps)) %>%
+    rownames_to_column("taxon") %>%
+    select(taxon, Taxon = all_of(rank))
+
+  df <- inner_join(
+    ancom_sex$res %>% select(taxon, lfc_sex = all_of(paste0("lfc_", target)), q_sex = all_of(paste0("q_", target)), diff_sex = all_of(paste0("diff_", target))),
+    ancom_batch$res %>% select(taxon, lfc_batch = all_of(paste0("lfc_", target)), q_batch = all_of(paste0("q_", target)), diff_batch = all_of(paste0("diff_", target))),
+    by = "taxon") %>%
+    left_join(tax_df, by = "taxon") %>%
+    filter(diff_sex | diff_batch) %>%
+    mutate(`Significant in` = case_when(
+      diff_sex & diff_batch ~ "Both",
+      diff_sex ~ "Sex only",
+      TRUE ~ "Sex + Batch only"),
+      `Significant in` = factor(`Significant in`, levels = c("Both", "Sex only", "Sex + Batch only"))) %>%
+    arrange(`Significant in`, desc(abs(lfc_sex))) %>%
+    select(Taxon, `LFC` = lfc_sex, `Q-value` = q_sex, `LFC ` = lfc_batch, `Q-value ` = q_batch, `Significant in`)
+
+  if (nrow(df) == 0) {
+    return(knitr::asis_output("*No statistically significant results*"))}
+
+  rows_one_model <- which(df$`Significant in` != "Both")
+
+  batch_table <- df %>%
+    knitr::kable(digits = 4, booktabs = TRUE, format = "html") %>%
+    kableExtra::kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+      full_width = FALSE,
+      position = "center",
+      font_size = 11) %>%
+    kableExtra::add_header_above(c(" " = 1, "Adjusted by sex" = 2, "Adjusted by sex + batch" = 2, " " = 1))
+
+  if (length(rows_one_model) > 0) {
+    batch_table <- batch_table %>%
+      kableExtra::row_spec(rows_one_model, background = "#FCEFD2")}
+
+  return(batch_table)}
+
 
 
 ancombc2_box_plot <- function(ancom_obj, df_sig, ps_obj, values = "relative", title = "") {

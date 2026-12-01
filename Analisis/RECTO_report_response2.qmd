@@ -116,6 +116,10 @@ ancombc2_genus_paired <- readRDS(
   here("Datasets_response2", "ancombc2_genus_paired.rds"))
 ancombc2_df_genus_paired <- readRDS(
   here("Datasets_response2", "ancombc2_df_genus_paired.rds"))
+ancombc2_genus_basal_batch <- readRDS(
+  here("Datasets_response2", "ancombc2_genus_basal_batch.rds"))
+ancombc2_genus_pre_surgery_batch <- readRDS(
+  here("Datasets_response2", "ancombc2_genus_pre_surgery_batch.rds"))
 
 ps_phylum_basal <- readRDS(
   here("Datasets_response2", "ps_phylum_basal.rds"))
@@ -1524,6 +1528,38 @@ phylogenetic_tree_no_colors_genus_pre_surgery <- tree_no_colors(ps_genus_pre_sur
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
+#### Genus
+
+**Genus basal and post-NAT**
+
+```{r}
+#| fig-width: 12
+#| fig-height: 11
+#| label: Phylogenetic-tree-genus-basal-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of genera in baseline (top) and post-NAT (bottom) samples. Left: outer ring showing the difference in prevalence between groups (% of Responders minus % of Non-responders in which each taxon was detected; green, more prevalent in Responders; red, more prevalent in Non-responders; colour scale truncated at ±50 percentage points). Right: branches coloured by phylum and genera significantly enriched in Responders (green) or Non-responders (red) according to ANCOM-BC2. Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_prevalence_genus_basal <- tree_prevalence(ps_genus_basal, title = "Basal")
+phylogenetic_tree_biomarkers_genus_basal <- tree_biomarkers(ps_genus_basal, ancombc2_df_genus_basal, rank = "Genus", title = "Basal")
+phylogenetic_tree_prevalence_genus_pre_surgery <- tree_prevalence(ps_genus_pre_surgery, title = "Post-NAT")
+phylogenetic_tree_biomarkers_genus_pre_surgery <- tree_biomarkers(ps_genus_pre_surgery, ancombc2_df_genus_pre_surgery, rank = "Genus", title = "Post-NAT")
+
+(phylogenetic_tree_prevalence_genus_basal | phylogenetic_tree_biomarkers_genus_basal) /
+  (phylogenetic_tree_prevalence_genus_pre_surgery | phylogenetic_tree_biomarkers_genus_pre_surgery) +
+  plot_layout(guides = "collect") & theme(legend.position = "right")
+```
+
+**Genus paired**
+
+```{r}
+#| fig-width: 10
+#| label: Phylogenetic-tree-moment-genus-paired
+#| fig-cap: "Phylogenetic tree (cladogram) of genera detected in patients with paired samples, shown separately for Responders and Non-responders. Tips are coloured according to the time point in which each taxon was detected (abundance > 0 in at least one sample): Basal only, Post-NAT only, or Both. Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_moment_genus_good <- tree_colors_moment(ps_genus_paired, "Responders", title = "Responders")
+phylogenetic_tree_moment_genus_bad <- tree_colors_moment(ps_genus_paired, "Non-responders", title = "Non-responders")
+
+(phylogenetic_tree_moment_genus_good | phylogenetic_tree_moment_genus_bad) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
 ## 3.Core diversity metrics
 
 Alpha and beta diversity metrics are calculated at ASV level, which is the standard approach: grouping the ASVs into higher taxonomic levels (e.g. genus) merges different ASVs into a single feature, which underestimates richness and hides the differences within each taxon. Differential abundance, core microbiome and dysbiosis analyses are performed at genus level, as genera are more interpretable biologically.
@@ -1864,6 +1900,526 @@ plot_prevotella_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio
 (plot_bacteroides_basal | plot_prevotella_basal | plot_bacteroides_prevotella_ratio_basal) /
   (plot_bacteroides_pre_surgery | plot_prevotella_pre_surgery | plot_bacteroides_prevotella_ratio_pre_surgery)
 ```
+
+## 6.Differential Abundance Analysis - ANCOMBC2
+
+**Taxonomic nomenclature.** Taxonomy was assigned with Greengenes2, which follows GTDB nomenclature: letter suffixes (e.g. Blautia_A) denote GTDB-defined subdivisions of polyphyletic genera, and numeric suffixes (e.g. Blautia_A_141780 and Blautia_A_141781) distinguish distinct lineages sharing the same name. These lineages are analysed separately; in the literature (based on SILVA or NCBI taxonomy) they are usually reported only as the classical genus (e.g. *Blautia*, *Coprococcus*).
+
+**ANCOMBC2 (Analysis of Composition of Microbiome with Bias Correction 2)**:\
+- Estimates and introduces a **sample specific bias-correction** offset directly into a log-linear model to reconstruct the true absolute abundances.\
+- Adds a **variance regularization factor** to prevent rare, low-abundance taxa with tiny std errors from atificially scoring as highly significant.\
+- Conducts a built-in **sensitivity analysis** for pseudo-count additions to prevent false positives caused by zero-count transformations.\
+- Controls the mixed directional **False Discovery Rate (FDR)** to differential abundance using a log-linear regression framewor.\
+The formulae that ANCOMBC2 uses is: **log(E\[Yij\]) = bi0 + XTjbi + log (dj)**
+
+For running ANCOMBC2, a **phyloseq object** is required. The phyloseq object requires a **otu_table** (raw DADA2 sequence counts, must contain raw, un-rarefied and un-normalized sequence counts), a **tax_table** (greengenes taxonomy table) and a **sample_data** (metadata). The core function is ancombc2() and contain different parameters:\
+- **fix_formula**: linear regression formula. Always place the primary group of interest at the end.\
+- **p_ajd_method**: "holm" (conservative method) /"hochberg" (not recommended for bacterial matrices)/"BH" (balaned discovery engine, gold standard for large cohorts)\
+- **prv_cut**: minimum zero prevalence threshold per taxon. Filtering fraction 0-1. Setting into 0.10 tells to keep only bacteria that are present in at least 10% of the total samples. This filter applies to the total sample population across the entire dataset, not within individual groups. This filter is applied after the structural zero filtering, so they will not be removed.\
+- **lib_cut**: minimum library read size per sample\
+- **group**: primary group column of interest. The reference group is determined by alpabetic order\
+- **struc_zero** = TRUE: enable structural zero classification\
+- **neg_lb** = TRUE: apply negative lower bound bias screening\
+- **conserve** = TRUE: conserved flag for tight mFDR control\
+- **alpha** = 0.05: statistical significance threshold\
+- pseudo_sens = TRUE: detects sampling zeros
+
+In microbiome data, a zero can be:\
+- **Sampling zero**: the microbe is there, but sequencing missed it\
+- **Structural zero**: the microbe is absent in that group
+
+**Structural zeros**: The problem is that ANCOMBC employs a log-linear regression model, that cannot be calculated for zeros (log(0)). Therefore, the programme uses a two-step workflow:\
+1. **Pre-modeling detection**: it isolates the taxa that are completely or nearly absent in one group but present in another\
+2. **Bypass**: it completely removes these taxa from the complex log-linear regression loop. Instead, it automatically falls them as differentially abundant by defaut, records them in a dedicated matrix, and assigns them a p-value of 0.\
+Three parameters inside the ancombc2() function control these structural zeros:\
+- **struc_zero = TRUE**: activates the presence/absence filtering pipeline\
+- **neg_lb = TRUE**: classifictaion for structural zeros. If a taxon is absent in group B but present in group A, it concludes that group B has a lower abundance, sets the LFC to a negative value and the p-value to 0\
+- **group**: variable employed to the absence/presence filtering\
+The numerical values for LFC and p-values assigned to structural zeros are not calculated from the regression model. No p-value calculation should be done, neither LFC value. Instead, the prevalence should be reported: 0% from group A and X% from group B
+
+**Sampling zeros**:\
+Because sampling zeros are mixed with real, the programme cannot use a **presence/absence filter**. Instead, a pseudocount is applied to the matrix, so the model can be calculated. To ensure that the arbitrary choice of that pseudosens value did not create a "fake" discovery, it returns the regression model 50 consecutive items, incrementing the pseudocount from 0.01 to 0.5. If a taxon remained statistically significant regardless on the pseudocount value, it is marked as TRUE. Controlled by **pseudo_sens**.
+
+**Significance criterion**: ANCOMBC2 returns two significance outputs: *diff* (q-value < 0.05 after FDR correction) and *diff_robust* (significant according to *diff* and, in addition, passing the sensitivity analysis to the pseudocount). In this report we present the results based on *diff*. None of the significant taxa in the comparisons between response groups (nor in the comparisons between sexes) passed the sensitivity analysis, meaning that their significance depends on the pseudocount added to the zeros. This is expected given the high proportion of zeros in microbiome data and the sample size. Therefore, the differentially abundant taxa reported should be considered exploratory.
+
+We observed difference in the abundance of some bacteria between sexes. Accordingly, the comparisons between response groups at basal and post-NAT were adjusted by sex. As a sensitivity analysis, they were repeated adjusting also by the sequencing batch (see section Sensitivity analysis - sequencing batch at the end of this section). 
+
+**Paired analyses**: in the paired analyses (basal vs post-NAT, with patient as random effect), the interaction between moment and response is evaluated, that is, whether the change of a taxon from basal to post-NAT differs between Responders and Non-responders. In this case, the LFC does not indicate in which group the taxon is more abundant, but how much more it changes in one group than in the other: a positive LFC indicates a greater increase (or a smaller decrease) in Responders, and a negative LFC a greater increase (or a smaller decrease) in Non-responders. Paired analyses were not adjusted by sex due to the sample size: 47 patients had both samples (28 Non-responders and 19 Responders), and only 4 Responders were female. Moreover, given the limited number of Responders, the interaction analysis only has power to detect large differences, so the absence of significant interactions does not exclude differences between response groups.
+
+**Boxplots of the significant taxa**: for each taxon identified as differentially abundant by ANCOMBC2, the relative abundance (%) is plotted for every sample, calculated as the reads of the taxon divided by the total reads of the sample. All samples are included, also those in which the taxon was not detected (relative abundance = 0). Above each box, the prevalence of the taxon in each group is shown: number of samples in which the taxon is present / total number of samples of the group (%).\
+The y axis uses a **pseudo-logarithmic scale** (pseudo-log). A logarithmic scale is useful for microbiome data, because relative abundances range over several orders of magnitude (from 0.001% to more than 10%), but it cannot represent zeros (log(0) is not defined). The pseudo-log transformation (asinh(x / 2σ) / ln(10)) behaves as a log10 scale for values much greater than σ and as a linear scale close to 0, so zeros are displayed at the bottom of the axis. We used σ = 0.001%, which approximately corresponds to a single read in a sample of 100,000 reads. No pseudocount is added to the data: only the axis is transformed.\
+Below each relative abundance boxplot, a second boxplot shows the bias-corrected log abundances estimated by ANCOMBC2, which are the values on which the model is based. Since the logarithm of zero is not defined, samples in which the taxon was not detected are not shown in this second plot (only the samples in which the taxon is present), and its values are not adjusted by sex. Comparing both plots helps to understand the LFC: in all the significant taxa, the group indicated by the LFC is the one with the highest median bias-corrected abundance among the samples in which the taxon is present, also when the LFC direction is discordant with the prevalence.\
+These boxplots are descriptive. The statistical test is the one performed by ANCOMBC2 (bias-corrected log fold change, adjusted by sex), which is mainly driven by the abundance of the taxon in the samples in which it is present. For this reason, the direction of the LFC may not always match the prevalence: for example, a taxon can be present in fewer samples of one group but reach higher abundances in them, resulting in a positive LFC for that group.\
+To help the interpretation, the results tables include the prevalence of each taxon in each group and a column "LFC vs prevalence": *Concordant* when the group in which the taxon is enriched (according to the LFC) is also the group with the highest prevalence, and *Discordant* otherwise (rows highlighted). Discordant taxa are not necessarily wrong, but should be interpreted with caution. In the basal and post-NAT tables, the column "Fisher p (prevalence)" compares the prevalence (presence > 0) of each taxon between Responders and Non-responders with Fisher's exact test. It is descriptive and complementary to ANCOMBC2: it evaluates whether the taxon is present in a different proportion of samples, not its abundance, it is not adjusted by sex nor for multiple comparisons, and it is not shown in the paired analysis (interaction). The LFC of each taxon is also shown in the title of each boxplot panel.
+
+### Genus
+
+#### Genus basal
+
+```{r}
+#| label: ANCOMBC2-genus-basal
+
+ancombc2_lfc_table_genus_basal <- ancombc2_lfc_table(ancombc2_df_genus_basal, ps = ps_genus_basal)
+ancombc2_lfc_table_genus_basal
+
+ancombc2_str_zero_table(ancombc2_df_genus_basal)
+
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+
+ancombc2_lfc_graph(ancombc2_df_genus_basal)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 14
+
+ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, title = "Genus Basal")
+ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, values = "bias_corrected", title = "Genus Basal")
+```
+
+#### Genus post-NAT
+
+```{r}
+#| label: ANCOMBC2-genus-pre-surgery
+
+ancombc2_lfc_table_genus_pre_surgery <- ancombc2_lfc_table(ancombc2_df_genus_pre_surgery, ps = ps_genus_pre_surgery)
+ancombc2_lfc_table_genus_pre_surgery
+
+ancombc2_str_zero_table(ancombc2_df_genus_pre_surgery)
+
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 8
+
+ancombc2_lfc_graph(ancombc2_df_genus_pre_surgery)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+
+ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, title = "Genus Post-NAT")
+ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, values = "bias_corrected", title = "Genus Post-NAT")
+```
+
+#### Genus paired
+
+```{r}
+#| label: ANCOMBC2-genus-paired
+
+ancombc2_lfc_table_genus_paired <- ancombc2_lfc_table(ancombc2_df_genus_paired)
+ancombc2_lfc_table_genus_paired
+ancombc2_lfc_graph(ancombc2_df_genus_paired)
+ancombc2_str_zero_table(ancombc2_df_genus_paired)
+ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_paired, title = "Genus Paired")
+ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_paired, values = "bias_corrected", title = "Genus Paired")
+```
+
+### Sensitivity analysis - sequencing batch
+
+DNA extraction and sequencing were performed in batches following the order of inclusion of the patients, so the batch reflects both technical variation and the time of inclusion (see section 3.c). To evaluate whether the differentially abundant genera are influenced by the batch, ANCOMBC2 was repeated adjusting by sex and batch (as a categorical variable). The tables show the genera significant (q < 0.05) in at least one of the two models; the genera significant in only one of them are highlighted. The paired analysis was not repeated, as the change is evaluated within each patient.
+
+```{r}
+#| label: ANCOMBC2-genus-sensitivity-batch-basal
+#| tbl-cap: Genera differentially abundant between Responders and Non-responders at basal according to ANCOMBC2 adjusted by sex (main analysis) and by sex and batch. LFC - log fold change of Responders vs Non-responders.
+
+ancombc2_batch_table(ancombc2_genus_basal, ancombc2_genus_basal_batch, ps_genus_basal)
+```
+
+```{r}
+#| label: ANCOMBC2-genus-sensitivity-batch-pre-surgery
+#| tbl-cap: Genera differentially abundant between Responders and Non-responders at post-NAT according to ANCOMBC2 adjusted by sex (main analysis) and by sex and batch. LFC - log fold change of Responders vs Non-responders.
+
+ancombc2_batch_table(ancombc2_genus_pre_surgery, ancombc2_genus_pre_surgery_batch, ps_genus_pre_surgery)
+```
+
+The LFCs of both models were highly correlated (Pearson r = 0.97 at basal and 0.96 at post-NAT, over all the genera tested). At basal, 17 of the 25 genera significant in the main model remained significant after adjusting by batch; the other 8 had q-values between 0.06 and 0.12 after the adjustment, with the same direction and a similar LFC. In addition, 10 genera were significant only after adjusting by batch. At post-NAT, 15 of the 17 genera remained significant (the other 2 had q = 0.075 and 0.097), and 1 genus was significant only after adjusting by batch. The main candidates were significant in both models at both timepoints: *Blautia_A_141780* (enriched in Responders) and *Emergencia* (enriched in Non-responders). Only 2 genera changed the direction of the LFC between models, *Staphylococcus* at basal and *CAJLXD01* at post-NAT, both significant only in the model adjusted by batch, so these results should be interpreted with caution. The genera significant in both models are the most robust results.
+
+## 7.PICRUSt2 functional metagenome prediction
+
+PICRUST2 (Phylogenetic Investigation of Communities by Reconstruction of Unobserved States) predicts the functional metabolic potential of a microbial community using the 16S rRNA sequencing data:\
+1. Phylogenetic placement: the software takes the ASVs and aligns them into a reference tree. This determines how close the microbes are to reference studied microbes.\
+2. Hidden state prediction: for the microbes that have been never fully sequenced, PICRUST2 uses a predictive evolutionary model.\
+3. Pathway reconstruction: once the program estimates the gene counts (enzymes and EC numbers) for every microbe, it groups those individual genes into the metabolic pathway.
+
+Three functional databases are employed:\
+- KEGG Orthologs (KO): global dataset of molecular-level gene families. KO term groups together genes across different bacterial species that perform the same functional role\
+- Enzyme Comission (EC numbers): numerical classification system for enzymes based on precise chemical reactions they catalize\
+- Pathway abundances: rely on MetaCyc database. This table measures complete metabolic workflows\
+When typing the command, the threads control has to be specified: 20 CPU threads.
+
+The numbers obtained are the predicted genomic copy number of that specific gene/enzyme/pathway in each sample, adjusted for 16S rRNA gene copy-number variations:\
+- Genes/enzymes: total number of copies of that gene/enzyme across all the bacteria found in that patient's sample\
+- Pathway: total predicted capacity of the community to execute that pathway\
+Because thes values are scaled predictions of genomic content, they should be treated as arbitrary abundance units used to measure relative differences between the patients groups.
+
+### Nearest Sequence Taxon Index (NSTI)
+
+The NSTI is calculated by PICRUSt2 for each ASV, as the phylogenetic distance to its nearest sequenced reference genome. For each sample, the abundance-weighted NSTI is obtained as the mean NSTI of its ASVs weighted by their relative abundance, considering only the ASVs included in the PICRUSt2 output. Values below 0.15 indicate high accuracy of the functional predictions, and values above 2 are considered unreliable.
+
+The PICRUSt2 coverage is the percentage of the reads of each sample that correspond to ASVs included in the PICRUSt2 output. On average, 80% of the reads of each sample (range 69–89%) were covered. The remaining reads belong to 264 ASVs (3% of the 8812 ASVs) not included by PICRUSt2, mainly one ASV assigned to *Klebsiella granulomatis* (16% of the reads on average), whose functions are therefore not represented in the predicted functional profiles (MetaCyc pathways and KEGG orthologs).
+
+```{r}
+#| label: NSTI
+
+NSTI_global <- nsti_data %>%
+  summarise(Mean = mean(NSTI_weighted, na.rm = TRUE)) %>% pull(Mean)
+NSTI_response <- nsti_data %>%
+  group_by(response) %>% summarise (Mean = mean(NSTI_weighted, na.rm = TRUE), .groups = "drop")
+mean_good <- NSTI_response %>% filter(response == "Responders") %>% pull(Mean)
+mean_bad <- NSTI_response %>% filter(response == "Non-responders") %>% pull(Mean)
+NSTI_moment <- nsti_data %>% group_by (response, moment) %>% summarise (Mean = mean(NSTI_weighted, na.rm = TRUE), .groups = "drop")
+mean_good_basal <- NSTI_moment %>% filter(response == "Responders" & moment == "basal") %>% pull(Mean)
+mean_bad_basal <- NSTI_moment %>% filter(response == "Non-responders" & moment == "basal") %>% pull(Mean)
+mean_good_pre_surgery <- NSTI_moment %>% filter(response == "Responders" & moment == "pre_surgery") %>% pull(Mean)
+mean_bad_pre_surgery <- NSTI_moment %>% filter(response == "Non-responders" & moment == "pre_surgery") %>% pull(Mean)
+
+coverage_global <- nsti_data %>%
+  summarise(Mean = mean(PICRUSt2_coverage, na.rm = TRUE)) %>% pull(Mean)
+coverage_response <- nsti_data %>%
+  group_by(response) %>% summarise (Mean = mean(PICRUSt2_coverage, na.rm = TRUE), .groups = "drop")
+coverage_good <- coverage_response %>% filter(response == "Responders") %>% pull(Mean)
+coverage_bad <- coverage_response %>% filter(response == "Non-responders") %>% pull(Mean)
+coverage_moment <- nsti_data %>% group_by (response, moment) %>% summarise (Mean = mean(PICRUSt2_coverage, na.rm = TRUE), .groups = "drop")
+coverage_good_basal <- coverage_moment %>% filter(response == "Responders" & moment == "basal") %>% pull(Mean)
+coverage_bad_basal <- coverage_moment %>% filter(response == "Non-responders" & moment == "basal") %>% pull(Mean)
+coverage_good_pre_surgery <- coverage_moment %>% filter(response == "Responders" & moment == "pre_surgery") %>% pull(Mean)
+coverage_bad_pre_surgery <- coverage_moment %>% filter(response == "Non-responders" & moment == "pre_surgery") %>% pull(Mean)
+
+NSTI_table <- data.frame(
+  `Cohort Stratum` = c(
+    "Global Cohort (All samples)", "Responders (Total)", "Non-responders (Total)", "Responders - Basal", "Responders - Post-NAT", "Non-responders - Basal", "Non-responders - Post-NAT"),
+  `Mean NSTI Score` = c(NSTI_global, mean_good, mean_bad, mean_good_basal, mean_good_pre_surgery, mean_bad_basal, mean_bad_pre_surgery),
+  `Mean PICRUSt2 coverage (%)` = round(c(coverage_global, coverage_good, coverage_bad, coverage_good_basal, coverage_good_pre_surgery, coverage_bad_basal, coverage_bad_pre_surgery), 1),
+  `Predictive Accuracy`= rep("High Accuracy (NSTI < 0.15)", 7),
+  check.names = FALSE)
+
+knitr::kable(NSTI_table, digits = 4, booktabs = TRUE, format = "html",
+             caption = "Table 6.0: Abundance-weighted Nearest Sequenced Taxon Index (NSTI) values across clinical response groups and intervention timepoints.") %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::pack_rows("Overall Cohort Profile", 1, 1) %>%
+  kableExtra::pack_rows("Stratification by Therapeutic Outcome", 2, 3) %>%
+  kableExtra::pack_rows("Dynamic Temporal Evolution", 4, 7)
+
+```
+
+### Metacyc - Metabolic pathways
+
+Differential abundance of the predicted MetaCyc pathways between response groups was tested with ANCOM-BC2 adjusted by sex (`response + Sex`), with FDR correction (q < 0.05), a 10% prevalence filter and detection of structural zeros. Before the analysis, pathways with a mean relative abundance below 0.001% were removed, retaining 433 of the 659 predicted pathways at basal and 426 at post-NAT. This filter was added because, without it, the pathways reported as significant had near-zero predicted abundances (median relative abundance around 2·10⁻⁶ %, with 56% of zero values) and none of them passed the ANCOM-BC2 sensitivity analysis to the pseudo-count addition. They were therefore considered artefacts of the functional prediction rather than biologically meaningful differences.
+
+After filtering, no MetaCyc pathway was significantly different between Responders and Non-responders, neither at basal (minimum q = 0.810) nor at post-NAT (minimum q = 0.999). The tables show the 10 pathways with the lowest nominal p-value for exploratory purposes only: none of them remains significant after FDR correction, and the number of pathways with nominal p < 0.05 (11 at basal and 10 at post-NAT) is within what would be expected by chance.
+
+To assess whether the global functional profile differs between response groups, a principal coordinates analysis (PCoA) based on Bray-Curtis distances of the relative abundance of all predicted pathways was performed, with PERMANOVA (999 permutations) without adjustment and adjusted by sex (marginal effects).
+
+#### Basal
+
+```{r}
+#| label: picrust-basal
+
+picrust_top_table(ancombc_picrust_basal_adjSex, ps_picrust_basal, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway",
+                  caption = "MetaCyc pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_picrust_basal_rel <- transform_sample_counts(ps_picrust_basal, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_picrust_basal_rel),
+  ps = ps_picrust_basal_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+```
+
+#### Post-NAT
+
+```{r}
+#| label: picrust-pre-surgery
+
+picrust_top_table(ancombc_picrust_pre_surgery_adjSex, ps_picrust_pre_surgery, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway",
+                  caption = "MetaCyc pathways with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_picrust_pre_surgery_rel <- transform_sample_counts(ps_picrust_pre_surgery, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_picrust_pre_surgery_rel),
+  ps = ps_picrust_pre_surgery_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Post-NAT")
+```
+
+### Kyoto Encyclopedia of Genes and Genomes (KEGG) Orthology (KO)
+
+The KEGG Orthology (KO) database maps molecular-level functional orthologs across bacterial genomes, providing a fine-grained genomic gene-centric overview of the microbiome's metabolic potential. Analyses are conducted at three functional resolution levels:\
+1. **KO Genes/Enzymes (Individual KOs):** Specific functional ortholog groups representing exact enzymatic functions or functional protein families.\
+2. **Level 2 Categories:** Broad functional categories (e.g., Amino acid metabolism, Carbohydrate metabolism).\
+3. **Level 3 Categories:** Specific metabolic pathways (e.g., Glycolysis / Gluconeogenesis, Fatty acid metabolism).
+
+The same approach as for MetaCyc was applied at each level: ANCOM-BC2 adjusted by sex, FDR correction (q < 0.05), 10% prevalence filter, detection of structural zeros and removal of the functions with a mean relative abundance below 0.001%. The number of functions analysed was 4332 KOs at basal and 4307 at post-NAT, 45 and 44 level 2 categories, and 237 and 238 level 3 pathways.
+
+No KEGG function was significantly different between Responders and Non-responders at any level or timepoint (minimum q: KOs 0.997 at basal and 0.817 at post-NAT; level 2 0.996 and 0.993; level 3 0.990 and 0.519). For each level, the tables show the 10 functions with the lowest nominal p-value for exploratory purposes only. As for MetaCyc, a Bray-Curtis PCoA with PERMANOVA (unadjusted and adjusted by sex) is shown for each level.
+
+Overall, the predicted functional profile of the microbiota does not differ between response groups, neither for individual functions nor globally (samples do not cluster by response in the PCoA), even though differences were found at the taxonomic level. This is consistent with the functional redundancy of the gut microbiota, in which different taxa share the same metabolic functions. It should also be considered that PICRUSt2 infers the functional potential from 16S rRNA data, so it has limited resolution to detect subtle functional differences, and that around 20% of the reads were not represented in the predictions (see NSTI section). Therefore, the predicted functions do not provide candidate biomarkers of response, which should be sought among the differentially abundant taxa.
+
+#### Individual KOs
+
+##### Basal
+
+```{r}
+#| label: kegg-plots-KO-basal
+
+picrust_top_table(ancombc_kegg_basal_adjSex, ps_kegg_basal, desc_rank = "Species", feature_label = "KEGG Ortholog (KO)", show_id = TRUE,
+                  caption = "KEGG orthologs with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_basal_rel <- transform_sample_counts(ps_kegg_basal, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_rel),
+  ps = ps_kegg_basal_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+```
+
+##### Post-NAT
+
+```{r}
+#| label: kegg-plots-KO-pre_surgery
+
+picrust_top_table(ancombc_kegg_pre_surgery_adjSex, ps_kegg_pre_surgery, desc_rank = "Species", feature_label = "KEGG Ortholog (KO)", show_id = TRUE,
+                  caption = "KEGG orthologs with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_pre_surgery_rel <- transform_sample_counts(ps_kegg_pre_surgery, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_rel),
+  ps = ps_kegg_pre_surgery_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Post-NAT")
+```
+
+#### Level 2
+
+##### Basal
+
+```{r}
+#| label: kegg-plots-level2-basal
+
+picrust_top_table(ancombc_kegg_basal_level2_adjSex, ps_kegg_basal_level2, desc_rank = "Phylum", feature_label = "KEGG Level 2",
+                  caption = "KEGG level 2 categories with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_basal_level2_rel <- transform_sample_counts(ps_kegg_basal_level2, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_level2_rel),
+  ps = ps_kegg_basal_level2_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+```
+
+##### Post-NAT
+
+```{r}
+#| label: kegg-plots-level2-pre_surgery
+
+picrust_top_table(ancombc_kegg_pre_surgery_level2_adjSex, ps_kegg_pre_surgery_level2, desc_rank = "Phylum", feature_label = "KEGG Level 2",
+                  caption = "KEGG level 2 categories with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_pre_surgery_level2_rel <- transform_sample_counts(ps_kegg_pre_surgery_level2, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_level2_rel),
+  ps = ps_kegg_pre_surgery_level2_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Post-NAT")
+```
+
+#### Level 3
+
+##### Basal
+
+```{r}
+#| label: kegg-plots-level3-basal
+
+picrust_top_table(ancombc_kegg_basal_level3_adjSex, ps_kegg_basal_level3, desc_rank = "Class", feature_label = "KEGG Level 3",
+                  caption = "KEGG level 3 pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_basal_level3_rel <- transform_sample_counts(ps_kegg_basal_level3, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_level3_rel),
+  ps = ps_kegg_basal_level3_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+```
+
+##### Post-NAT
+
+```{r}
+#| label: kegg-plots-level3-pre_surgery
+
+picrust_top_table(ancombc_kegg_pre_surgery_level3_adjSex, ps_kegg_pre_surgery_level3, desc_rank = "Class", feature_label = "KEGG Level 3",
+                  caption = "KEGG level 3 pathways with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+
+ps_kegg_pre_surgery_level3_rel <- transform_sample_counts(ps_kegg_pre_surgery_level3, function(x) x / sum(x))
+plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_level3_rel),
+  ps = ps_kegg_pre_surgery_level3_rel,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Post-NAT")
+```
+
+## 8.Subanalysis Nuria Mulet
+
+**Additional analysis, not included in the conclusions.** Following the discussion with Nuria Mulet, whose group has described differences between Responders and Non-responders in *Fusobacterium nucleatum*, *Parvimonas micra* and *Bacteroides fragilis*, these three species were explored in our cohort, separately and all together (sum of the three relative abundances). The species were identified at ASV level (non-rarefied ASVs, relative abundance) with the Greengenes2/GTDB taxonomy:
+
+- ***Fusobacterium nucleatum***: GTDB splits the classical *F. nucleatum* into several species (the former subspecies). To be comparable with the literature (qPCR or SILVA/NCBI taxonomy), *F. nucleatum* was considered in the broad sense: Fusobacterium_C nucleatum, animalis, vincentii and polymorphum.\
+- ***Parvimonas micra***: Parvimonas micra.\
+- ***Bacteroides fragilis***: Bacteroides_H_857956 fragilis.
+
+The relative abundances were compared between Responders and Non-responders at basal and post-NAT with a Wilcoxon rank-sum test, and p-values were adjusted with the Benjamini-Hochberg method within each moment (p-adjusted). The change between basal and post-NAT was calculated in patients with paired samples as log2((Post-NAT + 10^-6^) / (Basal + 10^-6^)), adding a pseudocount of 10^-6^ as in the Firmicutes/Bacteroidetes ratio, because the species are absent in many samples. A value of 0 indicates no change (including patients without the species in both samples). The change was compared between groups with a Wilcoxon rank-sum test and adjusted with the Benjamini-Hochberg method. The analyses were not adjusted by sex, since most abundances are zero or close to zero (the median regression is not informative), and sex was not associated with the abundance or the change of any species (Wilcoxon, all p-values \> 0.05).
+
+```{r}
+#| label: Nuria-species-basal-postNAT
+#| tbl-cap: Relative abundance (%) of Fusobacterium nucleatum (broad sense), Parvimonas micra and Bacteroides fragilis, separately and all together, at basal and post-NAT. Prevalence - number of samples in which the species is present / total samples. Median (Q1, Q3). p-value - Wilcoxon rank-sum test. p-adjusted - Benjamini-Hochberg within each moment. p-values \< 0.05 are highlighted in green
+
+species_nuria <- list(
+  "Fusobacterium nucleatum" = c("Fusobacterium_C nucleatum", "Fusobacterium_C animalis", "Fusobacterium_C vincentii", "Fusobacterium_C polymorphum"),
+  "Parvimonas micra" = "Parvimonas micra",
+  "Bacteroides fragilis" = "Bacteroides_H_857956 fragilis")
+
+ps_ASVs_rel <- transform_sample_counts(ps_ASVs, function(x) x / sum(x))
+abundancia_ASVs <- as(otu_table(ps_ASVs_rel), "matrix")
+if(!taxa_are_rows(ps_ASVs_rel)) abundancia_ASVs <- t(abundancia_ASVs)
+especie_ASVs <- as.character(tax_table(ps_ASVs_rel)[, "Species"])
+
+nuria_df <- map_dfc(species_nuria, ~ colSums(abundancia_ASVs[especie_ASVs %in% .x, , drop = FALSE])) %>%
+  mutate(`All together` = rowSums(across(everything())),
+         sample = sample_names(ps_ASVs_rel)) %>%
+  left_join(data.frame(sample_data(ps_ASVs_rel)) %>% rownames_to_column("sample") %>% select(sample, patient_id, moment, Sex, response),
+            by = "sample") %>%
+  drop_na(moment, response) %>%
+  pivot_longer(cols = c(names(species_nuria), `All together`), names_to = "Species", values_to = "abundance") %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         Species = factor(Species, levels = c(names(species_nuria), "All together")))
+
+nuria_medianas <- nuria_df %>%
+  group_by(moment, Species, response) %>%
+  summarise(prevalence = sprintf("%d/%d", sum(abundance > 0), n()),
+            median_IQR = sprintf("%.3f (%.3f, %.3f)", 100 * median(abundance), 100 * quantile(abundance, 0.25), 100 * quantile(abundance, 0.75)),
+            .groups = "drop") %>%
+  pivot_wider(names_from = response, values_from = c(prevalence, median_IQR), names_vary = "slowest")
+
+nuria_wilcoxon <- nuria_df %>%
+  nest(data = -c(moment, Species)) %>%
+  mutate(test = purrr::map(.x = data, ~wilcox.test(abundance ~ response, data = .x, exact = FALSE) %>% tidy)) %>%
+  unnest(test) %>%
+  group_by(moment) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  ungroup() %>%
+  select(moment, Species, p.value, p.adjust)
+
+Table_nuria <- nuria_medianas %>%
+  left_join(nuria_wilcoxon, by = c("moment", "Species")) %>%
+  mutate(across(c(p.value, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x)))) %>%
+  pivot_wider(names_from = moment,
+              values_from = -c(moment, Species),
+              names_glue = "{moment}_{.value}",
+              names_vary = "slowest") %>%
+  arrange(Species)
+
+Table_nuria %>%
+  knitr::kable(col.names = c("Species", rep(c("Prevalence", "Median (Q1, Q3)", "Prevalence", "Median (Q1, Q3)", "p-value", "p-adjusted"), 2)),
+               align = "lcccccccccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, rep(c("Non-responders" = 2, "Responders" = 2, "Wilcoxon" = 2), 2))) %>%
+  kableExtra::add_header_above(c(" " = 1, "Basal" = 6, "Post-NAT" = 6)) %>%
+  kableExtra::column_spec(6, background = p_color(Table_nuria$basal_p.value)) %>%
+  kableExtra::column_spec(7, background = p_color(Table_nuria$basal_p.adjust)) %>%
+  kableExtra::column_spec(12, background = p_color(Table_nuria$pre_surgery_p.value)) %>%
+  kableExtra::column_spec(13, background = p_color(Table_nuria$pre_surgery_p.adjust))
+
+```
+
+```{r}
+#| label: Nuria-species-changes-basal-postNAT
+#| tbl-cap: Change of Fusobacterium nucleatum (broad sense), Parvimonas micra and Bacteroides fragilis, separately and all together, between basal and post-NAT (log2 ratio Post-NAT/Basal, pseudocount 10^-6^) in patients with paired samples. Median (Q1, Q3). n - number of patients with paired samples. Prevalence - number of patients in which the species is present at basal and at post-NAT / total patients. p-value - Wilcoxon rank-sum test. p-adjusted - Benjamini-Hochberg. p-values \< 0.05 are highlighted in green
+
+nuria_cambios <- nuria_df %>%
+  select(patient_id, Sex, response, moment, Species, abundance) %>%
+  pivot_wider(names_from = moment, values_from = abundance) %>%
+  drop_na(basal, pre_surgery) %>%
+  mutate(log2_ratio = log2((pre_surgery + 1e-6) / (basal + 1e-6)))
+
+nuria_cambios_medianas <- nuria_cambios %>%
+  group_by(Species, response) %>%
+  summarise(n = n(),
+            prevalence = sprintf("%d/%d → %d/%d", sum(basal > 0), n(), sum(pre_surgery > 0), n()),
+            median_IQR = sprintf("%.2f (%.2f, %.2f)", median(log2_ratio), quantile(log2_ratio, 0.25), quantile(log2_ratio, 0.75)),
+            .groups = "drop") %>%
+  pivot_wider(names_from = response, values_from = c(n, prevalence, median_IQR), names_vary = "slowest")
+
+nuria_cambios_wilcoxon <- nuria_cambios %>%
+  nest(data = -Species) %>%
+  mutate(test = purrr::map(.x = data, ~wilcox.test(log2_ratio ~ response, data = .x, exact = FALSE) %>% tidy)) %>%
+  unnest(test) %>%
+  mutate(p.adjust = p.adjust(p.value, method = "BH")) %>%
+  select(Species, p.value, p.adjust)
+
+Table_nuria_cambios <- nuria_cambios_medianas %>%
+  left_join(nuria_cambios_wilcoxon, by = "Species") %>%
+  mutate(across(c(p.value, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x)))) %>%
+  arrange(Species)
+
+Table_nuria_cambios %>%
+  knitr::kable(col.names = c("Species", rep(c("n", "Prevalence (basal → post-NAT)", "Median (Q1, Q3)"), 2), "p-value", "p-adjusted"),
+               align = "lcccccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Non-responders" = 3, "Responders" = 3, "Wilcoxon" = 2)) %>%
+  kableExtra::column_spec(8, background = p_color(Table_nuria_cambios$p.value)) %>%
+  kableExtra::column_spec(9, background = p_color(Table_nuria_cambios$p.adjust))
+
+```
+
+**Results.** The three species were present in our cohort, but at very low relative abundances (medians below 0.05% for each species). No differences were found between Responders and Non-responders, neither for each species separately nor all together, at basal or post-NAT (all p-adjusted \> 0.2). At basal, *P. micra* was more frequently detected in Responders (12/20 vs 11/30; p = 0.068, p-adjusted = 0.212). Regarding the change between basal and post-NAT, *P. micra* (median log2 ratio -4.80 vs 0.00; p = 0.029) and *B. fragilis* (-0.58 vs 0.00; p = 0.050) decreased more in Responders, but neither was significant after adjusting for multiple comparisons (p-adjusted = 0.099 for both). These differences are mainly driven by the absence of the species in many Non-responders at both moments (change = 0) and by their higher basal prevalence in Responders: *P. micra* was detected in 11/19 Responders at basal and in 2/19 at post-NAT, compared with 11/28 and 4/28 Non-responders; *B. fragilis* in 13/19 and 10/19 Responders, compared with 11/28 and 10/28 Non-responders. Therefore, no clear signal was found for these species. Two limitations should be considered: the 16S rRNA sequencing has a limited resolution at species level (especially for *Fusobacterium*), and these low-abundance species are usually studied in tumour tissue or by qPCR, which are more sensitive.
 
 # Conclusions
 
