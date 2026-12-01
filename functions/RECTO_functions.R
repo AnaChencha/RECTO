@@ -337,7 +337,7 @@ tree_biomarkers <- function(ps, ancom_df, rank = "Species", title = "", min_sep 
   
   return(tree)}
 
-filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, title = "") {
+filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", title = "") {
   otu_table_ps <- as(otu_table(ps), "matrix")
   if (taxa_are_rows(ps)) {
     otu_table_ps <- t(otu_table_ps)}
@@ -366,17 +366,29 @@ filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, title 
     faith_subtitle <- paste0("Wilcoxon test, p = ", faith_test_p_val)
 
     if(!is.null(adjust)){
-      set.seed(123)
-      faith_rq <- rq(as.formula(paste("Faith_PD ~ response +", adjust)),
-                     data = faith_metadata %>%
-                       drop_na(all_of(adjust)) %>%
-                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
-                     tau = 0.5)
-      faith_rq_p_val <- tidy(faith_rq, se.type = "boot", R = 1000) %>%
-        filter(term == "responseResponders") %>%
-        pull(p.value) %>%
-        round(3)
-      faith_subtitle <- paste0(faith_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", faith_rq_p_val)}
+      if(adjust_method == "stratified"){
+        set.seed(123)
+        faith_strat_p_val <- coin::pvalue(coin::wilcox_test(as.formula(paste("Faith_PD ~ response |", adjust)),
+                                                            data = faith_metadata %>%
+                                                              drop_na(all_of(adjust)) %>%
+                                                              mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                     across(all_of(adjust), factor)),
+                                                            distribution = coin::approximate(nresample = 10000))) %>%
+          as.numeric() %>%
+          round(3)
+        faith_subtitle <- paste0(faith_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", faith_strat_p_val)}
+      else {
+        set.seed(123)
+        faith_rq <- rq(as.formula(paste("Faith_PD ~ response +", adjust)),
+                       data = faith_metadata %>%
+                         drop_na(all_of(adjust)) %>%
+                         mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
+                       tau = 0.5)
+        faith_rq_p_val <- tidy(faith_rq, se.type = "boot", R = 1000) %>%
+          filter(term == "responseResponders") %>%
+          pull(p.value) %>%
+          round(3)
+        faith_subtitle <- paste0(faith_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", faith_rq_p_val)}}
 
     faith_boxplot <- ggplot(faith_metadata, aes(x = response, y = Faith_PD, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") + 
@@ -644,7 +656,7 @@ plot_paired_distance <- function(beta_diversity_matrix, ps, adjust = NULL, title
 
 ## a)Alpha-diversity----
 
-alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, title = "") {
+alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", title = "") {
   df <- estimate_richness(ps, measures = "Observed") %>%
     rownames_to_column("sample") %>%
     left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
@@ -655,17 +667,29 @@ alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, 
     alpha_subtitle <- paste0("Wilcoxon test, p = ", p_val)
     
     if(!is.null(adjust)){
-      set.seed(123)
-      alpha_rq <- rq(as.formula(paste("Observed ~ response +", adjust)),
-                     data = df %>% 
-                       drop_na(all_of(adjust)) %>% 
-                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
-                     tau = 0.5)
-      alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
-        filter(term == "responseResponders") %>%
-        pull(p.value) %>%
-        round(3)
-      alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
+      if(adjust_method == "stratified"){
+        set.seed(123)
+        alpha_strat_p_val <- coin::pvalue(coin::wilcox_test(as.formula(paste("Observed ~ response |", adjust)),
+                                                            data = df %>%
+                                                              drop_na(all_of(adjust)) %>%
+                                                              mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                     across(all_of(adjust), factor)),
+                                                            distribution = coin::approximate(nresample = 10000))) %>%
+          as.numeric() %>%
+          round(3)
+        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)}
+      else {
+        set.seed(123)
+        alpha_rq <- rq(as.formula(paste("Observed ~ response +", adjust)),
+                       data = df %>% 
+                         drop_na(all_of(adjust)) %>% 
+                         mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
+                       tau = 0.5)
+        alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
+          filter(term == "responseResponders") %>%
+          pull(p.value) %>%
+          round(3)
+        alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}}
     
     plot <- ggplot(df,aes (x = response, y = Observed, fill = response)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
@@ -758,7 +782,7 @@ alpha_diversity_observed_features_QIIME2 <- function(qza_path, ps, type = NULL, 
   return(plot)}
 
 
-alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, title = "") {
+alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", title = "") {
   
   df <- estimate_richness(ps, measures = "Chao1") %>%
     rownames_to_column("sample") %>%
@@ -771,17 +795,29 @@ alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, title = "") 
     alpha_subtitle <- paste0("Wilcoxon test, p = ", p_val)
     
     if(!is.null(adjust)){
-      set.seed(123)
-      alpha_rq <- rq(as.formula(paste("Chao1 ~ response +", adjust)),
-                     data = df %>% 
-                       drop_na(all_of(adjust)) %>% 
-                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
-                     tau = 0.5)
-      alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
-        filter(term == "responseResponders") %>%
-        pull(p.value) %>%
-        round(3)
-      alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
+      if(adjust_method == "stratified"){
+        set.seed(123)
+        alpha_strat_p_val <- coin::pvalue(coin::wilcox_test(as.formula(paste("Chao1 ~ response |", adjust)),
+                                                            data = df %>%
+                                                              drop_na(all_of(adjust)) %>%
+                                                              mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                     across(all_of(adjust), factor)),
+                                                            distribution = coin::approximate(nresample = 10000))) %>%
+          as.numeric() %>%
+          round(3)
+        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)}
+      else {
+        set.seed(123)
+        alpha_rq <- rq(as.formula(paste("Chao1 ~ response +", adjust)),
+                       data = df %>% 
+                         drop_na(all_of(adjust)) %>% 
+                         mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
+                       tau = 0.5)
+        alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
+          filter(term == "responseResponders") %>%
+          pull(p.value) %>%
+          round(3)
+        alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}}
     
     
     plot <- ggplot(df, aes(x = response, y = Chao1, fill = response)) +
@@ -882,7 +918,7 @@ alpha_diversity_chao1_QIIME2 <- function(qza_path, ps, title = "") {
   return(plot)}
 
 
-alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, title = "") {
+alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", title = "") {
   
   df <- estimate_richness(ps, measures = "Shannon") %>%
     rownames_to_column("sample") %>%
@@ -895,17 +931,29 @@ alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, title = ""
     alpha_subtitle <- paste0("Wilcoxon test, p = ", p_val)
     
     if(!is.null(adjust)){
-      set.seed(123)
-      alpha_rq <- rq(as.formula(paste("Shannon ~ response +", adjust)),
-                     data = df %>% 
-                       drop_na(all_of(adjust)) %>% 
-                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
-                     tau = 0.5)
-      alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
-        filter(term == "responseResponders") %>%
-        pull(p.value) %>%
-        round(3)
-      alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
+      if(adjust_method == "stratified"){
+        set.seed(123)
+        alpha_strat_p_val <- coin::pvalue(coin::wilcox_test(as.formula(paste("Shannon ~ response |", adjust)),
+                                                            data = df %>%
+                                                              drop_na(all_of(adjust)) %>%
+                                                              mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                     across(all_of(adjust), factor)),
+                                                            distribution = coin::approximate(nresample = 10000))) %>%
+          as.numeric() %>%
+          round(3)
+        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)}
+      else {
+        set.seed(123)
+        alpha_rq <- rq(as.formula(paste("Shannon ~ response +", adjust)),
+                       data = df %>% 
+                         drop_na(all_of(adjust)) %>% 
+                         mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
+                       tau = 0.5)
+        alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
+          filter(term == "responseResponders") %>%
+          pull(p.value) %>%
+          round(3)
+        alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}}
     
     
     plot <- ggplot(df, aes(x = response, y = Shannon, fill = response)) +
@@ -1009,7 +1057,7 @@ alpha_diversity_shannon_QIIME2 <- function(qza_path, ps, title = "") {
   return(plot)}
 
 
-alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, title = "") {
+alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", title = "") {
   
   df <- estimate_richness(ps, measures = "Simpson") %>%
     rownames_to_column("sample") %>%
@@ -1022,17 +1070,29 @@ alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, title = ""
     alpha_subtitle <- paste0("Wilcoxon test, p = ", p_val)
     
     if(!is.null(adjust)){
-      set.seed(123)
-      alpha_rq <- rq(as.formula(paste("Simpson ~ response +", adjust)),
-                     data = df %>% 
-                       drop_na(all_of(adjust)) %>% 
-                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
-                     tau = 0.5)
-      alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
-        filter(term == "responseResponders") %>%
-        pull(p.value) %>%
-        round(3)
-      alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}
+      if(adjust_method == "stratified"){
+        set.seed(123)
+        alpha_strat_p_val <- coin::pvalue(coin::wilcox_test(as.formula(paste("Simpson ~ response |", adjust)),
+                                                            data = df %>%
+                                                              drop_na(all_of(adjust)) %>%
+                                                              mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                     across(all_of(adjust), factor)),
+                                                            distribution = coin::approximate(nresample = 10000))) %>%
+          as.numeric() %>%
+          round(3)
+        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)}
+      else {
+        set.seed(123)
+        alpha_rq <- rq(as.formula(paste("Simpson ~ response +", adjust)),
+                       data = df %>% 
+                         drop_na(all_of(adjust)) %>% 
+                         mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
+                       tau = 0.5)
+        alpha_rq_p_val <- tidy(alpha_rq, se.type = "boot", R = 1000) %>%
+          filter(term == "responseResponders") %>%
+          pull(p.value) %>%
+          round(3)
+        alpha_subtitle <- paste0(alpha_subtitle, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", alpha_rq_p_val)}}
     
     
     plot <- ggplot(df, aes(x = response, y = Simpson, fill = response)) +
@@ -1496,7 +1556,7 @@ firmicutes_bacteroidetes_ratio <- function(ps, pseudocount = 1e-6) {
   return(df_final)}
 
 
-plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL, title = "Firmicutes / Bacteroidetes Ratio") {
+plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL, adjust_method = "rq", title = "Firmicutes / Bacteroidetes Ratio") {
   df_plot <- df
   
   if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
@@ -1513,17 +1573,29 @@ plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL
     p_text <- "Wilcoxon test: N/A"}
   
   if(!is.null(adjust)){
-    set.seed(123)
-    ratio_rq <- rq(as.formula(paste("log10_F_B_ratio ~ response +", adjust)),
-                   data = df_plot %>% 
-                     drop_na(log10_F_B_ratio, all_of(adjust)) %>% 
-                     mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
-                   tau = 0.5)
-    ratio_rq_p_val <- tidy(ratio_rq, se.type = "boot", R = 1000) %>%
-      filter(term == "responseResponders") %>%
-      pull(p.value) %>%
-      round(3)
-    p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", ratio_rq_p_val)}
+    if(adjust_method == "stratified"){
+      set.seed(123)
+      ratio_strat_p_val <- coin::pvalue(coin::wilcox_test(as.formula(paste("log10_F_B_ratio ~ response |", adjust)),
+                                                          data = df_plot %>%
+                                                            drop_na(log10_F_B_ratio, all_of(adjust)) %>%
+                                                            mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                   across(all_of(adjust), factor)),
+                                                          distribution = coin::approximate(nresample = 10000))) %>%
+        as.numeric() %>%
+        round(3)
+      p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", ratio_strat_p_val)}
+    else {
+      set.seed(123)
+      ratio_rq <- rq(as.formula(paste("log10_F_B_ratio ~ response +", adjust)),
+                     data = df_plot %>% 
+                       drop_na(log10_F_B_ratio, all_of(adjust)) %>% 
+                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
+                     tau = 0.5)
+      ratio_rq_p_val <- tidy(ratio_rq, se.type = "boot", R = 1000) %>%
+        filter(term == "responseResponders") %>%
+        pull(p.value) %>%
+        round(3)
+      p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", ratio_rq_p_val)}}
   
   plot <- ggplot(df_plot, aes(x = response, y = log10_F_B_ratio, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
@@ -1593,7 +1665,7 @@ bacteroides_prevotella_ratio <- function(ps, pseudocount = 1e-6) {
 
 
 #Abundancia relativa (%) de uno de los grupos del ratio (Firmicutes, Bacteroidetes, Bacteroides o Prevotella), a partir del df de firmicutes_bacteroidetes_ratio o bacteroides_prevotella_ratio
-plot_dysbiosis_taxon <- function(df, taxon = "", moment = NULL, adjust = NULL, title = "") {
+plot_dysbiosis_taxon <- function(df, taxon = "", moment = NULL, adjust = NULL, adjust_method = "rq", title = "") {
   df_plot <- df %>%
     mutate(abundance = 100 * .data[[taxon]])
 
@@ -1611,17 +1683,29 @@ plot_dysbiosis_taxon <- function(df, taxon = "", moment = NULL, adjust = NULL, t
     p_text <- "Wilcoxon test: N/A"}
 
   if(!is.null(adjust)){
-    set.seed(123)
-    taxon_rq <- rq(as.formula(paste("abundance ~ response +", adjust)),
-                   data = df_plot %>%
-                     drop_na(abundance, all_of(adjust)) %>%
-                     mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
-                   tau = 0.5)
-    taxon_rq_p_val <- tidy(taxon_rq, se.type = "boot", R = 1000) %>%
-      filter(term == "responseResponders") %>%
-      pull(p.value) %>%
-      round(3)
-    p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", taxon_rq_p_val)}
+    if(adjust_method == "stratified"){
+      set.seed(123)
+      taxon_strat_p_val <- coin::pvalue(coin::wilcox_test(as.formula(paste("abundance ~ response |", adjust)),
+                                                          data = df_plot %>%
+                                                            drop_na(abundance, all_of(adjust)) %>%
+                                                            mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                   across(all_of(adjust), factor)),
+                                                          distribution = coin::approximate(nresample = 10000))) %>%
+        as.numeric() %>%
+        round(3)
+      p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", taxon_strat_p_val)}
+    else {
+      set.seed(123)
+      taxon_rq <- rq(as.formula(paste("abundance ~ response +", adjust)),
+                     data = df_plot %>%
+                       drop_na(abundance, all_of(adjust)) %>%
+                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
+                     tau = 0.5)
+      taxon_rq_p_val <- tidy(taxon_rq, se.type = "boot", R = 1000) %>%
+        filter(term == "responseResponders") %>%
+        pull(p.value) %>%
+        round(3)
+      p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", taxon_rq_p_val)}}
 
   plot <- ggplot(df_plot, aes(x = response, y = abundance, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
@@ -1645,7 +1729,7 @@ plot_dysbiosis_taxon <- function(df, taxon = "", moment = NULL, adjust = NULL, t
 
 
 
-plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, title = "Bacteroides / Prevotella Ratio") {
+plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, adjust_method = "rq", title = "Bacteroides / Prevotella Ratio") {
   df_plot <- df
   
   if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
@@ -1662,17 +1746,29 @@ plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, 
     p_text <- "Wilcoxon test: N/A"}
   
   if(!is.null(adjust)){
-    set.seed(123)
-    ratio_rq <- rq(as.formula(paste("log10_B_P_ratio ~ response +", adjust)),
-                   data = df_plot %>% 
-                     drop_na(log10_B_P_ratio, all_of(adjust)) %>% 
-                     mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
-                   tau = 0.5)
-    ratio_rq_p_val <- tidy(ratio_rq, se.type = "boot", R = 1000) %>%
-      filter(term == "responseResponders") %>%
-      pull(p.value) %>%
-      round(3)
-    p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", ratio_rq_p_val)}
+    if(adjust_method == "stratified"){
+      set.seed(123)
+      ratio_strat_p_val <- coin::pvalue(coin::wilcox_test(as.formula(paste("log10_B_P_ratio ~ response |", adjust)),
+                                                          data = df_plot %>%
+                                                            drop_na(log10_B_P_ratio, all_of(adjust)) %>%
+                                                            mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                   across(all_of(adjust), factor)),
+                                                          distribution = coin::approximate(nresample = 10000))) %>%
+        as.numeric() %>%
+        round(3)
+      p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", ratio_strat_p_val)}
+    else {
+      set.seed(123)
+      ratio_rq <- rq(as.formula(paste("log10_B_P_ratio ~ response +", adjust)),
+                     data = df_plot %>% 
+                       drop_na(log10_B_P_ratio, all_of(adjust)) %>% 
+                       mutate(response = factor(response, levels = c("Non-responders", "Responders"))),
+                     tau = 0.5)
+      ratio_rq_p_val <- tidy(ratio_rq, se.type = "boot", R = 1000) %>%
+        filter(term == "responseResponders") %>%
+        pull(p.value) %>%
+        round(3)
+      p_text <- paste0(p_text, "\nQuantile regression adj. by ", tolower(adjust), ", p = ", ratio_rq_p_val)}}
   
   plot <- ggplot(df_plot, aes(x = response, y = log10_B_P_ratio, fill = response)) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +

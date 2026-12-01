@@ -84,6 +84,87 @@ onco_maf_pareado <- read.maf(here("Datasets_response2", "maf_dataset_pareada.maf
 
 ```
 
+```{r}
+#| label: load-datasets-microbiome
+#| include: false
+
+ps_ASVs <- readRDS(
+  here("Datasets_response2", "ps_ASVs.rds"))
+
+ps_ASVs_basal_rarefied <- readRDS(
+  here("Datasets_response2", "ps_ASVs_basal_rarefied.rds"))
+ps_ASVs_pre_surgery_rarefied <- readRDS(
+  here("Datasets_response2", "ps_ASVs_pre_surgery_rarefied.rds"))
+ps_ASVs_paired_rarefied <- readRDS(
+  here("Datasets_response2", "ps_ASVs_paired_rarefied.rds"))
+
+ps_genus_basal <- readRDS(
+  here("Datasets_response2", "ps_genus_basal.rds"))
+ancombc2_genus_basal <- readRDS(
+  here("Datasets_response2", "ancombc2_genus_basal.rds"))
+ancombc2_df_genus_basal <- readRDS(
+  here("Datasets_response2", "ancombc2_df_genus_basal.rds"))
+ps_genus_pre_surgery <- readRDS(
+  here("Datasets_response2", "ps_genus_pre_surgery.rds"))
+ancombc2_genus_pre_surgery <- readRDS(
+  here("Datasets_response2", "ancombc2_genus_pre_surgery.rds"))
+ancombc2_df_genus_pre_surgery <- readRDS(
+  here("Datasets_response2", "ancombc2_df_genus_pre_surgery.rds"))
+ps_genus_paired <- readRDS(
+  here("Datasets_response2", "ps_genus_paired.rds"))
+ancombc2_genus_paired <- readRDS(
+  here("Datasets_response2", "ancombc2_genus_paired.rds"))
+ancombc2_df_genus_paired <- readRDS(
+  here("Datasets_response2", "ancombc2_df_genus_paired.rds"))
+
+ps_phylum_basal <- readRDS(
+  here("Datasets_response2", "ps_phylum_basal.rds"))
+ps_phylum_pre_surgery <- readRDS(
+  here("Datasets_response2", "ps_phylum_pre_surgery.rds"))
+
+nsti_data <- read_excel(here("Datasets_response2", "nsti_final.xlsx"))
+
+ps_picrust_basal <- readRDS(
+  here("Datasets_response2", "ps_picrust_basal.rds"))
+ancombc_picrust_basal_adjSex <- readRDS(
+  here("Datasets_response2", "ancombc_picrust_basal_adjSex.rds"))
+
+ps_picrust_pre_surgery <- readRDS(
+  here("Datasets_response2", "ps_picrust_pre_surgery.rds"))
+ancombc_picrust_pre_surgery_adjSex <- readRDS(
+  here("Datasets_response2", "ancombc_picrust_pre_surgery_adjSex.rds"))
+
+ps_kegg_basal <- readRDS(
+  here("Datasets_response2", "ps_kegg_basal.rds"))
+ancombc_kegg_basal_adjSex <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_basal_adjSex.rds"))
+
+ps_kegg_pre_surgery <- readRDS(
+  here("Datasets_response2", "ps_kegg_pre_surgery.rds"))
+ancombc_kegg_pre_surgery_adjSex <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_pre_surgery_adjSex.rds"))
+
+ps_kegg_basal_level2 <- readRDS(
+  here("Datasets_response2", "ps_kegg_basal_level2.rds"))
+ancombc_kegg_basal_level2_adjSex <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_basal_level2_adjSex.rds"))
+
+ps_kegg_pre_surgery_level2 <- readRDS(
+  here("Datasets_response2", "ps_kegg_pre_surgery_level2.rds"))
+ancombc_kegg_pre_surgery_level2_adjSex <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_pre_surgery_level2_adjSex.rds"))
+
+ps_kegg_basal_level3 <- readRDS(
+  here("Datasets_response2", "ps_kegg_basal_level3.rds"))
+ancombc_kegg_basal_level3_adjSex <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_basal_level3_adjSex.rds"))
+
+ps_kegg_pre_surgery_level3 <- readRDS(
+  here("Datasets_response2", "ps_kegg_pre_surgery_level3.rds"))
+ancombc_kegg_pre_surgery_level3_adjSex <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_pre_surgery_level3_adjSex.rds"))
+```
+
 # Flowchart participants
 
 The "Responders" group includes patients classified as TRG 1 and TRG 2 who have not relapsed to date, as well as those under a Watch and Wait (W&W) strategy with a follow-up of at least 1 year since the completion of neoadjuvant therapy (NAT) who remain in complete response. Patients who received only 1 or 2 cycles of chemotherapy have also been included in this analysis.
@@ -1388,6 +1469,400 @@ Table_LB_RECIST_quant_oncogenic <- LB_RECIST_quant_oncogenic %>%
   tbl_summary(by = response, label = list(LB_RECIST ~ "LB-RECIST group")) %>% 
   add_p(test = all_categorical() ~ "fisher.test")
 Table_LB_RECIST_quant_oncogenic
+```
+
+# Microbiota
+
+Microbiota analysis is performed for: basal samples, post-NAT samples and basal vs post-NAT samples. At basal, 50 samples were analysed: 20 Responders (15 male and 5 female) and 30 Non-responders (21 male and 9 female). At post-NAT, 53 samples were analysed: 23 Responders (18 male and 5 female) and 30 Non-responders (21 male and 9 female). In the paired analysis, 47 patients had both samples: 19 Responders (15 male and 4 female) and 28 Non-responders (20 male and 8 female).
+
+**Considering only the patients treated with the RAPIDO scheme**, we have 33 basal samples: 17 Responders (12 male and 5 female) and 16 Non-responders (8 male and 8 female); 34 post-NAT samples: 18 Responders (14 male and 4 female) and 16 Non-responders (8 male and 8 female); and 30 patients had both samples: 16 Responders (12 male and 4 female) and 14 Non-responders (7 male and 7 female).
+
+## 1.Alpha rarefaction curves
+
+Rarefaction curves determine if the sequencing run captured the true biological diversity of the samples. It is a statistical simulation technique. The software evaluates each sample by simulating what happens if you progressively downsample your dataset. The results are plotted. The core objective is to assess whether the curves reach an assymptote (a plateau), which indicates saturation.
+
+```{r}
+#| label: Alpha-rarefaction-curves-R
+
+rarecurve(
+  x = t(as(otu_table(ps_ASVs), "matrix")),
+  step = 250,
+  label = FALSE, 
+  xlab = "Sequencing Depth (Number of Reads)",
+  ylab = "Species Richness (Observed OTUs)")
+
+```
+
+```{r}
+#| fig-width: 10
+#| label: Alpha-rarefaction-curves-QIIME2
+
+knitr::include_graphics(here("Docs", "Microbiota", "Alpha-rarefaction-curves-QIIME2.png"))
+```
+
+
+## 2.Phylogenetic tree (MAFFT + FastTree)
+
+The phylogenetic tree describes how the ASVs are related, which is a mandatory prerequisite for running beta and alpha diversity algorithms.\
+- **Multi-sequence alignment with MAFFT (Multiple Alignment Using Fast Fourier Transformation)**: algorithm that converts the primary nucleotide sequences into Fast Fourier Transforms to rapidly detect matching structural blocks and gap placements.\
+- **FastTree**: it infers approximately-maximum-likelihood (ML) phylogenetic trees. It first builds an initial tree using a heuristic neighbour-joining approach, and then refines its topology through nearest-neighbour interchanges (NNIs) and subtree-prune-regraft (SPR) moves under minimum-evolution and maximum-likelihood criteria. FastTree outputs are unrooted phylogenetic trees. To be usable for downstream metrics, the tree must have a root. The pipeline performs a midpoint rooting calculation: it measures the single longest tip-to-tip genetic distance anywhere across the entire tree, calculates the exact halfway point of that span, and places the root there.
+
+### Trees
+
+The genus-level trees were obtained by pruning the ASV tree, keeping one representative ASV per genus.
+
+#### Phylum
+
+```{r}
+#| fig-width: 10
+#| label: Phylogenetic-tree-phylum-basal-pre-surgery
+#| fig-cap: "Phylogenetic tree (cladogram) of genera detected in baseline (left) and post-NAT (right) samples, with branches coloured by phylum (the six most frequent phyla; the rest grouped as Other). Branch lengths are not proportional to evolutionary distance."
+phylogenetic_tree_no_colors_genus_basal <- tree_no_colors(ps_genus_basal, title = "Basal")
+phylogenetic_tree_no_colors_genus_pre_surgery <- tree_no_colors(ps_genus_pre_surgery, title = "Post-NAT")
+
+(phylogenetic_tree_no_colors_genus_basal | phylogenetic_tree_no_colors_genus_pre_surgery) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+## 3.Core diversity metrics
+
+Alpha and beta diversity metrics are calculated at ASV level, which is the standard approach: grouping the ASVs into higher taxonomic levels (e.g. genus) merges different ASVs into a single feature, which underestimates richness and hides the differences within each taxon. Differential abundance, core microbiome and dysbiosis analyses are performed at genus level, as genera are more interpretable biologically.
+
+Before calculating the diversity metrics, the ASV table was rarefied to the sequencing depth of the sample with the lowest number of reads (92,637 reads; random subsampling without replacement, seed 123), so that all samples have the same number of reads. Rarefaction is needed because richness metrics (Observed features, Chao1, Faith's PD) and presence/absence distances (Jaccard, unweighted UniFrac) increase with sequencing depth: the deeper a sample is sequenced, the more rare ASVs are detected. In our samples, sequencing depth ranged from 92,637 to 464,119 reads and was correlated with the number of observed ASVs (Spearman rho = 0.58 at basal and 0.40 at post-NAT). As the minimum depth is high, rarefaction retained a median of 96% of the observed ASVs per sample (range 92-100%), and 231 ASVs that were no longer present in any sample were removed.
+
+Phylogenetic metrics (Faith's PD and UniFrac) use the ASV phylogenetic tree. The tree contains a few nodes with more than two branches (polytomies), which lead to incorrect UniFrac values in the phyloseq implementation; they were resolved into two-branch nodes joined by branches of length zero (ape::multi2di), which does not change the phylogenetic distances.
+
+The samples were sequenced in different batches, which correspond to the order of inclusion of the patients. As the batch was associated with the microbiota diversity, a sensitivity analysis adjusting by batch is shown in section c).
+
+### a)Alpha-diversity
+
+Within sample diversity. Describes microbial diversity of a single sample. \*Concepts: species richness is the number of unique ASVs per sample, species eveness is the distribution of ASVs (abundance)\
+- **Observed features**: number of ASVs per sample: sample richness metrics\
+- **Chao1 richness estimator**: it uses a mathematical formula based on singletons and doubletons to predict how many "additional" species exist in the gut that the sequencer missed. It estimates true species richness, accounting for unobserved data.\
+- **Shannon index**: it measures the uncertainty of an cosystem using log-relative abundances. It mathematically compreses the gat between the highly dominant bacteria and rare ones. It accounts for both species richness and eveness, it is sensitive to rare taxa.\
+- **Simpson index**: it calculates the probability that any two randomly selected bacteria from a sample belong to the exact same species. It ranges from 0 (same diversity) to 1 (no diversity). It measures evenness, but is less sensitive to rare taxa.\
+- **Faith's Filogenetic Diversity**: the tree-derived alpha diversity. It sums up the total length of all the connected evolutionary branches. Low values indicate poor species richness.
+
+Statistical comparison of alfa diversity metrics between the groups at basal and at post-NAT is performed using the Wilcoxon test (unadjusted) and the Wilcoxon test stratified by sex (p-value from the approximate permutation distribution, 10,000 resamples, seed 123).
+
+In the paired analysis, the change between basal and post-NAT is calculated for each patient, taking basal as reference: log2(post-NAT / basal) for Observed features, Chao1 and Faith's PD, and the difference post-NAT - basal for Shannon and Simpson (Shannon is already a logarithmic index and Simpson is bounded between 0 and 1, so a ratio is not meaningful). The change is compared between Responders and Non-responders with the Wilcoxon test. This analysis was not adjusted by sex: since the change is calculated within each patient, the factors that do not change over time, such as sex, are cancelled out. Additionally, it was verified that sex was not associated with the change in any metric (quantile regression change ~ response + sex, all p-values for sex \> 0.05).
+
+```{r}
+#| fig-width: 12
+#| fig-height: 22
+#| label: Alpha-diversity-R-ASVs
+#| fig-cap: "Alpha diversity at ASV level (rarefied to 92,637 reads). Rows: Observed features, Chao1, Shannon, Simpson and Faith's phylogenetic diversity. Columns: basal samples, post-NAT samples, and change between basal and post-NAT in patients with paired samples (log2(post-NAT / basal) for Observed features, Chao1 and Faith's PD; post-NAT - basal for Shannon and Simpson). The dashed line marks no change."
+alpha_diversity_observed_features_R_ASVs_basal <- alpha_diversity_observed_features_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Basal")
+alpha_diversity_observed_features_R_ASVs_pre_surgery <- alpha_diversity_observed_features_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Post-NAT")
+alpha_diversity_observed_features_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Observed", title = "Change")
+
+alpha_diversity_chao1_R_ASVs_basal <- alpha_diversity_chao1_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Basal")
+alpha_diversity_chao1_R_ASVs_pre_surgery <- alpha_diversity_chao1_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Post-NAT")
+alpha_diversity_chao1_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Chao1", title = "Change")
+
+alpha_diversity_shannon_R_ASVs_basal <- alpha_diversity_shannon_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Basal")
+alpha_diversity_shannon_R_ASVs_pre_surgery <- alpha_diversity_shannon_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Post-NAT")
+alpha_diversity_shannon_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Shannon", title = "Change")
+
+alpha_diversity_simpson_R_ASVs_basal <- alpha_diversity_simpson_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Basal")
+alpha_diversity_simpson_R_ASVs_pre_surgery <- alpha_diversity_simpson_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Post-NAT")
+alpha_diversity_simpson_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Simpson", title = "Change")
+
+filogenetic_diversity_faith_R_ASVs_basal <- filogenetic_diversity_faith_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Basal")
+filogenetic_diversity_faith_R_ASVs_pre_surgery <- filogenetic_diversity_faith_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Post-NAT")
+filogenetic_diversity_faith_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Faith_PD", title = "Change")
+
+(alpha_diversity_observed_features_R_ASVs_basal | alpha_diversity_observed_features_R_ASVs_pre_surgery | alpha_diversity_observed_features_R_ASVs_change) /
+  (alpha_diversity_chao1_R_ASVs_basal | alpha_diversity_chao1_R_ASVs_pre_surgery | alpha_diversity_chao1_R_ASVs_change) /
+  (alpha_diversity_shannon_R_ASVs_basal | alpha_diversity_shannon_R_ASVs_pre_surgery | alpha_diversity_shannon_R_ASVs_change) /
+  (alpha_diversity_simpson_R_ASVs_basal | alpha_diversity_simpson_R_ASVs_pre_surgery | alpha_diversity_simpson_R_ASVs_change) /
+  (filogenetic_diversity_faith_R_ASVs_basal | filogenetic_diversity_faith_R_ASVs_pre_surgery | filogenetic_diversity_faith_R_ASVs_change)
+```
+
+### b)Beta-diversity
+
+Between sample diversity. Describes the difference in microbial composition between 2 or more samples.\
+- Jaccard distance: qualitative. Strict presence/absence metric. It tracks which unique ASVs are shared between two samples.\
+- Bray-Curtis dissimilarity: quantitative. It is an abundance-weighted metric, that sums the absolute differences in read counts for each individual bacterial variant between the samples.\
+- **UniFrac (Unique Fraction)**: the tree-derived beta diversity. It measures the fraction of unique evolutionary branch lenght that is not shared between two samples. The software highlights the branches were bacteria of each group are found and then calculates the total lenght of the branches combined and the lenght of the branches of each group. The fraction is calculated = length of the branch of the group / total length of the branches. There are two flavors of UniqFrac: unweigthed (qualitative), which considers the presence/absence of microbial branches of the tree and weigthed (quantitative), which factors the relative abundance (sequence counts) of the reads.\
+All of them output a standardized distance ratio that ranges from 0 (perfect convergence, the two samples are entirely identical) to 1 (absolute divergence, the two samples are completely distant).
+
+The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups. PERMANOVA is presented unadjusted and adjusted by sex, as sex is associated with community composition in our samples (PERMANOVA ~ sex: Jaccard p = 0.011 at basal and p = 0.002 at post-NAT; unweighted UniFrac p = 0.008 and p = 0.011; Bray-Curtis p = 0.001 at post-NAT). In the adjusted model, the effect of response is tested after accounting for the variability explained by sex (marginal test), so the result does not depend on the order of the variables in the model.
+
+In the paired analysis, the global effect of treatment is assessed with a paired PERMANOVA (basal vs post-NAT, permutations restricted within patient). In addition, the distance between the basal and post-NAT samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Responders and Non-responders using the Wilcoxon test. As in the alpha diversity, this comparison was not adjusted by sex, as the distance is calculated within each patient and sex was not associated with it in any metric (quantile regression distance ~ response + sex, all p-values for sex \> 0.05).
+
+```{r}
+#| fig-width: 15
+#| fig-height: 20
+#| label: Beta-diversity-R-ASVs
+#| fig-cap: "Beta diversity at ASV level (rarefied to 92,637 reads). Rows: Jaccard, Bray-Curtis, weighted UniFrac and unweighted UniFrac. Columns: principal coordinates analysis (PCoA) of basal and post-NAT samples, and distance between the basal and post-NAT samples of each patient with paired samples."
+beta_diversity_jaccard_matrix_R_ASVs_basal <- beta_diversity_jaccard_matrix_R(ps_ASVs_basal_rarefied)
+plot_beta_diversity_jaccard_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
+  adjust = "Sex",
+  title = "Jaccard distance - Basal")
+
+beta_diversity_jaccard_matrix_R_ASVs_pre_surgery <- beta_diversity_jaccard_matrix_R(ps_ASVs_pre_surgery_rarefied)
+plot_beta_diversity_jaccard_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
+  adjust = "Sex",
+  title = "Jaccard distance - Post-NAT")
+
+beta_diversity_jaccard_matrix_R_ASVs_paired <- beta_diversity_jaccard_matrix_R(ps_ASVs_paired_rarefied)
+plot_beta_diversity_jaccard_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Jaccard distance - Change")
+
+beta_diversity_bray_curtis_matrix_R_ASVs_basal <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_basal_rarefied)
+plot_beta_diversity_bray_curtis_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Basal")
+
+beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_pre_surgery_rarefied)
+plot_beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
+  adjust = "Sex",
+  title = "Bray Curtis distance - Post-NAT")
+
+beta_diversity_bray_curtis_matrix_R_ASVs_paired <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_paired_rarefied)
+plot_beta_diversity_bray_curtis_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Bray Curtis distance - Change")
+
+unifrac_weighted_diversity_matrix_R_ASVs_basal <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_basal_rarefied, method = "wunifrac")
+plot_unifrac_weighted_diversity_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
+  adjust = "Sex",
+  title = "Unifrac weighted - Basal")
+
+unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_pre_surgery_rarefied, method = "wunifrac")
+plot_unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
+  adjust = "Sex",
+  title = "Unifrac weighted - Post-NAT")
+
+unifrac_weighted_diversity_matrix_R_ASVs_paired <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_paired_rarefied, method = "wunifrac")
+plot_unifrac_weighted_diversity_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Unifrac weighted - Change")
+
+unifrac_unweighted_diversity_matrix_R_ASVs_basal <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_basal_rarefied, method = "unifrac")
+plot_unifrac_unweighted_diversity_matrix_R_ASVs_basal <- plot_pcoa(
+  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_basal,
+  ps = ps_ASVs_basal_rarefied,
+  adjust = "Sex",
+  title = "Unifrac unweighted - Basal")
+
+unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_pre_surgery_rarefied, method = "unifrac")
+plot_unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery <- plot_pcoa(
+  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery,
+  ps = ps_ASVs_pre_surgery_rarefied,
+  adjust = "Sex",
+  title = "Unifrac unweighted - Post-NAT")
+
+unifrac_unweighted_diversity_matrix_R_ASVs_paired <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_paired_rarefied, method = "unifrac")
+plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired <- plot_paired_distance(
+  beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_paired,
+  ps = ps_ASVs_paired_rarefied,
+  title = "Unifrac unweighted - Change")
+
+(plot_beta_diversity_jaccard_matrix_R_ASVs_basal | plot_beta_diversity_jaccard_matrix_R_ASVs_pre_surgery | plot_beta_diversity_jaccard_matrix_R_ASVs_paired) /
+  (plot_beta_diversity_bray_curtis_matrix_R_ASVs_basal | plot_beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery | plot_beta_diversity_bray_curtis_matrix_R_ASVs_paired) /
+  (plot_unifrac_weighted_diversity_matrix_R_ASVs_basal | plot_unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery | plot_unifrac_weighted_diversity_matrix_R_ASVs_paired) /
+  (plot_unifrac_unweighted_diversity_matrix_R_ASVs_basal | plot_unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired)
+```
+
+### c)Sensitivity analysis - sequencing batch
+
+The samples were sequenced in 5 batches, which correspond to the sequencing dates and therefore to the order of inclusion of the patients. The batch was strongly associated with the microbiota: alpha diversity differed between batches (Kruskal-Wallis p < 0.001 for Observed features and p = 0.003 for Shannon at basal; p < 0.001 at post-NAT), and the batch explained around 11% of the variation in community composition (PERMANOVA Jaccard ~ batch, R² = 0.107, p = 0.001, at both moments), more than the response. The distribution of the batches was similar between response groups at basal (Fisher p = 0.68), but less balanced at post-NAT (p = 0.22), where 11 of the 23 Responders were sequenced in batches 3–4, compared with 9 of the 30 Non-responders. To evaluate whether the differences between response groups are influenced by the batch, the comparisons of alpha diversity (Wilcoxon test stratified by sex and batch, using each combination of sex and batch as a stratum) and beta diversity (PERMANOVA, marginal test, with batch as a categorical variable) were repeated adjusting by sex and batch, and compared with the analyses adjusted only by sex (the ones shown in the figures). In the stratified Wilcoxon test, the strata that include only one response group do not contribute to the comparison and were excluded (5 of the 50 basal samples and 4 of the 53 post-NAT samples). The paired analyses were not repeated, as the change is calculated within each patient. Since the batch is also related to the time of inclusion, and therefore to changes in clinical practice over time, this adjustment may also remove part of a real effect, so it is presented as a sensitivity analysis.
+
+```{r}
+#| label: Diversity-sensitivity-batch
+#| tbl-cap: Sensitivity analysis of alpha and beta diversity adjusting by sequencing batch. p-value of response in the Wilcoxon test stratified by sex or by sex and batch (alpha diversity; approximate permutation distribution, 10,000 resamples) and in the PERMANOVA marginal test (beta diversity), adjusted by sex (as in the figures) and by sex and batch. p-values \< 0.05 are highlighted in green.
+
+alpha_batch <- purrr::imap_dfr(
+  list(Basal = ps_ASVs_basal_rarefied, `Post-NAT` = ps_ASVs_pre_surgery_rarefied),
+  ~ {
+    otu_batch <- as(otu_table(.x), "matrix")
+    if (taxa_are_rows(.x)) {
+      otu_batch <- t(otu_batch)}
+    estimate_richness(.x, measures = c("Observed", "Chao1", "Shannon", "Simpson")) %>%
+      select(Observed, Chao1, Shannon, Simpson) %>%
+      mutate(`Faith's PD` = picante::pd(otu_batch, phy_tree(.x), include.root = TRUE)$PD) %>%
+      bind_cols(data.frame(sample_data(.x)) %>% select(response, Sex, Batch)) %>%
+      drop_na(response) %>%
+      mutate(moment = .y)}) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         Batch = factor(Batch)) %>%
+  pivot_longer(c(Observed, Chao1, Shannon, Simpson, `Faith's PD`), names_to = "Metric", values_to = "value") %>%
+  nest(data = -c(moment, Metric)) %>%
+  mutate(
+    p_sex = purrr::map_dbl(data, ~ {set.seed(123)
+      coin::wilcox_test(value ~ response | Sex, data = .x %>% mutate(Sex = factor(Sex)),
+                        distribution = coin::approximate(nresample = 10000)) %>%
+        coin::pvalue() %>%
+        as.numeric()}),
+    p_sex_batch = purrr::map_dbl(data, ~ {set.seed(123)
+      #Los estratos sexo x batch con un solo grupo de respuesta no aportan a la comparación y se quitan
+      data_sex_batch <- .x %>%
+        mutate(Sex_Batch = interaction(Sex, Batch, drop = TRUE)) %>%
+        group_by(Sex_Batch) %>%
+        filter(n_distinct(response) == 2) %>%
+        ungroup() %>%
+        mutate(Sex_Batch = droplevels(Sex_Batch))
+      coin::wilcox_test(value ~ response | Sex_Batch, data = data_sex_batch,
+                        distribution = coin::approximate(nresample = 10000)) %>%
+        coin::pvalue() %>%
+        as.numeric()}),
+    Analysis = "Alpha diversity (stratified Wilcoxon test)") %>%
+  select(Analysis, moment, Metric, p_sex, p_sex_batch)
+
+beta_batch <- tidyr::expand_grid(
+  moment = c("Basal", "Post-NAT"),
+  Metric = c("Jaccard", "Bray-Curtis", "Weighted UniFrac", "Unweighted UniFrac")) %>%
+  mutate(
+    test = purrr::map2(moment, Metric, ~ {
+      ps_batch <- if (.x == "Basal") ps_ASVs_basal_rarefied else ps_ASVs_pre_surgery_rarefied
+      matriz_batch <- switch(.y,
+                             "Jaccard" = beta_diversity_jaccard_matrix_R(ps_batch)$matrix,
+                             "Bray-Curtis" = beta_diversity_bray_curtis_matrix_R(ps_batch)$matrix,
+                             "Weighted UniFrac" = filogenetic_diversity_unifrac_matrix_R(ps_batch, method = "wunifrac")$matrix,
+                             "Unweighted UniFrac" = filogenetic_diversity_unifrac_matrix_R(ps_batch, method = "unifrac")$matrix)
+      metadata_batch <- data.frame(sample_data(ps_batch))[labels(matriz_batch), ] %>%
+        mutate(Batch = factor(Batch))
+      set.seed(123)
+      sex <- adonis2(matriz_batch ~ Sex + response, data = metadata_batch, by = "margin")
+      set.seed(123)
+      sex_batch <- adonis2(matriz_batch ~ Sex + Batch + response, data = metadata_batch, by = "margin")
+      tibble(p_sex = sex["response", "Pr(>F)"], p_sex_batch = sex_batch["response", "Pr(>F)"])})) %>%
+  unnest(test) %>%
+  mutate(Analysis = "Beta diversity (PERMANOVA)") %>%
+  select(Analysis, moment, Metric, p_sex, p_sex_batch)
+
+Table_batch <- bind_rows(alpha_batch, beta_batch) %>%
+  mutate(across(c(p_sex, p_sex_batch), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))))
+
+Table_batch %>%
+  knitr::kable(col.names = c("Analysis", "Moment", "Metric", "Adjusted by sex", "Adjusted by sex + batch"),
+               align = "lllcc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 3, "p-value response" = 2)) %>%
+  kableExtra::column_spec(4, background = p_color(Table_batch$p_sex)) %>%
+  kableExtra::column_spec(5, background = p_color(Table_batch$p_sex_batch)) %>%
+  kableExtra::collapse_rows(columns = 1:2, valign = "top")
+```
+
+After adjusting by sex and batch, the differences between response groups at basal became significant for Observed features (p = 0.112 stratified by sex vs p = 0.022 stratified by sex and batch), Chao1 (0.174 vs 0.044) and Simpson (0.110 vs 0.033), and the difference in Shannon index was maintained (0.023 vs 0.006), so the higher alpha diversity of Responders at basal is not explained by the batch. In contrast, at post-NAT the differences were no longer significant after adjusting by batch (Shannon p = 0.035 vs 0.073; Observed features 0.054 vs 0.127), so the higher alpha diversity of Responders at post-NAT may be partly explained by the batch, as Responders were more frequently sequenced in batches 3–4. In beta diversity, the differences in community composition at post-NAT adjusted by sex (Jaccard p = 0.032 and unweighted UniFrac p = 0.041) were no longer significant after adjusting by batch (p = 0.085 and 0.132), and no differences were observed at basal with or without the adjustment by batch.
+
+## 4.Core microbiome analysis
+
+Core microbiome features are identified as taxa present in \>=70% of samples of a group with a relative abundance \>=0.1%. Each taxon is classified according to its Core Status:
+
+- **Shared Core**: taxon that meets the core criteria in both Responders and Non-responders.
+- **Core in Responders only**: taxon that meets the core criteria in Responders, and is found in 30-70% of Non-responders. It is not exclusive to Responders, as it is also present in the other group.
+- **Core in Non-responders only**: taxon that meets the core criteria in Non-responders, and is found in 30-70% of Responders. It is not exclusive to Non-responders, as it is also present in the other group.
+- **Responders Exclusive**: taxon that meets the core criteria in Responders, and is found in \<30% of Non-responders.
+- **Non-responders Exclusive**: taxon that meets the core criteria in Non-responders, and is found in \<30% of Responders.
+
+The core microbiome analysis compares the prevalence of each taxon (percentage of samples in which its relative abundance is \>0.1%), whereas ANCOM-BC2 compares its abundance. Therefore, a taxon can differ between groups in the number of patients that carry it without differing in its amount when present, which is not detected by ANCOM-BC2. Differences in prevalence between Responders and Non-responders are tested with Fisher's exact test (number of samples with relative abundance \>0.1% in each group), and p-values are adjusted for multiple comparisons with the Benjamini-Hochberg method (p adj) over the genera with relative abundance \>0.1% in at least 10% of the samples (the same prevalence filter used in ANCOM-BC2), not only those shown in the tables. Core Status categories depend on the chosen thresholds: a taxon can be labelled as exclusive while being present at lower abundance in most samples of the other group.
+
+
+### Genus
+
+#### Genus basal
+
+```{r}
+#| label: core-microbiome-analysis-genus-basal
+
+core_table_genus_basal <- core_microbiome(ps_genus_basal, prevalence_filter = 0.70, abundance_filter = 0.001)
+
+core_table_genus_basal %>%
+  arrange(fisher_p) %>%
+  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Fisher p` = fisher_p, `p adj (BH)` = fisher_p_adj, `Core Status` = core) %>%
+  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.3: Core microbiome membership at genus level. Basal") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+
+plot_core_microbiome(ps_genus_basal, title = "Bacterial Core Structure - Genus Level Basal")
+```
+
+#### Genus post-NAT
+
+```{r}
+#| label: core-microbiome-analysis-genus-pre-surgery
+
+core_table_genus_pre_surgery <- core_microbiome(ps_genus_pre_surgery, prevalence_filter = 0.70, abundance_filter = 0.001)
+
+core_table_genus_pre_surgery %>%
+  arrange(fisher_p) %>%
+  select(Taxon, prevalence_good, mean_abundance_good, prevalence_bad, mean_abundance_bad, `Fisher p` = fisher_p, `p adj (BH)` = fisher_p_adj, `Core Status` = core) %>%
+  knitr::kable(digits = 3, booktabs = TRUE, format = "html", caption = "Table 4.4: Core microbiome membership at genus level. Post-NAT") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+
+plot_core_microbiome(ps_genus_pre_surgery, title = "Bacterial Core Structure - Genus Level Post-NAT")
+```
+
+**Results.** No difference in prevalence between Responders and Non-responders remained significant after correction for multiple comparisons (minimum p adj = 0.39 at basal and 0.28 at post-NAT), so these results are exploratory. All the genera in the tables with nominal p < 0.05 were more prevalent in Responders. *Faecalibacillus* was more prevalent in Responders at both timepoints (basal 70.0% vs 30.0%, p = 0.009; post-NAT 65.2% vs 26.7%, p = 0.006; not shown in the post-NAT table, as it does not reach the 70% core threshold in either group). At basal, *Ruminiclostridium_E* was found in 80.0% of Responders and 40.0% of Non-responders (p = 0.008), but this difference was not observed at post-NAT (60.9% vs 56.7%, p = 0.79). At post-NAT, *Sutterella* was found in 73.9% of Responders and 36.7% of Non-responders (p = 0.012), although ANCOM-BC2 did not detect differences in its abundance (LFC = 0.33, q = 0.65): it differs in the number of patients that carry it, not in its amount when present. Among the genera not shown in the tables (prevalence < 70% in both groups), *Blautia_A_141780*, one of the main candidates from ANCOM-BC2, was more prevalent in Responders (basal 40.0% vs 10.0%, p = 0.017; post-NAT 39.1% vs 3.3%, p = 0.001), as was *Coprococcus_A_121497* (basal 65.0% vs 30.0%, p = 0.021; post-NAT 56.5% vs 20.0%, p = 0.009).
+
+## 5.Dysbiosis analysis
+
+Dysbiosis is evaluated through two classical ratios between dominant gut bacterial groups, calculated from relative abundances (read counts of each taxon divided by the total reads of the sample):\
+- **Firmicutes/Bacteroidetes (F/B) ratio**: calculated at phylum level. With the GTDB-based taxonomy (Greengenes2), Firmicutes is split into several phyla (Bacillota, Bacillota_A, Bacillota_B, Bacillota_C, Bacillota_G, Bacillota_I...), which are summed together, and Bacteroidetes corresponds to Bacteroidota.\
+- **Bacteroides/Prevotella (B/P) ratio**: calculated at genus level. Bacteroides includes all *Bacteroides* and *Phocaeicola* genera within the Bacteroidaceae family, as *Phocaeicola* groups species classically considered *Bacteroides* (e.g. *B. vulgatus*, *B. dorei*). Genera named *Bacteroides* outside Bacteroidaceae (e.g. *Bacteroides_F*, Lachnospiraceae) are excluded. Prevotella includes the *Prevotella* genus only (*Paraprevotella* and *Alloprevotella* are excluded).
+
+Since some samples have zero abundance of one of the groups (mainly *Prevotella*), a pseudocount of 10^-6^ is added to both numerator and denominator before calculating the ratio. This value is below the smallest non-zero relative abundance observed in the datasets (≈ 2.5 × 10^-6^, one read in the largest libraries), so it avoids dividing by zero without distorting the observed abundances. Note that, for samples in which one of the groups is absent, the ratio is not a measured value but depends on the pseudocount: e.g. a sample with a Bacteroides relative abundance of 0.25 and no Prevotella gives log10(0.25 / 10^-6^) ≈ 5.4. This explains the cluster of points around 5.4 in the Bacteroides/Prevotella plots, which corresponds to the samples without *Prevotella* (8 out of 50 at basal). This pattern is expected, as *Prevotella* tends to be either abundant or absent in the human gut. These samples are placed among those with the highest ratios whatever the pseudocount chosen, so the tests used (Wilcoxon test and Wilcoxon test stratified by sex, both based on ranks) are barely affected by its exact value. Ratios are log10-transformed and compared between Responders and Non-responders using the Wilcoxon test (unadjusted) and the Wilcoxon test stratified by sex (p-value from the approximate permutation distribution, 10,000 resamples, seed 123). To see which group drives the ratio, the relative abundance (%) of each group (numerator and denominator) is also shown and compared with the same tests.
+
+### Phylum: Firmicutes & Bacteroidetes
+
+```{r}
+#| fig-width: 17
+#| fig-height: 12
+#| label: firmicutes-bacteroidetes-ratio
+#| fig-cap: "Relative abundance (%) of Firmicutes (left) and Bacteroidetes (centre), and Firmicutes/Bacteroidetes ratio (log10, right) according to the response at basal (top) and post-NAT (bottom). Firmicutes includes all Bacillota phyla (GTDB taxonomy) and Bacteroidetes corresponds to Bacteroidota. A pseudocount of 10^-6^ was added to both relative abundances to calculate the ratio. P-values: Wilcoxon test and Wilcoxon test stratified by sex."
+
+firmicutes_bacteroidetes_ratio_basal_df <- firmicutes_bacteroidetes_ratio(ps_phylum_basal)
+plot_firmicutes_bacteroidetes_ratio_basal <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_basal_df, moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "F/B ratio - Basal")
+plot_firmicutes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Firmicutes", moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "Firmicutes - Basal")
+plot_bacteroidetes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Bacteroidetes", moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "Bacteroidetes - Basal")
+
+firmicutes_bacteroidetes_ratio_pre_surgery_df <- firmicutes_bacteroidetes_ratio(ps_phylum_pre_surgery)
+plot_firmicutes_bacteroidetes_ratio_pre_surgery <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "F/B ratio - Post-NAT")
+plot_firmicutes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Firmicutes", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "Firmicutes - Post-NAT")
+plot_bacteroidetes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Bacteroidetes", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "Bacteroidetes - Post-NAT")
+
+(plot_firmicutes_basal | plot_bacteroidetes_basal | plot_firmicutes_bacteroidetes_ratio_basal) /
+  (plot_firmicutes_pre_surgery | plot_bacteroidetes_pre_surgery | plot_firmicutes_bacteroidetes_ratio_pre_surgery)
+```
+
+### Genus: Bacteroides & Prevotella
+
+```{r}
+#| fig-width: 17
+#| fig-height: 12
+#| label: bacteroides-prevotella-ratio
+#| fig-cap: "Relative abundance (%) of Bacteroides (left) and Prevotella (centre), and Bacteroides/Prevotella ratio (log10, right) according to the response at basal (top) and post-NAT (bottom). Bacteroides includes Bacteroides and Phocaeicola genera within Bacteroidaceae; Prevotella includes the Prevotella genus only. A pseudocount of 10^-6^ was added to both relative abundances to calculate the ratio. P-values: Wilcoxon test and Wilcoxon test stratified by sex."
+
+bacteroides_prevotella_ratio_basal_df <- bacteroides_prevotella_ratio(ps_genus_basal)
+plot_bacteroides_prevotella_ratio_basal <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_basal_df, moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "B/P ratio - Basal")
+plot_bacteroides_basal <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_basal_df, taxon = "Bacteroides", moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "Bacteroides - Basal")
+plot_prevotella_basal <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_basal_df, taxon = "Prevotella", moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "Prevotella - Basal")
+
+bacteroides_prevotella_ratio_pre_surgery_df <- bacteroides_prevotella_ratio(ps_genus_pre_surgery)
+plot_bacteroides_prevotella_ratio_pre_surgery <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "B/P ratio - Post-NAT")
+plot_bacteroides_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_pre_surgery_df, taxon = "Bacteroides", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "Bacteroides - Post-NAT")
+plot_prevotella_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_pre_surgery_df, taxon = "Prevotella", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "Prevotella - Post-NAT")
+
+(plot_bacteroides_basal | plot_prevotella_basal | plot_bacteroides_prevotella_ratio_basal) /
+  (plot_bacteroides_pre_surgery | plot_prevotella_pre_surgery | plot_bacteroides_prevotella_ratio_pre_surgery)
 ```
 
 # Conclusions
