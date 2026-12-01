@@ -623,19 +623,19 @@ ggarrange(plotlist = graficos_cytometry,
 
 # Correlations
 
-Correlation analyses were performed between tissue-infiltrating lymphocytes (TILs) in the basal biopsy and the basal values of four plasma immune populations: the two populations that showed differences between response groups with the previous response grouping (KLRG1-CD28+ and CD11b+PDL1+), and the two populations closest to significance with the current grouping (LDN CXCR2-CXCR4- and CD11b+), using both Pearson and Spearman rank correlation methods. When variables exhibit outliers and deviate from a normal distribution, the Spearman correlation is preferred. While the Pearson method assesses linear relationships, Spearman evaluates monotonic associations; its calculation is not based on raw continuous values but on ranked data, determining whether changes in one variable are consistently associated with changes in another, regardless of linearity. A standard approach involves comparing results from both methods. P-values were adjusted for multiple comparisons with the FDR method, separately for each correlation method (4 populations × 6 TILs variables = 24 correlations). All the results are shown.
+Correlation analyses were performed between tissue-infiltrating lymphocytes (TILs) in the basal biopsy (CD3+, CD4+, CD8+ and CD15+ densities and CD4/CD8 ratio) and the basal values of the two plasma immune populations that differed between response groups at basal with the current grouping (KLRG1+CD28- and KLRG1-CD28+), using both Pearson and Spearman rank correlation methods. When variables exhibit outliers and deviate from a normal distribution, the Spearman correlation is preferred. While the Pearson method assesses linear relationships, Spearman evaluates monotonic associations; its calculation is not based on raw continuous values but on ranked data, determining whether changes in one variable are consistently associated with changes in another, regardless of linearity. A standard approach involves comparing results from both methods. P-values were adjusted for multiple comparisons with the FDR method, separately for each correlation method (2 populations × 5 TILs variables = 10 correlations). All the results are shown, and the significant correlations (Pearson or Spearman p \< 0.05) are plotted.
 
 ## Basal
 
-**Correlations between TILs and KLRG1-CD28+, CD11b+PDL1+, LDN CXCR2-CXCR4- and CD11b+ in the basal sample**
+**Correlations between TILs and KLRG1+CD28- and KLRG1-CD28+ in the basal sample**
 
 ```{r}
 #| label: Correlations-matrices-basal
-#| tbl-cap: Correlations between TILs and basal KLRG1-CD28+, CD11b+PDL1+, LDN CXCR2-CXCR4- and CD11b+. p FDR - p-value adjusted with the FDR method. p-values \< 0.05 are highlighted in green.
+#| tbl-cap: Correlations between TILs and basal KLRG1+CD28- and KLRG1-CD28+. p FDR - p-value adjusted with the FDR method. p-values \< 0.05 are highlighted in green.
 
-CIC_seleccion <- c("klrg1neg_cd28pos_Basal", "cd11pos_pdl1pos_Basal", "LDN_cxcr2neg_cxcr4neg_Basal", "cd11bpos_Basal")
+CIC_seleccion <- c("klrg1pos_cd28neg_Basal", "klrg1neg_cd28pos_Basal")
 
-tils_seleccion <- tils_lista[!tils_lista %in% c("infiltracion_cd3", "infiltracion_cd4", "infiltracion_cd8", "infiltracion_total", "cd3_percentil", "cd8_percentil")]
+tils_seleccion <- c("cd3_density", "cd4_density", "cd8_density", "cd15_density", "ratio_CD4_CD8")
 
 tabla_pearson_basal <- calcular_cor(
   df = corr_matrix_basal, 
@@ -683,93 +683,56 @@ tabla_combinada %>%
   kableExtra::column_spec(9, background = p_color(tabla_combinada$p_FDR_spearman))
 ```
 
-KLRG1-CD28+ showed a weak positive correlation with the CD4/CD8 ratio only with the Spearman method (rho = 0.33, p = 0.018; Pearson r = 0.11, p = 0.449). The difference between both methods is due to a few patients with very high CD4/CD8 ratios, so the Spearman correlation is the most appropriate in this case. CD11b+PDL1+, LDN CXCR2-CXCR4- and CD11b+ were not correlated with any TILs variable (all p-values > 0.05). None of the correlations remained significant after FDR adjustment.
-
-To further explore the correlation between KLRG1-CD28+ and the CD4/CD8 ratio, patients were classified according to their CD4/CD8 ratio in tertiles (Low, Intermediate and High) and in two groups according to the median (Low and High), and the basal percentage of KLRG1-CD28+ was compared between groups with the Kruskal-Wallis test (tertiles, followed by a Dunn post-hoc test if significant) and the Wilcoxon rank-sum test (median). The percentage of KLRG1-CD28+ increased progressively with the CD4/CD8 ratio (median 2.56%, 3.23% and 4.19% in the Low, Intermediate and High tertiles; 2.68% vs 3.90% below and above the median), although the differences were not statistically significant (Kruskal-Wallis p = 0.170; Wilcoxon p = 0.114). This trend is consistent with the Spearman correlation, which uses the continuous ratio and therefore has more power than the comparison between categories.
+KLRG1-CD28+ showed a weak positive correlation with the CD4/CD8 ratio only with the Spearman method (rho = 0.33, p = 0.018; Pearson r = 0.11, p = 0.449). The difference between both methods is due to a few patients with very high CD4/CD8 ratios, so the Spearman correlation is the most appropriate in this case. KLRG1+CD28- showed a weak negative correlation with CD15+ density only with the Spearman method (rho = -0.29, p = 0.034; Pearson r = -0.20, p = 0.149), and no correlation with the other TILs variables (all p-values > 0.05). None of the correlations remained significant after FDR adjustment.
 
 ```{r}
-#| label: KLRG1-ratio-CD4-CD8-groups
-#| fig-cap: Basal percentage of KLRG1-CD28+ according to the CD4/CD8 ratio in the basal biopsy. A - CD4/CD8 ratio in tertiles (Kruskal-Wallis test). B - CD4/CD8 ratio below and above the median (Wilcoxon rank-sum test). The range of the CD4/CD8 ratio in each group is shown in brackets.
+#| label: Correlations-scatter
+#| fig-cap: Significant correlations (Pearson or Spearman p \< 0.05) between basal KLRG1+CD28- and KLRG1-CD28+ and TILs in the basal biopsy. The CD4/CD8 ratio is shown in logarithmic scale due to a few patients with very high values.
 #| fig-width: 12
 #| fig-height: 6
 
-KLRG1_ratio <- corr_matrix_basal %>% 
-  select(ratio_CD4_CD8, klrg1neg_cd28pos_Basal) %>% 
-  drop_na() %>% 
-  mutate(
-    tercil = ntile(ratio_CD4_CD8, 3),
-    mediana = if_else(ratio_CD4_CD8 > median(ratio_CD4_CD8), 2, 1))
+nombres_CIC <- c("klrg1pos_cd28neg" = "KLRG1+CD28-", "klrg1neg_cd28pos" = "KLRG1-CD28+")
+nombres_TILs <- c("cd3_density" = "CD3+ density (cells/mm²)", "cd4_density" = "CD4+ density (cells/mm²)",
+                  "cd8_density" = "CD8+ density (cells/mm²)", "cd15_density" = "CD15+ density (cells/mm²)",
+                  "ratio_CD4_CD8" = "CD4/CD8 ratio (log scale)")
 
-etiquetas_grupo <- function(df, grupo, nombres){
-  df %>% 
-    group_by(.data[[grupo]]) %>% 
-    summarise(rango = paste0(nombres[dplyr::first(.data[[grupo]])], "\n(", sprintf("%.2f", min(ratio_CD4_CD8)), "-", sprintf("%.2f", max(ratio_CD4_CD8)), ")"),
-              .groups = "drop") %>% 
-    pull(rango)}
+correlaciones_significativas <- tabla_combinada %>% 
+  dplyr::filter(p_pearson < 0.05 | p_spearman < 0.05)
 
-KLRG1_ratio <- KLRG1_ratio %>% 
-  mutate(
-    tercil = factor(tercil, labels = etiquetas_grupo(KLRG1_ratio, "tercil", c("Low", "Intermediate", "High"))),
-    mediana = factor(mediana, labels = etiquetas_grupo(KLRG1_ratio, "mediana", c("Low", "High"))))
-
-kruskal_tercil <- kruskal.test(klrg1neg_cd28pos_Basal ~ tercil, data = KLRG1_ratio)
-wilcox_mediana <- wilcox.test(klrg1neg_cd28pos_Basal ~ mediana, data = KLRG1_ratio)
-
-if (kruskal_tercil$p.value < 0.05) {
-  post_hoc_tercil <- KLRG1_ratio %>%
-    rstatix::dunn_test(klrg1neg_cd28pos_Basal ~ tercil, p.adjust.method = "fdr")
-  post_hoc_tercil}
-
-grafico_ratio <- function(df, grupo, p_valor, test, colores){
-  ggplot(df, aes(x = .data[[grupo]], y = klrg1neg_cd28pos_Basal, fill = .data[[grupo]])) +
-    geom_boxplot(outlier.shape = NA, alpha = 0.7, color = "grey30") +
-    geom_jitter(width = 0.15, size = 2.5, alpha = 0.6, color = "black") +
-    scale_fill_manual(values = colores) +
-    labs(x = "CD4/CD8 ratio", y = "Basal %KLRG1-CD28+ \n(from single viable cells)",
-         subtitle = paste0(test, " p = ", sprintf("%.3f", p_valor))) +
+grafico_dispersion <- function(cic, tils, r, p_r, rho, p_rho, n){
+  grafico <- corr_matrix_basal %>% 
+    select(x = all_of(tils), y = all_of(paste0(cic, "_Basal"))) %>% 
+    drop_na() %>% 
+    ggplot(aes(x = x, y = y)) +
+    geom_point(size = 2.5, alpha = 0.7, color = "#2171B5") +
+    labs(x = nombres_TILs[[tils]], y = paste0("Basal %", nombres_CIC[[cic]], " \n(from single viable cells)"),
+         subtitle = paste0("Pearson r = ", sprintf("%.2f", r), ", p = ", sprintf("%.3f", p_r),
+                           "\nSpearman rho = ", sprintf("%.2f", rho), ", p = ", sprintf("%.3f", p_rho),
+                           " (n = ", n, ")")) +
     theme_classic() +
     theme(
-      legend.position = "none",
       axis.text.x     = element_text(family = "Avenir Next", size = 13),
       axis.text.y     = element_text(family = "Avenir Next", size = 13),
       axis.title      = element_text(family = "Avenir Next", size = 14, face = "bold"),
-      plot.subtitle   = element_text(family = "Avenir Next", size = 13))}
+      plot.subtitle   = element_text(family = "Avenir Next", size = 13))
+  if (tils == "ratio_CD4_CD8") grafico <- grafico + scale_x_log10()
+  grafico}
 
-set.seed(123)
-A <- grafico_ratio(KLRG1_ratio, "tercil", kruskal_tercil$p.value, "Kruskal-Wallis", c("#C6DBEF", "#6BAED6", "#2171B5"))
-B <- grafico_ratio(KLRG1_ratio, "mediana", wilcox_mediana$p.value, "Wilcoxon", c("#C6DBEF", "#2171B5"))
+graficos_dispersion <- purrr::pmap(
+  list(correlaciones_significativas$CIC, correlaciones_significativas$TILS,
+       correlaciones_significativas$r_pearson, correlaciones_significativas$p_pearson,
+       correlaciones_significativas$rho_spearman, correlaciones_significativas$p_spearman,
+       correlaciones_significativas$n),
+  grafico_dispersion)
 
-ggarrange(A, B,
-          labels = c("A", "B"),
-          ncol = 2, nrow = 1)
-```
-
-```{r}
-#| label: KLRG1-ratio-CD4-CD8-scatter
-#| fig-cap: Correlation between the basal percentage of KLRG1-CD28+ and the CD4/CD8 ratio in the basal biopsy as a continuous variable (Spearman correlation). The CD4/CD8 ratio is shown in logarithmic scale due to a few patients with very high values.
-#| fig-width: 7
-#| fig-height: 6
-
-spearman_ratio <- cor.test(KLRG1_ratio$ratio_CD4_CD8, KLRG1_ratio$klrg1neg_cd28pos_Basal, method = "spearman", exact = FALSE)
-
-ggplot(KLRG1_ratio, aes(x = ratio_CD4_CD8, y = klrg1neg_cd28pos_Basal)) +
-  geom_point(size = 2.5, alpha = 0.7, color = "#2171B5") +
-  scale_x_log10() +
-  labs(x = "CD4/CD8 ratio (log scale)", y = "Basal %KLRG1-CD28+ \n(from single viable cells)",
-       subtitle = paste0("Spearman rho = ", sprintf("%.2f", spearman_ratio$estimate),
-                         ", p = ", sprintf("%.3f", spearman_ratio$p.value),
-                         " (n = ", nrow(KLRG1_ratio), ")")) +
-  theme_classic() +
-  theme(
-    axis.text.x     = element_text(family = "Avenir Next", size = 13),
-    axis.text.y     = element_text(family = "Avenir Next", size = 13),
-    axis.title      = element_text(family = "Avenir Next", size = 14, face = "bold"),
-    plot.subtitle   = element_text(family = "Avenir Next", size = 13))
+ggarrange(plotlist = graficos_dispersion,
+          labels = LETTERS[seq_along(graficos_dispersion)],
+          ncol = 2, nrow = ceiling(length(graficos_dispersion) / 2))
 ```
 
 ```{r}
 #| label: Correlation-TILs-cytometry
-#| fig-cap: Correlations between TILs and basal KLRG1-CD28+, CD11b+PDL1+, LDN CXCR2-CXCR4- and CD11b+. First graph Pearson. Second graph spearman. Coefficients are shown in each cell (* p < 0.05).
+#| fig-cap: Correlations between TILs and basal KLRG1+CD28- and KLRG1-CD28+. First graph Pearson. Second graph spearman. Coefficients are shown in each cell (* p < 0.05).
 #| fig-width: 15
 #| fig-height: 6
 
@@ -832,7 +795,7 @@ ggarrange(A, B,
 
 ## ISB Category
 
-Because ISB (immune score from biopsy) percentage is categorized in three groups, the associations of this score with basal KLRG1-CD28+, CD11b+PDL1+, LDN CXCR2-CXCR4- and CD11b+ were evaluated with Kruskal test. When the Kruskal test was statistically significant, a Dunn post-hoc test was performed. None of the populations differed between ISB categories: KLRG1-CD28+ (p = 0.757), CD11b+PDL1+ (p = 0.324), LDN CXCR2-CXCR4- (p = 0.722) and CD11b+ (p = 0.949).
+Because ISB (immune score from biopsy) percentage is categorized in three groups, the associations of this score with basal KLRG1+CD28- and KLRG1-CD28+ were evaluated with the Kruskal-Wallis test. When the Kruskal-Wallis test was statistically significant, a Dunn post-hoc test was performed. Neither population differed between ISB categories (n = 52; 12 ISB low, 24 intermediate and 16 high). KLRG1+CD28- showed a non-significant increasing trend from ISB low to ISB high (median 4.11%, 5.82% and 10.0%; p = 0.154), and KLRG1-CD28+ was similar between categories (median 3.67%, 3.79% and 2.68%; p = 0.757).
 
 ```{r}
 recto_ISB <- recto_DB %>% 
@@ -877,9 +840,9 @@ if (length(celulas_significativas) > 0) {
 
 ```{r}
 #| label: Correlation-ICI-ISBCat
-#| fig-cap: Basal KLRG1-CD28+, CD11b+PDL1+, LDN CXCR2-CXCR4- and CD11b+ according to the ImmunoScore from biopsy (ISB) category.
+#| fig-cap: Basal KLRG1+CD28- and KLRG1-CD28+ according to the ImmunoScore from biopsy (ISB) category (Kruskal-Wallis test).
 #| fig-width: 10
-#| fig-height: 10
+#| fig-height: 6
 
 ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
   geom_boxplot(outlier.shape = NA, alpha = 0.7) + 
@@ -887,7 +850,7 @@ ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
   facet_wrap(~ Cells, scales = "free_y") + 
   theme_minimal() +
   labs(
-    title = "Basal KLRG1-CD28+, CD11b+PDL1+, LDN CXCR2-CXCR4- and CD11b+ by ISB Category",
+    title = "Basal KLRG1+CD28- and KLRG1-CD28+ by ISB Category",
     x = "ISB Category",
     y = "% of Circulating Immune Cells"
   ) +
