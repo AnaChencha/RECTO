@@ -191,7 +191,8 @@ Table_general <- recto_DB %>%
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_overall() %>% 
-  add_p() 
+  add_p(test = all_categorical() ~ "fisher.test",
+        test.args = all_categorical() ~ list(workspace = 2e7)) 
 Table_general
 ```
 
@@ -3064,7 +3065,7 @@ ggarrange(roc_comparison("Set 2a - without volume change"), roc_comparison("Set 
 
 **Basal CEA.** Basal CEA was lower in Responders (median 2 vs 4 ng/mL, p = 0.006), and high CEA according to smoking status was less frequent in Responders (6% vs 31%, p = 0.044). In Firth's logistic regression, lower basal CEA was associated with being a Responder (OR 0.27 per unit of log(CEA + 1), p = 0.004), and this association did not change after adjusting for MRI tumour volume and smoking status (OR 0.26–0.27, p ≤ 0.010 in all the models), so it does not seem to be explained by these factors. CEA after neoadjuvant therapy was only available in 22 patients and did not differ between groups.
 
-**Other variables.** Basal glucose was lower in Responders (median 85 vs 93 mg/dL, p = 0.020), and obesity (BMI ≥ 30) was more frequent in Responders (56% vs 27%, p = 0.034), although the BMI categories as a whole did not differ (p = 0.13). The rest of the clinical and tumour characteristics at diagnosis (TNM, EMVI, MMR status, sex, age, blood counts, NLR) did not differ between groups.
+**Other variables.** Basal glucose was lower in Responders (median 85 vs 93 mg/dL, p = 0.020), and obesity (BMI ≥ 30) was more frequent in Responders (56% vs 27%, p = 0.043), although the BMI categories as a whole did not differ (p = 0.13). The rest of the clinical and tumour characteristics at diagnosis (TNM, EMVI, MMR status, sex, age, blood counts, NLR) did not differ between groups.
 
 ## MRI and endoscopy
 
