@@ -32,7 +32,6 @@ Volumen_RM <- read_xlsx(
 tils <- read_xlsx(
   here("Docs", "Grupos_Comparativa_densidad.xlsx"))
 
-
 #Excluidos desde el incio: BT1132 que rechaza cirugía y se pierde seguimiento, BT963 y BT1093 exitus prematuro
 
 #BD general -----------
@@ -61,6 +60,18 @@ recto <- Recto %>%
     relapse = case_when(
       is.na(relapse_type) ~ "no",
       .default = "yes")
+  ) %>% 
+  
+  #Recategorizar localizacion
+  
+  mutate(
+    localizacion = case_when(
+      localizacion == "1.inferior" ~ "lower",
+      localizacion == "2.medio_inferior" ~"lower", 
+      localizacion == "3.medio" ~ "middle",
+      localizacion == "4.medio_alt" ~ "middle",
+      localizacion == "5.superior" ~ "upper"
+    )
   ) %>% 
   
   #Generar los grupos "Non-responders" y "Responders"
@@ -326,7 +337,3 @@ recto_DB <- recto_DB %>%
 
 #Dataset RECTO-----
 writexl::write_xlsx(recto_DB, here("Datasets_response2", "Recto_DB.xlsx"))
-
-recto_DB %>% count(mandard, relapse, response)
-
-recto_DB %>% count(response)
