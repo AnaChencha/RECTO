@@ -194,7 +194,8 @@ Table_general <- recto_DB %>%
   tbl_summary(by = Response, type = list(where(is.numeric) ~ "continuous",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_overall() %>% 
-  add_p() 
+  add_p(test = all_categorical() ~ "fisher.test",
+        test.args = all_categorical() ~ list(workspace = 2e7)) 
 Table_general
 ```
 
@@ -2683,7 +2684,7 @@ In this subanalysis, the "Responders" group includes TRG 1 and TRG 2 patients wh
 
 **Treatment scheme.** The treatment scheme no longer differs between groups: 77% of Responders received the RAPIDO scheme, compared with 58% of Non-responders (p = 0.12). Therefore, the treatment scheme is a weaker confounder than in the main analysis.
 
-**Basal CEA.** Basal CEA was lower in Responders (median 2 vs 4 ng/mL, p = 0.021). In Firth's logistic regression, lower basal CEA was associated with being a Responder (OR 0.46 per unit of log(CEA + 1), p = 0.015), and this association did not change after adjusting for MRI tumour volume and smoking status (OR 0.46–0.51, p ≤ 0.040 in all the models). High CEA according to smoking status was less frequent in Responders, although not significantly (12% vs 32%, p = 0.063).
+**Basal CEA.** Basal CEA was lower in Responders (median 2 vs 4 ng/mL, p = 0.021). In Firth's logistic regression, lower basal CEA was associated with being a Responder (OR 0.46 per unit of log(CEA + 1), p = 0.015), and this association did not change after adjusting for MRI tumour volume and smoking status (OR 0.46–0.51, p ≤ 0.040 in all the models). High CEA according to smoking status was less frequent in Responders, although not significantly (12% vs 32%, p = 0.111).
 
 **Other variables.** The rest of the clinical and tumour characteristics at diagnosis did not differ between groups.
 
@@ -2717,7 +2718,7 @@ The following table summarises the results that change between the response grou
 |---|---|---|---|
 | Treatment scheme (RAPIDO) | 89% vs 56%, p = 0.029 | 77% vs 58%, p = 0.12 | **Lost** (lower confounding) |
 | Basal CEA | 2 vs 4 ng/mL, p = 0.006; Firth OR 0.27, p = 0.004 | 2 vs 4 ng/mL, p = 0.021; Firth OR 0.46, p = 0.015 | Maintained (weaker) |
-| High basal CEA | 6% vs 31%, p = 0.044 | 12% vs 32%, p = 0.063 | **Lost** |
+| High basal CEA | 6% vs 31%, p = 0.044 | 12% vs 32%, p = 0.111 | **Lost** |
 | Kappa MRI | 0.32, p = 0.013 | 0.32, p = 0.015 | Maintained |
 | Kappa endoscopy | 0.13, p = 0.34 | 0.37, p = 0.002 | **Gained** |
 | Kappa composite response | 0.31, p = 0.017 | 0.30, p = 0.020 | Maintained |
