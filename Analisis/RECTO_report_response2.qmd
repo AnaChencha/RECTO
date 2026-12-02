@@ -2622,6 +2622,59 @@ corr_candidates %>%
         axis.text.y = element_text(size = 11))
 ```
 
+```{r}
+#| label: tbl-data-integration-vif
+#| tbl-cap: "Variance inflation factor (VIF) of the variables of each candidate set. Set 1 includes the CD4/CD8 ratio and Set 2 the low ISB, combined with the composite response, the presence of Blautia_A, the MRI diffusion kurtosis and the MRI volume change (a), the CD11b+PDL1+ change (b) or both (c). VIF values above 5 indicate collinearity."
+
+vif_table <- function(vars, time_point) {
+  df_vif <- data_integration %>%
+    select(good, all_of(vars)) %>%
+    drop_na()
+  vif_values <- car::vif(glm(reformulate(vars, "good"), data = df_vif, family = binomial))
+  data.frame(`Candidate set` = time_point,
+             Variable = var_labels[names(vif_values)],
+             n = nrow(df_vif),
+             VIF = round(vif_values, 2),
+             check.names = FALSE, row.names = NULL)}
+
+candidate_sets <- list(
+  "Set 1a - CD4/CD8 ratio + MRI volume change"                  = c("composite", "log_ratio_CD4_CD8", "volume_change", "blautia_basal", "difusion_curtosis1"),
+  "Set 1b - CD4/CD8 ratio + CD11b+PDL1+ change"                 = c("composite", "log_ratio_CD4_CD8", "cd11_change", "blautia_basal", "difusion_curtosis1"),
+  "Set 1c - CD4/CD8 ratio + MRI volume and CD11b+PDL1+ changes" = c("composite", "log_ratio_CD4_CD8", "volume_change", "cd11_change", "blautia_basal", "difusion_curtosis1"),
+  "Set 2a - ISB low + MRI volume change"                        = c("composite", "ISB_low", "volume_change", "blautia_basal", "difusion_curtosis1"),
+  "Set 2b - ISB low + CD11b+PDL1+ change"                       = c("composite", "ISB_low", "cd11_change", "blautia_basal", "difusion_curtosis1"),
+  "Set 2c - ISB low + MRI volume and CD11b+PDL1+ changes"       = c("composite", "ISB_low", "volume_change", "cd11_change", "blautia_basal", "difusion_curtosis1"))
+
+imap_dfr(candidate_sets, vif_table) %>%
+  kable(booktabs = TRUE, format = "html", align = "llcc", row.names = FALSE) %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::collapse_rows(columns = 1, valign = "top")
+```
+
+The composite response and the complete or near-complete response by MRI were identical in our cohort (rho = 1.00), as none of the patients with a complete or near-complete response by MRI had a partial response by endoscopy. The composite response was selected as the reference, as it combines both clinical assessments; the response by endoscopy alone was not included in the candidate sets, as it was available for fewer patients (53) and it is already part of the composite response. The TIL variables were highly correlated with each other (CD8+ density and ISB, rho = 0.85; CD8+ density and CD4/CD8 ratio, rho = -0.82; ISB and low ISB, rho = -0.78), as the ISB is calculated from the CD3+ and CD8+ densities, so only one of them was included in each candidate set: the CD4/CD8 ratio (Set 1) or the low ISB (Set 2). Each of them was combined with the composite response, the basal candidates that were not correlated with the TILs (presence of *Blautia_A* and MRI diffusion kurtosis) and the MRI volume change (a), the CD11b+PDL1+ change (b) or both (c). The rest of the candidates were weakly correlated (|rho| ≤ 0.40), and the VIF was below 1.8 in all the candidate sets, so no relevant collinearity was observed.
+
+## Selected models
+
+The composite response by MRI and endoscopy was used as the reference model, as it is the clinical assessment of the response at the end of neoadjuvant therapy. Within each candidate set, the variables were evaluated alone and combined in pairs (a maximum of two variables per model), to identify the combinations with the best discrimination and to evaluate whether the biomarkers improve the composite response. Models included in more than one candidate set are only shown in the first one, so Set 2c does not add new models. The models were compared according to the optimism-corrected AUC.
+
+```{r}
+#| label: tbl-data-integration-models
+#| tbl-cap: "Firth's logistic regression models to predict being a Responder. OR: odds ratio of being a Responder per unit of each variable with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC LOOCV: AUC of the leave-one-out cross-validation predictions (not informative for a single binary variable). AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples."
+
+#Cada set: variables solas y en pares; los modelos repetidos entre sets solo se muestran la primera vez
+models_sets <- imap_dfr(candidate_sets, function(vars, set) {
+  tibble(set = set, vars = c(as.list(vars), combn(vars, 2, simplify = FALSE)))}) %>%
+  mutate(key = map_chr(vars, ~ paste(sort(.x), collapse = "+"))) %>%
+  distinct(key, .keep_all = TRUE)
+
+firth_models <- map2(models_sets$vars, models_sets$set, ~ firth_model_eval(data_integration, .x, time_point = .y))
+
+firth_models_table(firth_models, var_labels)
+```
+
 # Conclusions
 
 In this subanalysis, the "Responders" group includes TRG 1 and TRG 2 patients who have not relapsed and W&W patients with at least 1 year of follow-up (26 Responders and 33 Non-responders), whereas in the main analysis (RECTO_report_final) TRG 2 patients were included in the "Non-responders" group (18 Responders and 41 Non-responders). In addition, in the Kappa analysis, a 'near-complete' response by MRI or endoscopy was considered as Responder, and the composite response also includes the patients with a 'near-complete' response in both tests.
