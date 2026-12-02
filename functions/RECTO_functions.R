@@ -2548,10 +2548,12 @@ firth_model_eval <- function(df, vars, outcome = "good", time_point = "", B = 50
 
 
 #Tabla de modelos de Firth (una fila por variable)
-firth_models_table <- function(models_list, var_labels, caption = "") {
+#auc_min: si no es NULL, resalta en verde los modelos con AUC optimism-corrected > auc_min y todas las variables con p < 0.05
+firth_models_table <- function(models_list, var_labels, caption = "", auc_min = NULL) {
   df_table <- map_dfr(models_list, function(m) {
-    m$coefs %>% 
+    m$coefs %>%
       mutate(
+        selected     = !is.null(auc_min) && m$auc_optcorr > auc_min && all(m$coefs$P_val < 0.05),
         `Candidate set` = m$time_point,
         Model        = paste(var_labels[m$vars], collapse = " + "),
         `n (Responders)`   = paste0(m$n, " (", m$n_good, ")"),
@@ -2562,17 +2564,18 @@ firth_models_table <- function(models_list, var_labels, caption = "") {
         AUC          = round(m$auc, 2),
         `AUC LOOCV`  = round(m$auc_loocv, 2),
         `AUC optimism-corrected` = round(m$auc_optcorr, 2))}) %>% 
-    select(`Candidate set`, Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, AUC, `AUC LOOCV`, `AUC optimism-corrected`)
+    select(`Candidate set`, Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, AUC, `AUC LOOCV`, `AUC optimism-corrected`, selected)
   
   #El candidate set va como cabecera de grupo y las columnas de cada modelo se fusionan por modelo (target = 1),
   #para que no se unan celdas con el mismo valor de modelos distintos
   df_table %>%
-    select(-`Candidate set`) %>%
+    select(-`Candidate set`, -selected) %>%
     kable(booktabs = TRUE, format = "html", align = "llllccccc", caption = caption, row.names = FALSE) %>%
     kableExtra::kable_styling(
       bootstrap_options = c("striped", "hover", "condensed", "responsive"),
       full_width = FALSE, position = "center", font_size = 11) %>%
     kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>% 
+    {if (any(df_table$selected)) kableExtra::row_spec(., which(df_table$selected), background = "#C7E9C0") else .} %>% 
     kableExtra::collapse_rows(columns = c(1:2, 6:9), target = 1, valign = "middle") %>%
     kableExtra::pack_rows(index = table(factor(df_table$`Candidate set`, levels = unique(df_table$`Candidate set`))), indent = FALSE)}
 
