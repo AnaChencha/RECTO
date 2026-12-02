@@ -2588,6 +2588,40 @@ univariate_table %>%
 
 Among the basal variables, a higher ISB (OR 1.30 per 10%, p = 0.007), a higher CD8+ density (OR 1.13 per 100 cells/mm^2^, p = 0.031), a lower CD4/CD8 ratio (OR 0.48 per unit of log ratio, p = 0.042), the presence of *Blautia_A* (OR 4.07, p = 0.016) and a lower MRI diffusion kurtosis (OR 0.65, p = 0.045) were associated with being a Responder, whereas ISB low was associated with being a Non-responder (OR 0.14, p = 0.004), with AUCs between 0.64 and 0.74. High basal CEA (OR 0.30, p = 0.068), EMVI (OR 0.34, p = 0.077), KLRG1-CD28+ (OR 0.80 per percentage point, p = 0.058), KLRG1+CD28- (OR 1.09 per percentage point, p = 0.067), the Shannon index (p = 0.084) and the CD3+ density (p = 0.097) were close to significance. After neoadjuvant therapy, the complete or near-complete response by endoscopy (OR 8.19, p = 0.002) and by MRI (OR 3.82, p = 0.016), the composite response (OR 3.53, p = 0.022), a greater reduction of the MRI tumour volume (OR 0.69 per 10% of volume change, p = 0.031) and a smaller increase of CD11b+PDL1+ (OR 0.69 per unit of log2 ratio, p = 0.039) and of LDN CXCR2-CXCR4- (OR 0.59, p = 0.037; 28 patients) were associated with the response.
 
+## Collinearity
+
+The variables associated with the response (p \< 0.05) were evaluated for collinearity before combining them, using the Spearman correlation between each pair of variables. Variables that measure the same information (|rho| \> 0.7) should not be included in the same model, and only one of them was selected. The change of LDN CXCR2-CXCR4- was not considered as a candidate, as it was only available for 28 patients (11 Responders).
+
+```{r}
+#| label: data-integration-collinearity
+#| fig-cap: "Spearman correlation between the variables associated with the response in the univariate analysis (p < 0.05). The change of LDN CXCR2-CXCR4- was not considered as a candidate, as it was only available for 28 patients."
+#| fig-width: 10
+#| fig-height: 9
+
+candidates_integration <- univariate_integration %>%
+  filter(P_val < 0.05, Variable != "ldn_change") %>%
+  pull(Variable)
+
+corr_candidates <- cor(data_integration[candidates_integration], use = "pairwise.complete.obs", method = "spearman")
+dimnames(corr_candidates) <- list(var_labels[candidates_integration], var_labels[candidates_integration])
+
+corr_candidates %>%
+  as.data.frame() %>%
+  rownames_to_column("Var1") %>%
+  pivot_longer(-Var1, names_to = "Var2", values_to = "rho") %>%
+  mutate(Var1 = factor(Var1, levels = var_labels[candidates_integration]),
+         Var2 = factor(Var2, levels = rev(var_labels[candidates_integration]))) %>%
+  ggplot(aes(x = Var1, y = Var2, fill = rho)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = sprintf("%.2f", rho)), size = 3.5) +
+  scale_fill_gradient2(low = "#2166AC", mid = "white", high = "#B2182B", midpoint = 0,
+                       limits = c(-1, 1), name = "Spearman rho") +
+  labs(x = "", y = "") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 11),
+        axis.text.y = element_text(size = 11))
+```
+
 # Conclusions
 
 In this subanalysis, the "Responders" group includes TRG 1 and TRG 2 patients who have not relapsed and W&W patients with at least 1 year of follow-up (26 Responders and 33 Non-responders), whereas in the main analysis (RECTO_report_final) TRG 2 patients were included in the "Non-responders" group (18 Responders and 41 Non-responders). In addition, in the Kappa analysis, a 'near-complete' response by MRI or endoscopy was considered as Responder, and the composite response also includes the patients with a 'near-complete' response in both tests.
