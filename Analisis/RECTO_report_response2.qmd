@@ -514,7 +514,7 @@ cytometry_wilcox <- cytometry_B_PT %>%
 Table_cytometry <- cytometry_medianas %>%
   left_join(cytometry_wilcox, by = c("moment", "Cells")) %>%
   mutate(across(c(p.value, p.value_strat, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))),
-         Cells = factor(Cells, levels = unique(cytometry_long$Cells))) %>%
+         Cells = factor(Cells, levels = sort(unique(cytometry_long$Cells)))) %>%
   pivot_wider(names_from = moment,
               values_from = c(`Non-responders`, Responders, p.value, p.value_strat, p.adjust),
               names_glue = "{moment}_{.value}",
@@ -574,7 +574,7 @@ citometria_cambios_BvsPT <- changes_BvsPT %>%
 Table_cambios <- cambios_medianas %>%
   left_join(citometria_cambios_BvsPT, by = "Cells") %>%
   mutate(across(c(p.value, p.adjust), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", .x))),
-         Cells = factor(Cells, levels = unique(cytometry_long$Cells))) %>%
+         Cells = factor(Cells, levels = sort(unique(cytometry_long$Cells)))) %>%
   arrange(Cells)
 
 Table_cambios %>%
