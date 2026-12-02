@@ -2421,6 +2421,173 @@ Table_nuria_cambios %>%
 
 **Results.** The three species were present in our cohort, but at very low relative abundances (medians below 0.05% for each species). No differences were found between Responders and Non-responders, neither for each species separately nor all together, at basal or post-NAT (all p-adjusted \> 0.2). At basal, *P. micra* was more frequently detected in Responders (12/20 vs 11/30; p = 0.068, p-adjusted = 0.212). Regarding the change between basal and post-NAT, *P. micra* (median log2 ratio -4.80 vs 0.00; p = 0.029) and *B. fragilis* (-0.58 vs 0.00; p = 0.050) decreased more in Responders, but neither was significant after adjusting for multiple comparisons (p-adjusted = 0.099 for both). These differences are mainly driven by the absence of the species in many Non-responders at both moments (change = 0) and by their higher basal prevalence in Responders: *P. micra* was detected in 11/19 Responders at basal and in 2/19 at post-NAT, compared with 11/28 and 4/28 Non-responders; *B. fragilis* in 13/19 and 10/19 Responders, compared with 11/28 and 10/28 Non-responders. Therefore, no clear signal was found for these species. Two limitations should be considered: the 16S rRNA sequencing has a limited resolution at species level (especially for *Fusobacterium*), and these low-abundance species are usually studied in tumour tissue or by qPCR, which are more sensitive.
 
+# Data integration
+
+**This is an exploratory analysis.** The aim was to evaluate whether a small number of biomarkers, measured with different techniques, could identify, alone or combined, the patients who will respond to neoadjuvant therapy.
+
+**Statistical model.** Firth's penalized logistic regression (R package logistf) was used, as it reduces the overestimation of the coefficients of the standard logistic regression when the number of events is small. The discrimination of each model was evaluated with the AUC, and internally validated with leave-one-out cross-validation (AUC LOOCV) and with the optimism-corrected AUC (500 bootstrap samples). With 20–26 Responders, depending on the variables available for each patient, and following the recommendation of around 10 events per variable, models included **a maximum of two variables**.
+
+## Supplementary table
+
+The clinical variables and the variables derived from the results of this report (MRI, TILs, cytometry and microbiota) were evaluated with univariate Firth's logistic regression. Basal variables can be measured before treatment, whereas post-NAT variables are only available after neoadjuvant therapy. Basal CEA was evaluated as high or normal according to the reference range for smokers and non-smokers. The MRI tumour volume and the CD4/CD8 ratio were log-transformed, due to their skewed distributions. The changes of the cytometry populations are the log2 ratios (Post-NAT/Basal) of the section "Changes Basal vs Post-NAT"; the change of LDN CXCR2-CXCR4- was included to explore the data, although it was only available for 28 patients (11 Responders). The microbiota variables were the presence (at least one read) of *Blautia_A_141780*, the only genus differentially abundant by ANCOM-BC2 at both timepoints and with and without adjustment by batch whose prevalence was also significantly higher in the group in which it was enriched (Responders), the relative abundance of Firmicutes (phylum) and the alpha diversity at ASV level (rarefied data). For binary variables, the OR compares the presence of the characteristic with its absence (reference category). The following variables were recategorized as binary variables:
+
+-   **Current smoker**: current smokers compared with non-smokers and former smokers (reference), as the reference range of CEA only differs in current smokers.
+-   **Alcohol consumption**: alcohol consumers compared with non-consumers and former consumers (reference).
+-   **Low rectal tumour**: tumours located in the lower rectum (lower and middle-lower) compared with middle and upper tumours (reference).
+-   **cT4**: cT4 tumours compared with cT2-T3 tumours (reference).
+-   **ISB low**: low ImmunoScore from biopsy (ISB) compared with intermediate and high ISB (reference), as most Responders had an intermediate ISB and the association was not linear across the three categories.
+-   **MRI and endoscopic response**: complete or near-complete response compared with partial response (reference), as in the Kappa analysis of this subanalysis.
+
+Mismatch repair status (MMR), clinical nodal stage (cN) and mucinous histology were not included, as they were not informative in our cohort: all patients with available data were pMMR, only 2 patients were cN0, and the 3 mucinous tumours were all Non-responders.
+
+```{r}
+#| label: data-integration-df
+
+var_labels <- c(
+  male               = "Male sex",
+  age                = "Age at diagnosis (per 10 years)",
+  bmi                = "BMI (kg/m2)",
+  alcohol_yes        = "Alcohol consumption",
+  smoker             = "Current smoker",
+  cT4                = "cT4 (vs cT2-T3)",
+  low_tumour         = "Low rectal tumour",
+  mrf                = "Involved margin",
+  emvi               = "EMVI",
+  sphincter          = "Sphincter involvement",
+  CEA_high           = "High CEA basal (according to smoking)",
+  difusion_mean1     = "MRI diffusion mean (per 100)",
+  difusion_median1   = "MRI diffusion median (per 100)",
+  difusion_simetria1 = "MRI diffusion symmetry",
+  difusion_curtosis1 = "MRI diffusion kurtosis",
+  log_volume_1       = "log(MRI tumour volume, cm3)",
+  cd3_density        = "CD3+ density (per 100 cells/mm2)",
+  cd4_density        = "CD4+ density (per 100 cells/mm2)",
+  cd8_density        = "CD8+ density (per 100 cells/mm2)",
+  cd15_density       = "CD15+ density (per 100 cells/mm2)",
+  log_ratio_CD4_CD8  = "log(CD4/CD8 ratio)",
+  ISB_percentage     = "ISB (per 10%)",
+  ISB_low            = "ISB low (vs intermediate-high)",
+  klrg1_basal        = "KLRG1-CD28+ basal (%)",
+  klrg1pos_basal     = "KLRG1+CD28- basal (%)",
+  cd11_basal         = "CD11b+PDL1+ basal (%)",
+  blautia_basal      = "Blautia_A present (basal)",
+  firmicutes_basal   = "Firmicutes basal (per 10%)",
+  shannon_basal      = "Shannon index basal (ASV)",
+  observed_basal     = "Observed ASVs basal (per 100)",
+  RM_response        = "Complete or near-complete response by MRI",
+  endo_response      = "Complete or near-complete response by endoscopy",
+  composite          = "Composite response (MRI and endoscopy)",
+  volume_change      = "MRI volume change (per 10%)",
+  difusion_mean2     = "MRI diffusion mean post-NAT (per 100)",
+  dif_mean_por       = "MRI diffusion mean change (per 10%)",
+  cd11_postNAT       = "CD11b+PDL1+ post-NAT (%)",
+  cd11_change        = "CD11b+PDL1+ change (log2 ratio)",
+  ldn_change         = "LDN CXCR2-CXCR4- change (log2 ratio)")
+
+vars_basal <- names(var_labels)[1:30]
+vars_postNAT <- names(var_labels)[31:39]
+
+cytometry_integration <- cytometry_long %>%
+  filter(Cells %in% c("klrg1neg_cd28pos", "klrg1pos_cd28neg", "cd11pos_pdl1pos"), moment %in% c("Basal", "Post_NAT")) %>%
+  mutate(variable = paste0(case_when(Cells == "klrg1neg_cd28pos" ~ "klrg1",
+                                     Cells == "klrg1pos_cd28neg" ~ "klrg1pos",
+                                     TRUE ~ "cd11"),
+                           "_", if_else(moment == "Basal", "basal", "postNAT"))) %>%
+  select(codigo_BB, variable, per) %>%
+  pivot_wider(names_from = variable, values_from = per) %>%
+  left_join(cytometry_changes %>%
+              filter(Cells %in% c("cd11pos_pdl1pos", "LDN_cxcr2neg_cxcr4neg")) %>%
+              mutate(variable = if_else(Cells == "cd11pos_pdl1pos", "cd11_change", "ldn_change")) %>%
+              select(codigo_BB, variable, log2_ratio) %>%
+              pivot_wider(names_from = variable, values_from = log2_ratio),
+            by = "codigo_BB")
+
+blautia_taxa <- taxa_names(ps_genus_basal)[tax_table(ps_genus_basal)[, "Genus"] == "Blautia_A_141780"]
+
+phylum_rel_basal <- transform_sample_counts(ps_phylum_basal, function(x) x / sum(x) * 100)
+firmicutes_taxa <- taxa_names(phylum_rel_basal)[grepl("^Bacillota|^Firmicutes", tax_table(phylum_rel_basal)[, "Phylum"])]
+
+alpha_basal <- estimate_richness(ps_ASVs_basal_rarefied, measures = c("Observed", "Shannon"))
+
+microbiota_integration <- data.frame(
+  codigo_BB     = sample_data(ps_genus_basal)$patient_id,
+  blautia_basal = as.integer(colSums(abundances(ps_genus_basal)[blautia_taxa, , drop = FALSE]) > 0)) %>%
+  full_join(data.frame(
+    codigo_BB        = sample_data(phylum_rel_basal)$patient_id,
+    firmicutes_basal = colSums(abundances(phylum_rel_basal)[firmicutes_taxa, , drop = FALSE]) / 10),
+    by = "codigo_BB") %>%
+  full_join(data.frame(
+    codigo_BB      = sample_data(ps_ASVs_basal_rarefied)$patient_id,
+    shannon_basal  = alpha_basal$Shannon,
+    observed_basal = alpha_basal$Observed / 100),
+    by = "codigo_BB")
+
+data_integration <- recto_DB %>%
+  drop_na(response) %>%
+  transmute(
+    codigo_BB, response, CEA_1,
+    good          = as.integer(response == "Responders"),
+    male          = as.integer(sexo == "Male"),
+    age           = edad_diagnostico / 10,
+    bmi           = IMC,
+    alcohol_yes   = case_when(alcohol == "1.si" ~ 1, !is.na(alcohol) ~ 0),
+    smoker        = case_when(tabaco == "1.si" ~ 1, !is.na(tabaco) ~ 0),
+    cT4           = case_when(TNM_cT == "T4" ~ 1, !is.na(TNM_cT) ~ 0),
+    low_tumour    = case_when(localizacion == "lower" ~ 1, !is.na(localizacion) ~ 0),
+    mrf           = case_when(margen_afectacion == "1.si" ~ 1, !is.na(margen_afectacion) ~ 0),
+    emvi          = case_when(EMVI == "1.si" ~ 1, !is.na(EMVI) ~ 0),
+    sphincter     = case_when(afectacion_esfinter == "1.si" ~ 1, !is.na(afectacion_esfinter) ~ 0),
+    CEA_high      = case_when(CEA_1_dic == "high" ~ 1, !is.na(CEA_1_dic) ~ 0),
+    difusion_mean1   = difusion_mean1 / 100,
+    difusion_median1 = difusion_median1 / 100,
+    difusion_simetria1, difusion_curtosis1,
+    log_volume_1  = log(as.numeric(volumen_cm3_1)),
+    cd3_density   = cd3_density / 100,
+    cd4_density   = cd4_density / 100,
+    cd8_density   = cd8_density / 100,
+    cd15_density  = cd15_density / 100,
+    log_ratio_CD4_CD8 = log(ratio_CD4_CD8),
+    ISB_percentage = ISB_percentage / 10,
+    ISB_low       = case_when(ISB_category == "ISB low" ~ 1, !is.na(ISB_category) ~ 0),
+    RM_response   = case_when(respuesta_RM %in% c("Complete", "Near-complete") ~ 1, !is.na(respuesta_RM) ~ 0),
+    endo_response = case_when(respuesta_endoscopia %in% c("Complete", "Near-complete") ~ 1, !is.na(respuesta_endoscopia) ~ 0),
+    composite     = case_when(response_composite == "Responders" ~ 1, !is.na(response_composite) ~ 0),
+    volume_change = as.numeric(diferencia_volumen) / 10,
+    difusion_mean2 = difusion_mean2 / 100,
+    dif_mean_por  = dif_mean_por / 10) %>%
+  left_join(cytometry_integration, by = "codigo_BB") %>%
+  left_join(microbiota_integration, by = "codigo_BB")
+```
+
+```{r}
+#| label: tbl-data-integration-univariate
+#| tbl-cap: "Supplementary table. Univariate Firth's logistic regression to predict being a Responder. OR: odds ratio of being a Responder per unit of each variable (units in brackets) with its 95% profile penalized likelihood CI. AUC: discrimination of each variable, regardless of the direction of the association (values below 0.5 were inverted). p-values < 0.05 are highlighted in green."
+
+univariate_integration <- bind_rows(
+  firth_univariate(data_integration, vars_basal) %>% mutate(`Time point` = "Basal"),
+  firth_univariate(data_integration, vars_postNAT) %>% mutate(`Time point` = "Post-NAT"))
+
+univariate_table <- univariate_integration %>%
+  mutate(
+    Variable = var_labels[Variable],
+    `n (Responders)` = paste0(n, " (", n_good, ")"),
+    `OR (95% CI)` = sprintf("%.2f (%.2f–%.2f)", OR, OR_low, OR_high),
+    `P-value` = ifelse(P_val < 0.001, "<0.001", sprintf("%.3f", P_val)),
+    AUC = sprintf("%.2f", AUC)) %>%
+  select(`Time point`, Variable, `n (Responders)`, `OR (95% CI)`, `P-value`, AUC)
+
+univariate_table %>%
+  kable(booktabs = TRUE, format = "html", align = "llcccc", row.names = FALSE) %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::column_spec(5, background = p_color(univariate_integration$P_val)) %>%
+  kableExtra::collapse_rows(columns = 1, valign = "top")
+```
+
+Among the basal variables, a higher ISB (OR 1.30 per 10%, p = 0.007), a higher CD8+ density (OR 1.13 per 100 cells/mm^2^, p = 0.031), a lower CD4/CD8 ratio (OR 0.48 per unit of log ratio, p = 0.042), the presence of *Blautia_A* (OR 4.07, p = 0.016) and a lower MRI diffusion kurtosis (OR 0.65, p = 0.045) were associated with being a Responder, whereas ISB low was associated with being a Non-responder (OR 0.14, p = 0.004), with AUCs between 0.64 and 0.74. High basal CEA (OR 0.30, p = 0.068), EMVI (OR 0.34, p = 0.077), KLRG1-CD28+ (OR 0.80 per percentage point, p = 0.058), KLRG1+CD28- (OR 1.09 per percentage point, p = 0.067), the Shannon index (p = 0.084) and the CD3+ density (p = 0.097) were close to significance. After neoadjuvant therapy, the complete or near-complete response by endoscopy (OR 8.19, p = 0.002) and by MRI (OR 3.82, p = 0.016), the composite response (OR 3.53, p = 0.022), a greater reduction of the MRI tumour volume (OR 0.69 per 10% of volume change, p = 0.031) and a smaller increase of CD11b+PDL1+ (OR 0.69 per unit of log2 ratio, p = 0.039) and of LDN CXCR2-CXCR4- (OR 0.59, p = 0.037; 28 patients) were associated with the response.
+
 # Conclusions
 
 In this subanalysis, the "Responders" group includes TRG 1 and TRG 2 patients who have not relapsed and W&W patients with at least 1 year of follow-up (26 Responders and 33 Non-responders), whereas in the main analysis (RECTO_report_final) TRG 2 patients were included in the "Non-responders" group (18 Responders and 41 Non-responders). In addition, in the Kappa analysis, a 'near-complete' response by MRI or endoscopy was considered as Responder, and the composite response also includes the patients with a 'near-complete' response in both tests.
