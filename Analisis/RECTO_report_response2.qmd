@@ -2655,7 +2655,7 @@ imap_dfr(candidate_sets, vif_table) %>%
   kableExtra::collapse_rows(columns = 1, valign = "top")
 ```
 
-The composite response and the complete or near-complete response by MRI were identical in our cohort (rho = 1.00), as none of the patients with a complete or near-complete response by MRI had a partial response by endoscopy. The composite response was selected as the reference, as it combines both clinical assessments; the response by endoscopy alone was not included in the candidate sets, as it was available for fewer patients (53) and it is already part of the composite response. The TIL variables were highly correlated with each other (CD8+ density and ISB, rho = 0.85; CD8+ density and CD4/CD8 ratio, rho = -0.82; ISB and low ISB, rho = -0.78), as the ISB is calculated from the CD3+ and CD8+ densities, so only one of them was included in each candidate set: the CD4/CD8 ratio (Set 1) or the low ISB (Set 2). Each of them was combined with the composite response, the basal candidates that were not correlated with the TILs (presence of *Blautia_A* and MRI diffusion kurtosis) and the MRI volume change (a), the CD11b+PDL1+ change (b) or both (c). The rest of the candidates were weakly correlated (|rho| ≤ 0.40), and the VIF was below 1.8 in all the candidate sets, so no relevant collinearity was observed.
+The composite response and the complete or near-complete response by MRI were identical in our cohort (rho = 1.00), as none of the patients with a complete or near-complete response by MRI had a partial response by endoscopy. The composite response was selected as the reference, as it combines both clinical assessments; the response by endoscopy alone was not included in these candidate sets, as it was available for fewer patients (53) and it is already part of the composite response, but it was evaluated as an alternative reference in the sections "Collinearity 2" and "Selected models 2". The TIL variables were highly correlated with each other (CD8+ density and ISB, rho = 0.85; CD8+ density and CD4/CD8 ratio, rho = -0.82; ISB and low ISB, rho = -0.78), as the ISB is calculated from the CD3+ and CD8+ densities, so only one of them was included in each candidate set: the CD4/CD8 ratio (Set 1) or the low ISB (Set 2). Each of them was combined with the composite response, the basal candidates that were not correlated with the TILs (presence of *Blautia_A* and MRI diffusion kurtosis) and the MRI volume change (a), the CD11b+PDL1+ change (b) or both (c). The rest of the candidates were weakly correlated (|rho| ≤ 0.40), and the VIF was below 1.8 in all the candidate sets, so no relevant collinearity was observed.
 
 ## Selected models
 
@@ -2675,6 +2675,47 @@ firth_models <- map2(models_sets$vars, models_sets$set, ~ firth_model_eval(data_
 
 firth_models_table(firth_models, var_labels)
 ```
+
+## Collinearity 2
+
+As an alternative reference, the same candidate sets were evaluated with the complete or near-complete response by endoscopy instead of the composite response. The response by endoscopy was available for 53 patients (25 Responders) and it was moderately correlated with the response by MRI (rho = 0.46) and the composite response (rho = 0.45): all the patients with a composite response had a complete or near-complete response by endoscopy, but 20 patients with a complete or near-complete response by endoscopy had a partial response by MRI. Among the rest of the candidates, the response by endoscopy was mainly correlated with the CD11b+PDL1+ change (rho = -0.40) and weakly with the other variables (|rho| ≤ 0.31) (Spearman correlation heatmap above). The VIF was below 1.9 in all the candidate sets, so no relevant collinearity was observed.
+
+```{r}
+#| label: tbl-data-integration-vif-endoscopy
+#| tbl-cap: "Variance inflation factor (VIF) of the variables of each candidate set, with the response by endoscopy instead of the composite response. Set 1 includes the CD4/CD8 ratio and Set 2 the low ISB, combined with the response by endoscopy, the presence of Blautia_A, the MRI diffusion kurtosis and the MRI volume change (a), the CD11b+PDL1+ change (b) or both (c). VIF values above 5 indicate collinearity."
+
+candidate_sets_endo <- map(candidate_sets, ~ replace(.x, .x == "composite", "endo_response"))
+
+imap_dfr(candidate_sets_endo, vif_table) %>%
+  kable(booktabs = TRUE, format = "html", align = "llcc", row.names = FALSE) %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::collapse_rows(columns = 1, valign = "top")
+```
+
+## Selected models 2
+
+The models of the previous section were repeated with the response by endoscopy as the reference model instead of the composite response. Only the models that include the response by endoscopy are shown, as the rest are identical to those of the section "Selected models".
+
+```{r}
+#| label: tbl-data-integration-models-endoscopy
+#| tbl-cap: "Firth's logistic regression models with the response by endoscopy to predict being a Responder. OR: odds ratio of being a Responder per unit of each variable with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC LOOCV: AUC of the leave-one-out cross-validation predictions (not informative for a single binary variable). AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples."
+
+#Mismos sets con la endoscopia en lugar del composite; solo los modelos que incluyen la endoscopia
+models_sets_endo <- imap_dfr(candidate_sets_endo, function(vars, set) {
+  tibble(set = set, vars = c(as.list(vars), combn(vars, 2, simplify = FALSE)))}) %>%
+  mutate(key = map_chr(vars, ~ paste(sort(.x), collapse = "+"))) %>%
+  distinct(key, .keep_all = TRUE) %>%
+  filter(map_lgl(vars, ~ "endo_response" %in% .x))
+
+firth_models_endo <- map2(models_sets_endo$vars, models_sets_endo$set, ~ firth_model_eval(data_integration, .x, time_point = .y))
+
+firth_models_table(firth_models_endo, var_labels)
+```
+
+The response by endoscopy alone discriminated better than the composite response (optimism-corrected AUC 0.69 vs 0.64, in 53 and 59 patients respectively). Combined with the response by endoscopy, both the CD4/CD8 ratio (p = 0.019) and the low ISB (p = 0.003) remained significant, and these models reached the highest optimism-corrected AUCs (0.79 in both, 50 patients), compared with 0.72 and 0.73 for the same models with the composite response, in which the composite response was not significant (p = 0.11 and p = 0.12). The model with the response by endoscopy and the presence of *Blautia_A* also improved (0.78 vs 0.73), although *Blautia_A* was not significant (p = 0.13). On the contrary, the MRI volume change was better combined with the composite response (0.77) than with the response by endoscopy (0.74).
 
 # Conclusions
 
