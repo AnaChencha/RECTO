@@ -1505,8 +1505,80 @@ rarecurve(
 knitr::include_graphics(here("Docs", "Microbiota", "Alpha-rarefaction-curves-QIIME2.png"))
 ```
 
+## 2.Sequencing batch effect
 
-## 2.Phylogenetic tree (MAFFT + FastTree)
+DNA extraction and sequencing were performed in 5 batches, following the order of inclusion of the patients, so the batch reflects both technical variation (extraction, library preparation and sequencing run) and the time of inclusion. Before the analyses by response, we evaluated whether the batch is associated with the response groups (in which case it could act as a confounder) and with the microbiota composition (batch effect). Sequencing depth differed between batches (median 198,334 reads in batch 1 vs 326,828 to 435,194 reads in batches 2 to 5; Kruskal-Wallis p \< 0.001), which is corrected by rarefaction (section 4).
+
+### a)Response groups by batch
+
+```{r}
+#| label: tbl-batch-response
+#| tbl-cap: Number of Responders and Non-responders sequenced in each batch, at basal and at post-NAT. Overall - number of samples per batch; percentages by row (batch). p-value - Fisher's exact test.
+
+batch_response <- data.frame(sample_data(ps_ASVs)) %>%
+  drop_na(moment, response) %>%
+  mutate(Batch = factor(Batch))
+
+Table_batch_response_basal <- batch_response %>%
+  filter(moment == "basal") %>%
+  select(Batch, response) %>%
+  tbl_summary(by = response, percent = "row") %>%
+  add_overall(statistic = ~ "{n}") %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_batch_response_pre_surgery <- batch_response %>%
+  filter(moment == "pre_surgery") %>%
+  select(Batch, response) %>%
+  tbl_summary(by = response, percent = "row") %>%
+  add_overall(statistic = ~ "{n}") %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+tbl_merge(list(Table_batch_response_basal, Table_batch_response_pre_surgery),
+          tab_spanner = c("**Basal**", "**Post-NAT**"))
+```
+
+At basal, the distribution of Responders and Non-responders across batches was similar (Fisher p = 0.68). At post-NAT it was less balanced (p = 0.22): the 4 samples of batch 3 were from Responders, so 11 of the 23 Responders were sequenced in batches 3–4, compared with 9 of the 30 Non-responders. Batches 3 and 5 include few samples.
+
+### b)Microbiota composition by batch
+
+To evaluate the batch effect on the microbiota, a PCoA was performed with all the samples (basal and post-NAT, ASV level, rarefied to 92,637 reads; samples without response excluded), coloured by batch. The batch effect was tested with PERMANOVA adjusted by moment (marginal test), with permutations restricted within each patient, as the basal and post-NAT samples of the same patient are not independent.
+
+```{r}
+#| fig-width: 12
+#| fig-height: 11
+#| label: Beta-diversity-batch
+#| fig-cap: "Principal coordinates analysis (PCoA) of all the basal (circles) and post-NAT (triangles) samples at ASV level (rarefied to 92,637 reads), coloured by sequencing batch, for Jaccard, Bray-Curtis, weighted UniFrac and unweighted UniFrac distances. Large circles mark the centroid of each batch. R² and p-value of the batch in the PERMANOVA adjusted by moment (marginal test, permutations restricted within patient)."
+ps_ASVs_all_rarefied <- merge_phyloseq(ps_ASVs_basal_rarefied, ps_ASVs_pre_surgery_rarefied)
+
+plot_beta_diversity_jaccard_batch <- plot_pcoa_batch(
+  beta_diversity_matrix = beta_diversity_jaccard_matrix_R(ps_ASVs_all_rarefied),
+  ps = ps_ASVs_all_rarefied,
+  title = "Jaccard distance")
+
+plot_beta_diversity_bray_curtis_batch <- plot_pcoa_batch(
+  beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_ASVs_all_rarefied),
+  ps = ps_ASVs_all_rarefied,
+  title = "Bray Curtis distance")
+
+plot_unifrac_weighted_batch <- plot_pcoa_batch(
+  beta_diversity_matrix = filogenetic_diversity_unifrac_matrix_R(ps_ASVs_all_rarefied, method = "wunifrac"),
+  ps = ps_ASVs_all_rarefied,
+  title = "Unifrac weighted")
+
+plot_unifrac_unweighted_batch <- plot_pcoa_batch(
+  beta_diversity_matrix = filogenetic_diversity_unifrac_matrix_R(ps_ASVs_all_rarefied, method = "unifrac"),
+  ps = ps_ASVs_all_rarefied,
+  title = "Unifrac unweighted")
+
+((plot_beta_diversity_jaccard_batch | plot_beta_diversity_bray_curtis_batch) /
+  (plot_unifrac_weighted_batch | plot_unifrac_unweighted_batch)) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+The batch was associated with the microbiota composition with all the distances (PERMANOVA adjusted by moment: Jaccard R² = 0.072, p = 0.001; Bray-Curtis R² = 0.080, p = 0.008; weighted UniFrac R² = 0.297, p = 0.016; unweighted UniFrac R² = 0.091, p = 0.001). The effect was mainly due to batch 1, which was separated from the rest in Bray-Curtis and weighted UniFrac (abundance-weighted distances); batches 2 to 5 overlapped. As the batch explains more variation than the response, and it is not completely balanced between response groups at post-NAT, the main analyses (adjusted by sex) are repeated adjusting by sex and batch as a sensitivity analysis (sections 4.c and 7).
+
+
+## 3.Phylogenetic tree (MAFFT + FastTree)
 
 The phylogenetic tree describes how the ASVs are related, which is a mandatory prerequisite for running beta and alpha diversity algorithms.\
 - **Multi-sequence alignment with MAFFT (Multiple Alignment Using Fast Fourier Transformation)**: algorithm that converts the primary nucleotide sequences into Fast Fourier Transforms to rapidly detect matching structural blocks and gap placements.\
@@ -1561,7 +1633,7 @@ phylogenetic_tree_moment_genus_bad <- tree_colors_moment(ps_genus_paired, "Non-r
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
-## 3.Core diversity metrics
+## 4.Core diversity metrics
 
 Alpha and beta diversity metrics are calculated at ASV level, which is the standard approach: grouping the ASVs into higher taxonomic levels (e.g. genus) merges different ASVs into a single feature, which underestimates richness and hides the differences within each taxon. Differential abundance, core microbiome and dysbiosis analyses are performed at genus level, as genera are more interpretable biologically.
 
@@ -1809,7 +1881,7 @@ Table_batch %>%
 
 After adjusting by sex and batch, the differences between response groups at basal became significant for Observed features (p = 0.112 stratified by sex vs p = 0.022 stratified by sex and batch), Chao1 (0.174 vs 0.044) and Simpson (0.110 vs 0.033), and the difference in Shannon index was maintained (0.023 vs 0.006), so the higher alpha diversity of Responders at basal is not explained by the batch. In contrast, at post-NAT the differences were no longer significant after adjusting by batch (Shannon p = 0.034 vs 0.073; Observed features 0.054 vs 0.127), so the higher alpha diversity of Responders at post-NAT may be partly explained by the batch, as Responders were more frequently sequenced in batches 3–4. In beta diversity, the differences in community composition at post-NAT adjusted by sex (Jaccard p = 0.032 and unweighted UniFrac p = 0.041) were no longer significant after adjusting by batch (p = 0.085 and 0.132), and no differences were observed at basal with or without the adjustment by batch.
 
-## 4.Core microbiome analysis
+## 5.Core microbiome analysis
 
 Core microbiome features are identified as taxa present in \>=70% of samples of a group with a relative abundance \>=0.1%. Each taxon is classified according to its Core Status:
 
@@ -1858,7 +1930,7 @@ plot_core_microbiome(ps_genus_pre_surgery, title = "Bacterial Core Structure - G
 
 **Results.** No difference in prevalence between Responders and Non-responders remained significant after correction for multiple comparisons (minimum p adj = 0.39 at basal and 0.28 at post-NAT), so these results are exploratory. All the genera in the tables with nominal p < 0.05 were more prevalent in Responders. *Faecalibacillus* was more prevalent in Responders at both timepoints (basal 70.0% vs 30.0%, p = 0.009; post-NAT 65.2% vs 26.7%, p = 0.006; not shown in the post-NAT table, as it does not reach the 70% core threshold in either group). At basal, *Ruminiclostridium_E* was found in 80.0% of Responders and 40.0% of Non-responders (p = 0.008), but this difference was not observed at post-NAT (60.9% vs 56.7%, p = 0.79). At post-NAT, *Sutterella* was found in 73.9% of Responders and 36.7% of Non-responders (p = 0.012), although ANCOM-BC2 did not detect differences in its abundance (LFC = 0.33, q = 0.65): it differs in the number of patients that carry it, not in its amount when present. Among the genera not shown in the tables (prevalence < 70% in both groups), *Blautia_A_141780*, one of the main candidates from ANCOM-BC2, was more prevalent in Responders (basal 40.0% vs 10.0%, p = 0.017; post-NAT 39.1% vs 3.3%, p = 0.001), as was *Coprococcus_A_121497* (basal 65.0% vs 30.0%, p = 0.021; post-NAT 56.5% vs 20.0%, p = 0.009).
 
-## 5.Dysbiosis analysis
+## 6.Dysbiosis analysis
 
 Dysbiosis is evaluated through two classical ratios between dominant gut bacterial groups, calculated from relative abundances (read counts of each taxon divided by the total reads of the sample):\
 - **Firmicutes/Bacteroidetes (F/B) ratio**: calculated at phylum level. With the GTDB-based taxonomy (Greengenes2), Firmicutes is split into several phyla (Bacillota, Bacillota_A, Bacillota_B, Bacillota_C, Bacillota_G, Bacillota_I...), which are summed together, and Bacteroidetes corresponds to Bacteroidota.\
@@ -1910,7 +1982,7 @@ plot_prevotella_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio
   (plot_bacteroides_pre_surgery | plot_prevotella_pre_surgery | plot_bacteroides_prevotella_ratio_pre_surgery)
 ```
 
-## 6.Differential Abundance Analysis - ANCOMBC2
+## 7.Differential Abundance Analysis - ANCOMBC2
 
 **Taxonomic nomenclature.** Taxonomy was assigned with Greengenes2, which follows GTDB nomenclature: letter suffixes (e.g. Blautia_A) denote GTDB-defined subdivisions of polyphyletic genera, and numeric suffixes (e.g. Blautia_A_141780 and Blautia_A_141781) distinguish distinct lineages sharing the same name. These lineages are analysed separately; in the literature (based on SILVA or NCBI taxonomy) they are usually reported only as the classical genus (e.g. *Blautia*, *Coprococcus*).
 
@@ -2032,7 +2104,7 @@ ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_pair
 
 ### Sensitivity analysis - sequencing batch
 
-DNA extraction and sequencing were performed in batches following the order of inclusion of the patients, so the batch reflects both technical variation and the time of inclusion (see section 3.c). To evaluate whether the differentially abundant genera are influenced by the batch, ANCOMBC2 was repeated adjusting by sex and batch (as a categorical variable). The tables show the genera significant (q < 0.05) in at least one of the two models; the genera significant in only one of them are highlighted. The paired analysis was not repeated, as the change is evaluated within each patient.
+DNA extraction and sequencing were performed in batches following the order of inclusion of the patients, so the batch reflects both technical variation and the time of inclusion (see section 4.c). To evaluate whether the differentially abundant genera are influenced by the batch, ANCOMBC2 was repeated adjusting by sex and batch (as a categorical variable). The tables show the genera significant (q < 0.05) in at least one of the two models; the genera significant in only one of them are highlighted. The paired analysis was not repeated, as the change is evaluated within each patient.
 
 ```{r}
 #| label: ANCOMBC2-genus-sensitivity-batch-basal
@@ -2050,7 +2122,7 @@ ancombc2_batch_table(ancombc2_genus_pre_surgery, ancombc2_genus_pre_surgery_batc
 
 The LFCs of both models were highly correlated (Pearson r = 0.97 at basal and 0.96 at post-NAT, over all the genera tested). At basal, 17 of the 25 genera significant in the main model remained significant after adjusting by batch; the other 8 had q-values between 0.06 and 0.12 after the adjustment, with the same direction and a similar LFC. In addition, 10 genera were significant only after adjusting by batch. At post-NAT, 15 of the 17 genera remained significant (the other 2 had q = 0.075 and 0.097), and 1 genus was significant only after adjusting by batch. The main candidates were significant in both models at both timepoints: *Blautia_A_141780* (enriched in Responders) and *Emergencia* (enriched in Non-responders). Only 2 genera changed the direction of the LFC between models, *Staphylococcus* at basal and *CAJLXD01* at post-NAT, both significant only in the model adjusted by batch, so these results should be interpreted with caution. The genera significant in both models are the most robust results.
 
-## 7.PICRUSt2 functional metagenome prediction
+## 8.PICRUSt2 functional metagenome prediction
 
 PICRUST2 (Phylogenetic Investigation of Communities by Reconstruction of Unobserved States) predicts the functional metabolic potential of a microbial community using the 16S rRNA sequencing data:\
 1. Phylogenetic placement: the software takes the ASVs and aligns them into a reference tree. This determines how close the microbes are to reference studied microbes.\
@@ -2316,7 +2388,7 @@ plot_pcoa(
   title = "Bray Curtis distance - Post-NAT")
 ```
 
-## 8.Subanalysis Nuria Mulet
+## 9.Subanalysis Nuria Mulet
 
 **Additional analysis, not included in the conclusions.** Following the discussion with Nuria Mulet, whose group has described differences between Responders and Non-responders in *Fusobacterium nucleatum*, *Parvimonas micra* and *Bacteroides fragilis*, these three species were explored in our cohort, separately and all together (sum of the three relative abundances). The species were identified at ASV level (non-rarefied ASVs, relative abundance) with the Greengenes2/GTDB taxonomy:
 

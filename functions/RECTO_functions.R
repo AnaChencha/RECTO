@@ -612,6 +612,74 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, adj
   
   return(pcoa_plot)}
 
+#PCoA de todas las muestras (basales y post-NAT) coloreadas por batch y con la forma según el momento
+#PERMANOVA ~ moment + Batch (margin), permutando dentro de cada paciente (las muestras del mismo paciente no son independientes)
+plot_pcoa_batch <- function(beta_diversity_matrix, ps, title = ""){
+
+  distance_matrix <- beta_diversity_matrix$matrix
+  pcoa_obj <- beta_diversity_matrix$pcoa
+  metadata <- data.frame(sample_data(ps))
+
+  df <- tibble(
+    sample = labels(distance_matrix)) %>%
+    left_join(
+      metadata %>% rownames_to_column("sample"),
+      by = "sample") %>%
+    drop_na(moment, Batch) %>%
+    mutate(Batch = factor(Batch),
+           moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-NAT"))) %>%
+    column_to_rownames("sample")
+
+  df_clean <- as.dist(as.matrix(distance_matrix)[rownames(df), rownames(df)])
+  pcoa_values <- pcoa_obj$data$Eigvals
+
+  pos_eig <- pcoa_values[pcoa_values > 0]
+  var_pc1 <- round((pcoa_values[1] / sum(pos_eig)) * 100, 1)
+  var_pc2 <- round((pcoa_values[2] / sum(pos_eig)) * 100, 1)
+
+  pcoa_plot_data <- pcoa_obj$data$Vectors %>%
+    select(sample = SampleID, PC1, PC2) %>%
+    inner_join(df %>% rownames_to_column("sample"), by = "sample")
+
+  set.seed(123)
+  p_val <- adonis2(df_clean ~ moment + Batch, data = df, by = "margin",
+                   permutations = permute::how(blocks = factor(df$patient_id), nperm = 999))
+  p_format <- round(p_val["Batch", "Pr(>F)"], 3)
+  r2_format <- round(p_val["Batch", "R2"], 3)
+  pcoa_subtitle <- paste0("PERMANOVA batch adj. by moment, R² = ", r2_format, ", p = ", p_format)
+
+  centroids <- pcoa_plot_data %>%
+    group_by(Batch) %>%
+    summarize(PC1 = mean(PC1), PC2 = mean(PC2), .groups = "drop")
+
+  pcoa_plot <- ggplot(pcoa_plot_data, aes(x = PC1, y = PC2, color = Batch)) +
+    geom_vline(xintercept = 0, linetype = "dashed", color = "grey85", linewidth = 0.4) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "grey85", linewidth = 0.4) +
+    geom_point(aes(shape = moment), size = 2.5, alpha = 0.8) +
+    stat_ellipse(show.legend = FALSE, linetype = "solid", linewidth = 0.5) +
+    geom_point(data = centroids, aes(fill = Batch), size = 5.5, shape = 21, color = "black", show.legend = FALSE) +
+    scale_color_manual(values = c("1" = "#1F78B4", "2" = "#FF7F00", "3" = "#6A3D9A", "4" = "#B15928", "5" = "#E7298A")) +
+    scale_fill_manual(values = c("1" = "#1F78B4", "2" = "#FF7F00", "3" = "#6A3D9A", "4" = "#B15928", "5" = "#E7298A")) +
+    scale_shape_manual(values = c("Basal" = 16, "Post-NAT" = 17)) +
+    labs(
+      x = paste0("PC1 (", var_pc1, "%)"),
+      y = paste0("PC2 (", var_pc2, "%)"),
+      subtitle = pcoa_subtitle,
+      color = "Batch",
+      shape = "Timeline") +
+    ggtitle(title) +
+    theme_classic() +
+    theme(
+      plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),
+      plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5),
+      axis.title    = element_text(family = "Avenir Next", face = "bold", size = 11),
+      axis.text     = element_text(family = "Avenir Next", size = 9),
+      legend.title  = element_text(family = "Avenir Next", face = "bold", size = 9),
+      legend.text   = element_text(family = "Avenir Next", size = 8),
+      legend.position = "bottom")
+
+  return(pcoa_plot)}
+
 
 plot_paired_distance <- function(beta_diversity_matrix, ps, adjust = NULL, title = ""){
   
@@ -2040,6 +2108,50 @@ ancombc2_batch_table <- function(ancom_sex, ancom_batch, ps, rank = "Genus", tar
       kableExtra::row_spec(rows_one_model, background = "#FCEFD2")}
 
   return(batch_table)}
+
+#Gráfico de LFC de los taxones significativos (diff) en los dos modelos (sexo y sexo + batch)
+#Se muestra el LFC y la q del modelo ajustado por sexo (principal); ordenados por q (la más baja arriba)
+ancombc2_lfc_graph_batch <- function(ancom_sex, ancom_batch, ps, rank = "Genus", target = "responseResponders", title = "") {
+
+  tax_df <- data.frame(tax_table(ps)) %>%
+    rownames_to_column("taxon") %>%
+    select(taxon, Taxon = all_of(rank))
+
+  df_plot <- inner_join(
+    ancom_sex$res %>% select(taxon, LFC = all_of(paste0("lfc_", target)), q = all_of(paste0("q_", target)), diff_sex = all_of(paste0("diff_", target))),
+    ancom_batch$res %>% select(taxon, diff_batch = all_of(paste0("diff_", target))),
+    by = "taxon") %>%
+    left_join(tax_df, by = "taxon") %>%
+    filter(diff_sex & diff_batch) %>%
+    arrange(desc(q), abs(LFC)) %>%
+    mutate(
+      direct = ifelse(LFC > 0, "Positive LFC", "Negative LFC"),
+      Taxon = factor(Taxon, levels = unique(Taxon)))
+
+  if (nrow(df_plot) == 0) {
+    return(ggplot() + theme_void() + labs(subtitle = "No statistically significant results"))}
+
+  ggplot(df_plot, aes(x = Taxon, y = LFC, fill = direct)) +
+    geom_bar(stat = "identity", width = 0.65, color = "black", alpha = 0.85) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "grey40", linewidth = 0.4) +
+    coord_flip() +
+    scale_fill_manual(values = c("Negative LFC" = "#A51515", "Positive LFC" = "#1b9e77")) +
+    theme_classic() +
+    labs(
+      title = title,
+      subtitle = "Significant adjusting by sex and by sex + batch\nLFC adjusted by sex, ordered by q-value",
+      x = "Taxon",
+      y = "Log Fold Change (LFC)",
+      fill = "Direction of change") +
+    theme(
+      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 9, color = "grey40", hjust = 0.5),
+      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 10),
+      axis.text.x     = element_text(family = "Avenir Next", size = 9),
+      axis.text.y     = element_text(family = "Avenir Next", face = "italic", size = 9, color = "black"),
+      legend.title    = element_text(family = "Avenir Next", face = "bold", size = 9),
+      legend.text     = element_text(family = "Avenir Next", size = 8),
+      legend.position = "bottom")}
 
 
 
