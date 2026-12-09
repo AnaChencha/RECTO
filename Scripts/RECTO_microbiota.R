@@ -107,7 +107,9 @@ metadata_ps_ASVs_clean <- metadata_ps_ASVs %>%
     moment = factor(moment, levels = c("basal", "pre_surgery")),
     response = factor(response, levels = c("Non-responders", "Responders")),
     #Batch como factor: si es numérico, ANCOMBC2 lo ajusta como variable continua (efecto lineal del batch 1 al 5)
-    Batch = factor(Batch)
+    Batch = factor(Batch),
+    #Batch agrupado: el batch 1 es el que se separa del resto en la PCoA
+    Batch_group = factor(ifelse(Batch == "1", "Batch 1", "Batches 2-5"), levels = c("Batch 1", "Batches 2-5"))
   )
 
 rownames(metadata_ps_ASVs_clean) <- metadata_ps_ASVs_clean$BB_code

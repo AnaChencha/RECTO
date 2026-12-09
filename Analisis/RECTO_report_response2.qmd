@@ -1585,6 +1585,97 @@ plot_unifrac_unweighted_batch <- plot_pcoa_batch(
 
 The batch was associated with the microbiota composition with all the distances (PERMANOVA adjusted by moment: Jaccard R² = 0.072, p = 0.001; Bray-Curtis R² = 0.080, p = 0.008; weighted UniFrac R² = 0.297, p = 0.016; unweighted UniFrac R² = 0.091, p = 0.001). The effect was mainly due to batch 1, which was separated from the rest in Bray-Curtis and weighted UniFrac (abundance-weighted distances); batches 2 to 5 overlapped. As the batch explains more variation than the response, and it is not completely balanced between response groups at post-NAT, the main analyses (adjusted by sex) are repeated adjusting by sex and batch as a sensitivity analysis (sections 4.c and 7).
 
+### c)Response groups by grouped batch
+
+As batch 1 was the one that separated from the rest in the PCoA, the batch was also grouped into two categories (Batch_group): batch 1 and batches 2 to 5.
+
+```{r}
+#| label: tbl-batch-group-response
+#| tbl-cap: Number of Responders and Non-responders sequenced in batch 1 and in batches 2 to 5, at basal and at post-NAT. Overall - number of samples per group; percentages by row. p-value - Fisher's exact test.
+
+batch_response <- batch_response %>%
+  mutate(Batch_group = factor(ifelse(Batch == "1", "Batch 1", "Batches 2-5"), levels = c("Batch 1", "Batches 2-5")))
+
+Table_batch_group_response_basal <- batch_response %>%
+  filter(moment == "basal") %>%
+  select(`Batch group` = Batch_group, response) %>%
+  tbl_summary(by = response, percent = "row") %>%
+  add_overall(statistic = ~ "{n}") %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_batch_group_response_pre_surgery <- batch_response %>%
+  filter(moment == "pre_surgery") %>%
+  select(`Batch group` = Batch_group, response) %>%
+  tbl_summary(by = response, percent = "row") %>%
+  add_overall(statistic = ~ "{n}") %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+tbl_merge(list(Table_batch_group_response_basal, Table_batch_group_response_pre_surgery),
+          tab_spanner = c("**Basal**", "**Post-NAT**"))
+```
+
+The grouped batch was balanced between response groups at both moments (Fisher p \> 0.9 at basal and at post-NAT): batch 1 included 8 of the 20 Responders and 13 of the 30 Non-responders at basal, and 4 of the 23 Responders and 6 of the 30 Non-responders at post-NAT. Grouping the batches hides the imbalance of batch 3 at post-NAT (4 Responders and no Non-responders).
+
+### d)Microbiota composition by grouped batch
+
+```{r}
+#| fig-width: 12
+#| fig-height: 11
+#| label: Beta-diversity-batch-group
+#| fig-cap: "Principal coordinates analysis (PCoA) of all the basal (circles) and post-NAT (triangles) samples at ASV level (rarefied to 92,637 reads), coloured by grouped batch (batch 1 vs batches 2 to 5), for Jaccard, Bray-Curtis, weighted UniFrac and unweighted UniFrac distances. Large circles mark the centroid of each group. R² and p-value of the grouped batch in the PERMANOVA adjusted by moment (marginal test, permutations restricted within patient)."
+
+sample_data(ps_ASVs_all_rarefied)$Batch_group <- factor(
+  ifelse(sample_data(ps_ASVs_all_rarefied)$Batch == "1", "Batch 1", "Batches 2-5"),
+  levels = c("Batch 1", "Batches 2-5"))
+
+batch_group_matrices <- list(
+  "Jaccard" = beta_diversity_jaccard_matrix_R(ps_ASVs_all_rarefied),
+  "Bray-Curtis" = beta_diversity_bray_curtis_matrix_R(ps_ASVs_all_rarefied),
+  "Weighted UniFrac" = filogenetic_diversity_unifrac_matrix_R(ps_ASVs_all_rarefied, method = "wunifrac"),
+  "Unweighted UniFrac" = filogenetic_diversity_unifrac_matrix_R(ps_ASVs_all_rarefied, method = "unifrac"))
+
+plot_batch_group <- purrr::imap(batch_group_matrices, ~ plot_pcoa_batch(
+  beta_diversity_matrix = .x,
+  ps = ps_ASVs_all_rarefied,
+  batch_var = "Batch_group",
+  title = .y))
+
+((plot_batch_group[["Jaccard"]] | plot_batch_group[["Bray-Curtis"]]) /
+  (plot_batch_group[["Weighted UniFrac"]] | plot_batch_group[["Unweighted UniFrac"]])) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+```{r}
+#| label: tbl-batch-group-permanova
+#| tbl-cap: Variation in community composition explained by the batch (5 batches) and by the grouped batch (batch 1 vs batches 2 to 5). R² and p-value in the PERMANOVA adjusted by moment (marginal test, permutations restricted within patient), with all the basal and post-NAT samples. p-values \< 0.05 are highlighted in green.
+
+#R² y p del batch (5 batches) y del batch agrupado (Batch 1 vs Batches 2-5) en la PERMANOVA ajustada por momento,
+#permutando dentro de cada paciente (igual que en las PCoA)
+Table_batch_group_permanova <- purrr::imap_dfr(batch_group_matrices, ~ {
+  metadata_batch_group <- data.frame(sample_data(ps_ASVs_all_rarefied))[labels(.x$matrix), ] %>%
+    mutate(Batch = factor(Batch))
+  blocks_batch_group <- permute::how(blocks = factor(metadata_batch_group$patient_id), nperm = 999)
+  set.seed(123)
+  batch_5 <- adonis2(.x$matrix ~ moment + Batch, data = metadata_batch_group, by = "margin", permutations = blocks_batch_group)
+  set.seed(123)
+  batch_2 <- adonis2(.x$matrix ~ moment + Batch_group, data = metadata_batch_group, by = "margin", permutations = blocks_batch_group)
+  tibble(Distance = .y,
+         r2_batch = batch_5["Batch", "R2"], p_batch = batch_5["Batch", "Pr(>F)"],
+         r2_batch_group = batch_2["Batch_group", "R2"], p_batch_group = batch_2["Batch_group", "Pr(>F)"])}) %>%
+  mutate(across(starts_with("r2"), ~ sprintf("%.3f", round(.x, 3))),
+         across(starts_with("p_"), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", round(.x, 3)))))
+
+Table_batch_group_permanova %>%
+  knitr::kable(col.names = c("Distance", "R²", "p-value", "R²", "p-value"),
+               align = "lcccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "Batch (5 batches)" = 2, "Batch group (1 vs 2-5)" = 2)) %>%
+  kableExtra::column_spec(3, background = p_color(Table_batch_group_permanova$p_batch)) %>%
+  kableExtra::column_spec(5, background = p_color(Table_batch_group_permanova$p_batch_group))
+```
+
+Batch 1 differed from batches 2 to 5 with all the distances (p ≤ 0.004). The grouped batch explained most of the batch effect in the abundance-weighted distances (weighted UniFrac R² = 0.250 vs 0.297 with the 5 batches; Bray-Curtis 0.043 vs 0.080), but less than half in the presence/absence distances (Jaccard 0.027 vs 0.072; unweighted UniFrac 0.035 vs 0.091), so batches 2 to 5 also differ among them in which ASVs are detected. Since the R² increases with the number of categories (4 degrees of freedom for the 5 batches and 1 for the grouped batch), the grouped batch concentrates most of the effect in a single comparison.
+
 
 ## 3.Phylogenetic tree (MAFFT + FastTree)
 

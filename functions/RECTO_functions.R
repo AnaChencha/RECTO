@@ -613,8 +613,9 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, adj
   return(pcoa_plot)}
 
 #PCoA de todas las muestras (basales y post-NAT) coloreadas por batch y con la forma según el momento
-#PERMANOVA ~ moment + Batch (margin), permutando dentro de cada paciente (las muestras del mismo paciente no son independientes)
-plot_pcoa_batch <- function(beta_diversity_matrix, ps, title = ""){
+#PERMANOVA ~ moment + batch (margin), permutando dentro de cada paciente (las muestras del mismo paciente no son independientes)
+#batch_var: "Batch" (5 batches) o "Batch_group" (Batch 1 vs Batches 2-5)
+plot_pcoa_batch <- function(beta_diversity_matrix, ps, batch_var = "Batch", title = ""){
 
   distance_matrix <- beta_diversity_matrix$matrix
   pcoa_obj <- beta_diversity_matrix$pcoa
@@ -625,8 +626,8 @@ plot_pcoa_batch <- function(beta_diversity_matrix, ps, title = ""){
     left_join(
       metadata %>% rownames_to_column("sample"),
       by = "sample") %>%
-    drop_na(moment, Batch) %>%
-    mutate(Batch = factor(Batch),
+    drop_na(moment, all_of(batch_var)) %>%
+    mutate(Batch = factor(.data[[batch_var]]),
            moment = factor(moment, levels = c("basal", "pre_surgery"), labels = c("Basal", "Post-NAT"))) %>%
     column_to_rownames("sample")
 
@@ -658,8 +659,10 @@ plot_pcoa_batch <- function(beta_diversity_matrix, ps, title = ""){
     geom_point(aes(shape = moment), size = 2.5, alpha = 0.8) +
     stat_ellipse(show.legend = FALSE, linetype = "solid", linewidth = 0.5) +
     geom_point(data = centroids, aes(fill = Batch), size = 5.5, shape = 21, color = "black", show.legend = FALSE) +
-    scale_color_manual(values = c("1" = "#1F78B4", "2" = "#FF7F00", "3" = "#6A3D9A", "4" = "#B15928", "5" = "#E7298A")) +
-    scale_fill_manual(values = c("1" = "#1F78B4", "2" = "#FF7F00", "3" = "#6A3D9A", "4" = "#B15928", "5" = "#E7298A")) +
+    scale_color_manual(values = c("1" = "#1F78B4", "2" = "#FF7F00", "3" = "#6A3D9A", "4" = "#B15928", "5" = "#E7298A",
+                                  "Batch 1" = "#1F78B4", "Batches 2-5" = "#B15928")) +
+    scale_fill_manual(values = c("1" = "#1F78B4", "2" = "#FF7F00", "3" = "#6A3D9A", "4" = "#B15928", "5" = "#E7298A",
+                                 "Batch 1" = "#1F78B4", "Batches 2-5" = "#B15928")) +
     scale_shape_manual(values = c("Basal" = 16, "Post-NAT" = 17)) +
     labs(
       x = paste0("PC1 (", var_pc1, "%)"),
