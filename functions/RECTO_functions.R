@@ -2519,11 +2519,14 @@ firth_model_eval <- function(df, vars, outcome = "good", time_point = "", B = 50
     model_i <- logistf(formula_model, data = df_model[-i, ], pl = FALSE)
     firth_lp(model_i, df_model[i, , drop = FALSE])})
   
+  #Las muestras bootstrap en las que el modelo no se puede ajustar (p. ej. una variable binaria constante) se excluyen (NA)
   set.seed(seed)
   optimism <- replicate(B, {
     idx <- sample(nrow(df_model), replace = TRUE)
-    model_b <- logistf(formula_model, data = df_model[idx, ], pl = FALSE)
-    auc_value(firth_lp(model_b, df_model[idx, ]), y[idx]) - auc_value(firth_lp(model_b, df_model), y)})
+    tryCatch({
+      model_b <- logistf(formula_model, data = df_model[idx, ], pl = FALSE)
+      auc_value(firth_lp(model_b, df_model[idx, ]), y[idx]) - auc_value(firth_lp(model_b, df_model), y)},
+      error = function(e) NA)})
   
   coefs <- data.frame(
     Variable = names(coef(model))[-1],
@@ -2544,7 +2547,8 @@ firth_model_eval <- function(df, vars, outcome = "good", time_point = "", B = 50
     p_lr        = anova(model_null, model)$pval,
     auc         = auc_app,
     auc_loocv   = auc_value(lp_loocv, y),
-    auc_optcorr = auc_app - mean(optimism))}
+    auc_optcorr = auc_app - mean(optimism, na.rm = TRUE),
+    n_boot_failed = sum(is.na(optimism)))}
 
 
 #Tabla de modelos de Firth (una fila por variable)

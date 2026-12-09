@@ -2717,6 +2717,64 @@ firth_models_table(firth_models_endo, var_labels, auc_min = 0.70)
 
 The response by endoscopy alone discriminated better than the composite response (optimism-corrected AUC 0.69 vs 0.66, in 53 and 59 patients respectively). Combined with the response by endoscopy, both the CD4/CD8 ratio (p = 0.019) and the low ISB (p = 0.003) remained significant, and these models reached the highest optimism-corrected AUCs (0.79 in both, 50 patients), compared with 0.73 and 0.74 for the same models with the composite response, in which the composite response was not significant (p = 0.061 and p = 0.070). The model with the response by endoscopy and the presence of *Blautia_A* also improved (0.78 vs 0.75), although *Blautia_A* was not significant (p = 0.13). On the contrary, the MRI volume change was better combined with the composite response (0.77) than with the response by endoscopy (0.74).
 
+## Comparison with the clinical response
+
+The six selected models were compared with the clinical assessment of the response at the end of neoadjuvant therapy, using two reference models: the composite response by MRI and endoscopy, which is the clinical reference, and the response by endoscopy alone, as it discriminated better than the composite response in the previous section. The two references were evaluated together because they answer different questions: in the models that include the response by endoscopy, the comparison with the response by endoscopy alone evaluates whether the biomarker adds information to the endoscopy, whereas the comparison with the composite response also includes the difference between both clinical assessments. In the models without a clinical assessment, both comparisons evaluate whether the biomarkers alone discriminate similarly to, or better than, the clinical assessment. For each selected model, the three models were fitted in the same patients, that is, the patients with the response by endoscopy and all the variables of the selected model (all the patients with an endoscopic assessment also had a composite response), so the comparison between the response by endoscopy and the composite response is repeated in each group of patients. The AUC 95% CI and the 95% CI of the differences in AUC between models were obtained with 1,000 stratified bootstrap samples. The response by endoscopy was chosen as an additional reference after observing its discrimination in these same patients, and the MRI volume change, included in four of the six selected models, comes from the same MRI used in the composite response, so these comparisons are exploratory.
+
+```{r}
+#| label: data-integration-comparison
+#| include: false
+
+#Cada modelo seleccionado frente a la composite y la endoscopia solas en los mismos pacientes
+comparisons <- list(
+  "Endoscopy + log(CD4/CD8 ratio)"             = c("endo_response", "log_ratio_CD4_CD8"),
+  "Endoscopy + ISB low"                        = c("endo_response", "ISB_low"),
+  "log(CD4/CD8 ratio) + MRI volume change"     = c("log_ratio_CD4_CD8", "volume_change"),
+  "MRI volume change + MRI diffusion kurtosis" = c("volume_change", "difusion_curtosis1"),
+  "MRI volume change + CD11b+PDL1+ change"     = c("volume_change", "cd11_change"),
+  "ISB low + MRI volume change"                = c("ISB_low", "volume_change"))
+
+comparison_results <- imap(comparisons, ~ compare_firth_models(data_integration, set_names(
+  list("composite", "endo_response", .x),
+  c("1. Composite response", "2. Response by endoscopy", paste("3.", .y)))))
+
+roc_comparison <- function(model) {
+  plot_roc_models(comparison_results[[model]]$scores, comparison_results[[model]]$y,
+                  title = paste0("n = ", length(comparison_results[[model]]$y), ", ", sum(comparison_results[[model]]$y), " Responders"))}
+```
+
+```{r}
+#| label: tbl-data-integration-comparison
+#| tbl-cap: "Comparison of each selected model with the composite response and the response by endoscopy alone in the same patients (patients with the response by endoscopy and all the variables of the selected model). AUC and AUC differences with 95% bootstrap CI (1,000 stratified samples)."
+
+imap_dfr(comparison_results, ~ .x$table %>% mutate(`Selected model` = .y, .before = 1)) %>%
+  rename(`AUC difference vs composite response (95% CI)` = `AUC difference vs model 1 (95% CI)`,
+         `AUC difference vs endoscopy (95% CI)` = `AUC difference vs model 2 (95% CI)`) %>%
+  kable(booktabs = TRUE, format = "html", align = "llcccccc", row.names = FALSE) %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  kableExtra::collapse_rows(columns = c(1, 3), valign = "top")
+```
+
+```{r}
+#| label: fig-data-integration-roc-comparison
+#| fig-cap: "ROC curves of the composite response, the response by endoscopy and each selected model in the same patients. A - Endoscopy + log(CD4/CD8 ratio). B - Endoscopy + ISB low. C - log(CD4/CD8 ratio) + MRI volume change. D - MRI volume change + MRI diffusion kurtosis. E - MRI volume change + CD11b+PDL1+ change. F - ISB low + MRI volume change."
+#| fig-width: 12
+#| fig-height: 19.5
+
+ggarrange(plotlist = map(names(comparisons), roc_comparison),
+          labels = LETTERS[1:6],
+          ncol = 2, nrow = 3)
+```
+
+**Models with the response by endoscopy.** In the same 50 patients (24 Responders), the response by endoscopy alone (AUC 0.69, 95% CI 0.57–0.80) and the composite response alone (AUC 0.67, 95% CI 0.55–0.80) had a similar discrimination (+0.01, 95% CI -0.11 to +0.14). Adding the CD4/CD8 ratio or the low ISB to the response by endoscopy increased the AUC to 0.80 in both models (optimism-corrected 0.79), a significant improvement over the response by endoscopy alone (+0.11, 95% CI +0.01 to +0.21 and +0.00 to +0.22, respectively), although the lower limit of the CI was close to 0. Compared with the composite response, the improvement was similar (+0.13) but not significant (95% CI -0.00 to +0.25 and -0.03 to +0.28). The AUC LOOCV was higher for the model with the CD4/CD8 ratio (0.76) than for the model with the low ISB (0.65), as the low ISB is a binary variable with few patients in one of the categories.
+
+**Models without a clinical assessment.** In the patients with MRI volume data (38–45 patients, 19–23 Responders), the composite response alone had a higher AUC (0.70–0.74) than the response by endoscopy alone (0.63–0.66), although the difference was not significant, so the better discrimination of the response by endoscopy observed in the previous section was not maintained in these patients. The four models with the MRI volume change reached AUCs between 0.75 and 0.80 (optimism-corrected 0.72–0.78), higher than both references (+0.01 to +0.10 vs the composite response and +0.12 to +0.15 vs the response by endoscopy), but none of these differences was significant. The largest improvement was observed for log(CD4/CD8 ratio) + MRI volume change (AUC 0.80, optimism-corrected 0.78; +0.10 vs the composite response, 95% CI -0.06 to +0.25), whereas MRI volume change + CD11b+PDL1+ change had a discrimination almost identical to the composite response (0.75 vs 0.74).
+
+**Interpretation.** Only the CD4/CD8 ratio and the low ISB significantly improved a clinical assessment, the response by endoscopy, and none of the selected models significantly improved the composite response. The models without a clinical assessment discriminated similarly to the composite response, which suggests that biomarkers measured in the biopsy (CD4/CD8 ratio, ISB) or in the MRI (volume change, kurtosis) could provide information similar to the clinical assessment, but this cohort does not have enough patients to demonstrate an improvement. The reference with the best discrimination depended on the patients included in each comparison, as the response by endoscopy had a slightly higher AUC than the composite response in the 50 patients with TILs data but a lower AUC in the patients with MRI volume data, although none of these differences was significant. These results should be considered hypothesis-generating and validated in an independent cohort.
+
 # Conclusions
 
 In this subanalysis, the "Responders" group includes TRG 1 and TRG 2 patients who have not relapsed and W&W patients with at least 1 year of follow-up (26 Responders and 33 Non-responders), whereas in the main analysis (RECTO_report_final) TRG 2 patients were included in the "Non-responders" group (18 Responders and 41 Non-responders). In addition, in the Kappa analysis, a 'near-complete' response by MRI or endoscopy was considered as Responder, and the composite response also includes the patients with a 'near-complete' response in both tests or in the only test available.
