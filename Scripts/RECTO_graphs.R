@@ -1,5 +1,5 @@
 #GRÁFICOS DEL PROYECTO RECTO EN PNG
-#última actualización: 19/11/2026
+#última actualización: 09/12/2026
 
 
 source(here::here("RECTO_dependencies.R"))
@@ -300,3 +300,39 @@ graphs_diversity_alpha <- list(
 iwalk(graphs_diversity_alpha, ~ ggsave(
   here("Analisis", "graphs", "graphs_diversity_alpha", paste0(.y, ".png")), .x,
   width = 5, height = 5.5, dpi = 300, bg = "white"))
+
+
+#Microbiota - Response2-----
+#(misma agrupación y datos que en RECTO_report_response2.qmd)
+
+dir.create(here("Analisis", "graphs", "graphs_response2"), showWarnings = FALSE, recursive = TRUE)
+
+
+##Cargar datasets-----
+
+ps_genus_basal_response2 <- readRDS(
+  here("Datasets_response2", "ps_genus_basal.rds"))
+ps_genus_pre_surgery_response2 <- readRDS(
+  here("Datasets_response2", "ps_genus_pre_surgery.rds"))
+
+ancombc2_genus_basal_response2 <- readRDS(
+  here("Datasets_response2", "ancombc2_genus_basal.rds"))
+ancombc2_genus_pre_surgery_response2 <- readRDS(
+  here("Datasets_response2", "ancombc2_genus_pre_surgery.rds"))
+ancombc2_genus_basal_batch_response2 <- readRDS(
+  here("Datasets_response2", "ancombc2_genus_basal_batch.rds"))
+ancombc2_genus_pre_surgery_batch_response2 <- readRDS(
+  here("Datasets_response2", "ancombc2_genus_pre_surgery_batch.rds"))
+
+
+##LFC ANCOM-BC2 - géneros significativos ajustando por sexo y por sexo + batch-----
+
+ancombc2_lfc_graph_batch_basal <- ancombc2_lfc_graph_batch(ancombc2_genus_basal_response2, ancombc2_genus_basal_batch_response2, ps_genus_basal_response2, title = "Basal")
+ancombc2_lfc_graph_batch_pre_surgery <- ancombc2_lfc_graph_batch(ancombc2_genus_pre_surgery_response2, ancombc2_genus_pre_surgery_batch_response2, ps_genus_pre_surgery_response2, title = "Post-NAT")
+
+ggsave(here("Analisis", "graphs", "graphs_response2", "LFC_ANCOMBC2_sex_batch_basal.png"),
+       ancombc2_lfc_graph_batch_basal,
+       width = 7, height = 6, dpi = 300, bg = "white")
+ggsave(here("Analisis", "graphs", "graphs_response2", "LFC_ANCOMBC2_sex_batch_postNAT.png"),
+       ancombc2_lfc_graph_batch_pre_surgery,
+       width = 7, height = 5.5, dpi = 300, bg = "white")
