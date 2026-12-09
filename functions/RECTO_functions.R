@@ -337,7 +337,7 @@ tree_biomarkers <- function(ps, ancom_df, rank = "Species", title = "", min_sep 
   
   return(tree)}
 
-filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", title = "") {
+filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", adjust_batch = NULL, title = "") {
   otu_table_ps <- as(otu_table(ps), "matrix")
   if (taxa_are_rows(ps)) {
     otu_table_ps <- t(otu_table_ps)}
@@ -376,7 +376,23 @@ filogenetic_diversity_faith_R <- function(ps, type = NULL, adjust = NULL, adjust
                                                             distribution = coin::approximate(nresample = 10000))) %>%
           as.numeric() %>%
           round(3)
-        faith_subtitle <- paste0(faith_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", faith_strat_p_val)}
+        faith_subtitle <- paste0(faith_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", faith_strat_p_val)
+        if(!is.null(adjust_batch)){
+          #Los estratos (adjust x adjust_batch) con un solo grupo de respuesta no aportan a la comparación y se quitan
+          set.seed(123)
+          faith_strat_batch_p_val <- coin::pvalue(coin::wilcox_test(Faith_PD ~ response | Strata,
+                                                                  data = faith_metadata %>%
+                                                                    drop_na(all_of(c(adjust, adjust_batch))) %>%
+                                                                    mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                           Strata = interaction(factor(.data[[adjust]]), factor(.data[[adjust_batch]]), drop = TRUE)) %>%
+                                                                    group_by(Strata) %>%
+                                                                    filter(n_distinct(response) == 2) %>%
+                                                                    ungroup() %>%
+                                                                    mutate(Strata = droplevels(Strata)),
+                                                                  distribution = coin::approximate(nresample = 10000))) %>%
+            as.numeric() %>%
+            round(3)
+          faith_subtitle <- paste0(faith_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), " + ", tolower(adjust_batch), ", p = ", faith_strat_batch_p_val)}}
       else {
         set.seed(123)
         faith_rq <- rq(as.formula(paste("Faith_PD ~ response +", adjust)),
@@ -479,7 +495,7 @@ filogenetic_diversity_unifrac_matrix_R <- function(ps, method = "") {
         Prop_Explained = var_explained)))
   return(unifrac_R_output)}
 
-plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, title = ""){
+plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, adjust_batch = NULL, title = ""){
   
   distance_matrix <- beta_diversity_matrix$matrix
   pcoa_obj <- beta_diversity_matrix$pcoa
@@ -521,7 +537,18 @@ plot_pcoa <- function(beta_diversity_matrix, ps, type = NULL, adjust = NULL, tit
       p_val_adj <- adonis2(as.formula(paste("df_clean_adj ~", adjust, "+ response")), data = df_adj, by = "margin")
       p_format_adj <- round(p_val_adj["response", "Pr(>F)"], 3)
       r2_format_adj <- round(p_val_adj["response", "R2"], 3)
-      pcoa_subtitle <- paste0(pcoa_subtitle, "\nPERMANOVA adj. by ", tolower(adjust), ", R² = ", r2_format_adj, ", p = ", p_format_adj)}
+      pcoa_subtitle <- paste0(pcoa_subtitle, "\nPERMANOVA adj. by ", tolower(adjust), ", R² = ", r2_format_adj, ", p = ", p_format_adj)
+
+      if(!is.null(adjust_batch)){
+        df_adj_batch <- df %>%
+          drop_na(all_of(c(adjust, adjust_batch))) %>%
+          mutate(across(all_of(adjust_batch), factor))
+        df_clean_adj_batch <- as.dist(as.matrix(distance_matrix)[rownames(df_adj_batch), rownames(df_adj_batch)])
+        set.seed(123)
+        p_val_adj_batch <- adonis2(as.formula(paste("df_clean_adj_batch ~", adjust, "+", adjust_batch, "+ response")), data = df_adj_batch, by = "margin")
+        p_format_adj_batch <- round(p_val_adj_batch["response", "Pr(>F)"], 3)
+        r2_format_adj_batch <- round(p_val_adj_batch["response", "R2"], 3)
+        pcoa_subtitle <- paste0(pcoa_subtitle, "\nPERMANOVA adj. by ", tolower(adjust), " + ", tolower(adjust_batch), ", R² = ", r2_format_adj_batch, ", p = ", p_format_adj_batch)}}
 
     centroids <- pcoa_plot_data %>%
       group_by(response) %>%
@@ -656,7 +683,7 @@ plot_paired_distance <- function(beta_diversity_matrix, ps, adjust = NULL, title
 
 ## a)Alpha-diversity----
 
-alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", title = "") {
+alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", adjust_batch = NULL, title = "") {
   df <- estimate_richness(ps, measures = "Observed") %>%
     rownames_to_column("sample") %>%
     left_join(data.frame(sample_data(ps)) %>% rownames_to_column("sample"), by = "sample") %>%
@@ -677,7 +704,23 @@ alpha_diversity_observed_features_R <- function(ps, type = NULL, adjust = NULL, 
                                                             distribution = coin::approximate(nresample = 10000))) %>%
           as.numeric() %>%
           round(3)
-        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)}
+        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)
+        if(!is.null(adjust_batch)){
+          #Los estratos (adjust x adjust_batch) con un solo grupo de respuesta no aportan a la comparación y se quitan
+          set.seed(123)
+          alpha_strat_batch_p_val <- coin::pvalue(coin::wilcox_test(Observed ~ response | Strata,
+                                                                  data = df %>%
+                                                                    drop_na(all_of(c(adjust, adjust_batch))) %>%
+                                                                    mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                           Strata = interaction(factor(.data[[adjust]]), factor(.data[[adjust_batch]]), drop = TRUE)) %>%
+                                                                    group_by(Strata) %>%
+                                                                    filter(n_distinct(response) == 2) %>%
+                                                                    ungroup() %>%
+                                                                    mutate(Strata = droplevels(Strata)),
+                                                                  distribution = coin::approximate(nresample = 10000))) %>%
+            as.numeric() %>%
+            round(3)
+          alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), " + ", tolower(adjust_batch), ", p = ", alpha_strat_batch_p_val)}}
       else {
         set.seed(123)
         alpha_rq <- rq(as.formula(paste("Observed ~ response +", adjust)),
@@ -782,7 +825,7 @@ alpha_diversity_observed_features_QIIME2 <- function(qza_path, ps, type = NULL, 
   return(plot)}
 
 
-alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", title = "") {
+alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", adjust_batch = NULL, title = "") {
   
   df <- estimate_richness(ps, measures = "Chao1") %>%
     rownames_to_column("sample") %>%
@@ -805,7 +848,23 @@ alpha_diversity_chao1_R <- function(ps, type = NULL, adjust = NULL, adjust_metho
                                                             distribution = coin::approximate(nresample = 10000))) %>%
           as.numeric() %>%
           round(3)
-        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)}
+        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)
+        if(!is.null(adjust_batch)){
+          #Los estratos (adjust x adjust_batch) con un solo grupo de respuesta no aportan a la comparación y se quitan
+          set.seed(123)
+          alpha_strat_batch_p_val <- coin::pvalue(coin::wilcox_test(Chao1 ~ response | Strata,
+                                                                  data = df %>%
+                                                                    drop_na(all_of(c(adjust, adjust_batch))) %>%
+                                                                    mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                           Strata = interaction(factor(.data[[adjust]]), factor(.data[[adjust_batch]]), drop = TRUE)) %>%
+                                                                    group_by(Strata) %>%
+                                                                    filter(n_distinct(response) == 2) %>%
+                                                                    ungroup() %>%
+                                                                    mutate(Strata = droplevels(Strata)),
+                                                                  distribution = coin::approximate(nresample = 10000))) %>%
+            as.numeric() %>%
+            round(3)
+          alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), " + ", tolower(adjust_batch), ", p = ", alpha_strat_batch_p_val)}}
       else {
         set.seed(123)
         alpha_rq <- rq(as.formula(paste("Chao1 ~ response +", adjust)),
@@ -918,7 +977,7 @@ alpha_diversity_chao1_QIIME2 <- function(qza_path, ps, title = "") {
   return(plot)}
 
 
-alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", title = "") {
+alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", adjust_batch = NULL, title = "") {
   
   df <- estimate_richness(ps, measures = "Shannon") %>%
     rownames_to_column("sample") %>%
@@ -941,7 +1000,23 @@ alpha_diversity_shannon_R <- function(ps, type = NULL, adjust = NULL, adjust_met
                                                             distribution = coin::approximate(nresample = 10000))) %>%
           as.numeric() %>%
           round(3)
-        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)}
+        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)
+        if(!is.null(adjust_batch)){
+          #Los estratos (adjust x adjust_batch) con un solo grupo de respuesta no aportan a la comparación y se quitan
+          set.seed(123)
+          alpha_strat_batch_p_val <- coin::pvalue(coin::wilcox_test(Shannon ~ response | Strata,
+                                                                  data = df %>%
+                                                                    drop_na(all_of(c(adjust, adjust_batch))) %>%
+                                                                    mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                           Strata = interaction(factor(.data[[adjust]]), factor(.data[[adjust_batch]]), drop = TRUE)) %>%
+                                                                    group_by(Strata) %>%
+                                                                    filter(n_distinct(response) == 2) %>%
+                                                                    ungroup() %>%
+                                                                    mutate(Strata = droplevels(Strata)),
+                                                                  distribution = coin::approximate(nresample = 10000))) %>%
+            as.numeric() %>%
+            round(3)
+          alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), " + ", tolower(adjust_batch), ", p = ", alpha_strat_batch_p_val)}}
       else {
         set.seed(123)
         alpha_rq <- rq(as.formula(paste("Shannon ~ response +", adjust)),
@@ -1057,7 +1132,7 @@ alpha_diversity_shannon_QIIME2 <- function(qza_path, ps, title = "") {
   return(plot)}
 
 
-alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", title = "") {
+alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, adjust_method = "rq", adjust_batch = NULL, title = "") {
   
   df <- estimate_richness(ps, measures = "Simpson") %>%
     rownames_to_column("sample") %>%
@@ -1080,7 +1155,23 @@ alpha_diversity_simpson_R <- function(ps, type = NULL, adjust = NULL, adjust_met
                                                             distribution = coin::approximate(nresample = 10000))) %>%
           as.numeric() %>%
           round(3)
-        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)}
+        alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", alpha_strat_p_val)
+        if(!is.null(adjust_batch)){
+          #Los estratos (adjust x adjust_batch) con un solo grupo de respuesta no aportan a la comparación y se quitan
+          set.seed(123)
+          alpha_strat_batch_p_val <- coin::pvalue(coin::wilcox_test(Simpson ~ response | Strata,
+                                                                  data = df %>%
+                                                                    drop_na(all_of(c(adjust, adjust_batch))) %>%
+                                                                    mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                           Strata = interaction(factor(.data[[adjust]]), factor(.data[[adjust_batch]]), drop = TRUE)) %>%
+                                                                    group_by(Strata) %>%
+                                                                    filter(n_distinct(response) == 2) %>%
+                                                                    ungroup() %>%
+                                                                    mutate(Strata = droplevels(Strata)),
+                                                                  distribution = coin::approximate(nresample = 10000))) %>%
+            as.numeric() %>%
+            round(3)
+          alpha_subtitle <- paste0(alpha_subtitle, "\nWilcoxon test stratified by ", tolower(adjust), " + ", tolower(adjust_batch), ", p = ", alpha_strat_batch_p_val)}}
       else {
         set.seed(123)
         alpha_rq <- rq(as.formula(paste("Simpson ~ response +", adjust)),

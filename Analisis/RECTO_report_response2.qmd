@@ -1580,33 +1580,33 @@ Within sample diversity. Describes microbial diversity of a single sample. \*Con
 - **Simpson index**: it calculates the probability that any two randomly selected bacteria from a sample belong to the exact same species. It ranges from 0 (same diversity) to 1 (no diversity). It measures evenness, but is less sensitive to rare taxa.\
 - **Faith's Filogenetic Diversity**: the tree-derived alpha diversity. It sums up the total length of all the connected evolutionary branches. Low values indicate poor species richness.
 
-Statistical comparison of alfa diversity metrics between the groups at basal and at post-NAT is performed using the Wilcoxon test (unadjusted) and the Wilcoxon test stratified by sex (p-value from the approximate permutation distribution, 10,000 resamples, seed 123).
+Statistical comparison of alfa diversity metrics between the groups at basal and at post-NAT is performed using the Wilcoxon test (unadjusted) and the Wilcoxon test stratified by sex (p-value from the approximate permutation distribution, 10,000 resamples, seed 123). The figures also show, as a sensitivity analysis, the Wilcoxon test stratified by sex and sequencing batch (each combination of sex and batch as a stratum; strata with only one response group excluded; see section c).
 
 In the paired analysis, the change between basal and post-NAT is calculated for each patient, taking basal as reference: log2(post-NAT / basal) for Observed features, Chao1 and Faith's PD, and the difference post-NAT - basal for Shannon and Simpson (Shannon is already a logarithmic index and Simpson is bounded between 0 and 1, so a ratio is not meaningful). The change is compared between Responders and Non-responders with the Wilcoxon test. This analysis was not adjusted by sex: since the change is calculated within each patient, the factors that do not change over time, such as sex, are cancelled out. Additionally, it was verified that sex was not associated with the change in any metric (quantile regression change ~ response + sex, all p-values for sex \> 0.05).
 
 ```{r}
 #| fig-width: 12
-#| fig-height: 22
+#| fig-height: 24
 #| label: Alpha-diversity-R-ASVs
-#| fig-cap: "Alpha diversity at ASV level (rarefied to 92,637 reads). Rows: Observed features, Chao1, Shannon, Simpson and Faith's phylogenetic diversity. Columns: basal samples, post-NAT samples, and change between basal and post-NAT in patients with paired samples (log2(post-NAT / basal) for Observed features, Chao1 and Faith's PD; post-NAT - basal for Shannon and Simpson). The dashed line marks no change."
-alpha_diversity_observed_features_R_ASVs_basal <- alpha_diversity_observed_features_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Basal")
-alpha_diversity_observed_features_R_ASVs_pre_surgery <- alpha_diversity_observed_features_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Post-NAT")
+#| fig-cap: "Alpha diversity at ASV level (rarefied to 92,637 reads). Rows: Observed features, Chao1, Shannon, Simpson and Faith's phylogenetic diversity. Columns: basal samples, post-NAT samples, and change between basal and post-NAT in patients with paired samples (log2(post-NAT / basal) for Observed features, Chao1 and Faith's PD; post-NAT - basal for Shannon and Simpson). The dashed line marks no change. P-values at basal and post-NAT: Wilcoxon test, Wilcoxon test stratified by sex and Wilcoxon test stratified by sex and sequencing batch."
+alpha_diversity_observed_features_R_ASVs_basal <- alpha_diversity_observed_features_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Basal")
+alpha_diversity_observed_features_R_ASVs_pre_surgery <- alpha_diversity_observed_features_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Post-NAT")
 alpha_diversity_observed_features_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Observed", title = "Change")
 
-alpha_diversity_chao1_R_ASVs_basal <- alpha_diversity_chao1_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Basal")
-alpha_diversity_chao1_R_ASVs_pre_surgery <- alpha_diversity_chao1_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Post-NAT")
+alpha_diversity_chao1_R_ASVs_basal <- alpha_diversity_chao1_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Basal")
+alpha_diversity_chao1_R_ASVs_pre_surgery <- alpha_diversity_chao1_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Post-NAT")
 alpha_diversity_chao1_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Chao1", title = "Change")
 
-alpha_diversity_shannon_R_ASVs_basal <- alpha_diversity_shannon_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Basal")
-alpha_diversity_shannon_R_ASVs_pre_surgery <- alpha_diversity_shannon_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Post-NAT")
+alpha_diversity_shannon_R_ASVs_basal <- alpha_diversity_shannon_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Basal")
+alpha_diversity_shannon_R_ASVs_pre_surgery <- alpha_diversity_shannon_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Post-NAT")
 alpha_diversity_shannon_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Shannon", title = "Change")
 
-alpha_diversity_simpson_R_ASVs_basal <- alpha_diversity_simpson_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Basal")
-alpha_diversity_simpson_R_ASVs_pre_surgery <- alpha_diversity_simpson_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Post-NAT")
+alpha_diversity_simpson_R_ASVs_basal <- alpha_diversity_simpson_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Basal")
+alpha_diversity_simpson_R_ASVs_pre_surgery <- alpha_diversity_simpson_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Post-NAT")
 alpha_diversity_simpson_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Simpson", title = "Change")
 
-filogenetic_diversity_faith_R_ASVs_basal <- filogenetic_diversity_faith_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Basal")
-filogenetic_diversity_faith_R_ASVs_pre_surgery <- filogenetic_diversity_faith_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", title = "Post-NAT")
+filogenetic_diversity_faith_R_ASVs_basal <- filogenetic_diversity_faith_R(ps_ASVs_basal_rarefied, adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Basal")
+filogenetic_diversity_faith_R_ASVs_pre_surgery <- filogenetic_diversity_faith_R(ps_ASVs_pre_surgery_rarefied, adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Post-NAT")
 filogenetic_diversity_faith_R_ASVs_change <- alpha_diversity_change_R(ps_ASVs_paired_rarefied, metric = "Faith_PD", title = "Change")
 
 (alpha_diversity_observed_features_R_ASVs_basal | alpha_diversity_observed_features_R_ASVs_pre_surgery | alpha_diversity_observed_features_R_ASVs_change) /
@@ -1624,20 +1624,21 @@ Between sample diversity. Describes the difference in microbial composition betw
 - **UniFrac (Unique Fraction)**: the tree-derived beta diversity. It measures the fraction of unique evolutionary branch lenght that is not shared between two samples. The software highlights the branches were bacteria of each group are found and then calculates the total lenght of the branches combined and the lenght of the branches of each group. The fraction is calculated = length of the branch of the group / total length of the branches. There are two flavors of UniqFrac: unweigthed (qualitative), which considers the presence/absence of microbial branches of the tree and weigthed (quantitative), which factors the relative abundance (sequence counts) of the reads.\
 All of them output a standardized distance ratio that ranges from 0 (perfect convergence, the two samples are entirely identical) to 1 (absolute divergence, the two samples are completely distant).
 
-The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups. PERMANOVA is presented unadjusted and adjusted by sex, as sex is associated with community composition in our samples (PERMANOVA ~ sex: Jaccard p = 0.011 at basal and p = 0.002 at post-NAT; unweighted UniFrac p = 0.008 and p = 0.011; Bray-Curtis p = 0.001 at post-NAT). In the adjusted model, the effect of response is tested after accounting for the variability explained by sex (marginal test), so the result does not depend on the order of the variables in the model.
+The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups. PERMANOVA is presented unadjusted and adjusted by sex, as sex is associated with community composition in our samples (PERMANOVA ~ sex: Jaccard p = 0.011 at basal and p = 0.002 at post-NAT; unweighted UniFrac p = 0.008 and p = 0.011; Bray-Curtis p = 0.001 at post-NAT). In the adjusted model, the effect of response is tested after accounting for the variability explained by sex (marginal test), so the result does not depend on the order of the variables in the model. The figures also show, as a sensitivity analysis, the PERMANOVA adjusted by sex and sequencing batch (marginal test; see section c). For each model, the R² of the response is shown.
 
 In the paired analysis, the global effect of treatment is assessed with a paired PERMANOVA (basal vs post-NAT, permutations restricted within patient). In addition, the distance between the basal and post-NAT samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Responders and Non-responders using the Wilcoxon test. As in the alpha diversity, this comparison was not adjusted by sex, as the distance is calculated within each patient and sex was not associated with it in any metric (quantile regression distance ~ response + sex, all p-values for sex \> 0.05).
 
 ```{r}
 #| fig-width: 15
-#| fig-height: 20
+#| fig-height: 21
 #| label: Beta-diversity-R-ASVs
-#| fig-cap: "Beta diversity at ASV level (rarefied to 92,637 reads). Rows: Jaccard, Bray-Curtis, weighted UniFrac and unweighted UniFrac. Columns: principal coordinates analysis (PCoA) of basal and post-NAT samples, and distance between the basal and post-NAT samples of each patient with paired samples."
+#| fig-cap: "Beta diversity at ASV level (rarefied to 92,637 reads). Rows: Jaccard, Bray-Curtis, weighted UniFrac and unweighted UniFrac. Columns: principal coordinates analysis (PCoA) of basal and post-NAT samples, and distance between the basal and post-NAT samples of each patient with paired samples. PCoA: R² and p-value of the response in the PERMANOVA unadjusted, adjusted by sex and adjusted by sex and sequencing batch (marginal test)."
 beta_diversity_jaccard_matrix_R_ASVs_basal <- beta_diversity_jaccard_matrix_R(ps_ASVs_basal_rarefied)
 plot_beta_diversity_jaccard_matrix_R_ASVs_basal <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_basal,
   ps = ps_ASVs_basal_rarefied,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Jaccard distance - Basal")
 
 beta_diversity_jaccard_matrix_R_ASVs_pre_surgery <- beta_diversity_jaccard_matrix_R(ps_ASVs_pre_surgery_rarefied)
@@ -1645,6 +1646,7 @@ plot_beta_diversity_jaccard_matrix_R_ASVs_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_jaccard_matrix_R_ASVs_pre_surgery,
   ps = ps_ASVs_pre_surgery_rarefied,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Jaccard distance - Post-NAT")
 
 beta_diversity_jaccard_matrix_R_ASVs_paired <- beta_diversity_jaccard_matrix_R(ps_ASVs_paired_rarefied)
@@ -1658,6 +1660,7 @@ plot_beta_diversity_bray_curtis_matrix_R_ASVs_basal <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_basal,
   ps = ps_ASVs_basal_rarefied,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Bray Curtis distance - Basal")
 
 beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_pre_surgery_rarefied)
@@ -1665,6 +1668,7 @@ plot_beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R_ASVs_pre_surgery,
   ps = ps_ASVs_pre_surgery_rarefied,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Bray Curtis distance - Post-NAT")
 
 beta_diversity_bray_curtis_matrix_R_ASVs_paired <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_paired_rarefied)
@@ -1678,6 +1682,7 @@ plot_unifrac_weighted_diversity_matrix_R_ASVs_basal <- plot_pcoa(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_basal,
   ps = ps_ASVs_basal_rarefied,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Unifrac weighted - Basal")
 
 unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_pre_surgery_rarefied, method = "wunifrac")
@@ -1685,6 +1690,7 @@ plot_unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = unifrac_weighted_diversity_matrix_R_ASVs_pre_surgery,
   ps = ps_ASVs_pre_surgery_rarefied,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Unifrac weighted - Post-NAT")
 
 unifrac_weighted_diversity_matrix_R_ASVs_paired <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_paired_rarefied, method = "wunifrac")
@@ -1698,6 +1704,7 @@ plot_unifrac_unweighted_diversity_matrix_R_ASVs_basal <- plot_pcoa(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_basal,
   ps = ps_ASVs_basal_rarefied,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Unifrac unweighted - Basal")
 
 unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_pre_surgery_rarefied, method = "unifrac")
@@ -1705,6 +1712,7 @@ plot_unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery <- plot_pcoa(
   beta_diversity_matrix = unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery,
   ps = ps_ASVs_pre_surgery_rarefied,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Unifrac unweighted - Post-NAT")
 
 unifrac_unweighted_diversity_matrix_R_ASVs_paired <- filogenetic_diversity_unifrac_matrix_R(ps_ASVs_paired_rarefied, method = "unifrac")
@@ -1721,7 +1729,7 @@ plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired <- plot_paired_distance(
 
 ### c)Sensitivity analysis - sequencing batch
 
-The samples were sequenced in 5 batches, which correspond to the sequencing dates and therefore to the order of inclusion of the patients. The batch was strongly associated with the microbiota: alpha diversity differed between batches (Kruskal-Wallis p < 0.001 for Observed features and p = 0.003 for Shannon at basal; p < 0.001 at post-NAT), and the batch explained around 11% of the variation in community composition (PERMANOVA Jaccard ~ batch, R² = 0.107, p = 0.001, at both moments), more than the response. The distribution of the batches was similar between response groups at basal (Fisher p = 0.68), but less balanced at post-NAT (p = 0.22), where 11 of the 23 Responders were sequenced in batches 3–4, compared with 9 of the 30 Non-responders. To evaluate whether the differences between response groups are influenced by the batch, the comparisons of alpha diversity (Wilcoxon test stratified by sex and batch, using each combination of sex and batch as a stratum) and beta diversity (PERMANOVA, marginal test, with batch as a categorical variable) were repeated adjusting by sex and batch, and compared with the analyses adjusted only by sex (the ones shown in the figures). In the stratified Wilcoxon test, the strata that include only one response group do not contribute to the comparison and were excluded (5 of the 50 basal samples and 4 of the 53 post-NAT samples). The paired analyses were not repeated, as the change is calculated within each patient. Since the batch is also related to the time of inclusion, and therefore to changes in clinical practice over time, this adjustment may also remove part of a real effect, so it is presented as a sensitivity analysis.
+The samples were sequenced in 5 batches, which correspond to the sequencing dates and therefore to the order of inclusion of the patients. The batch was strongly associated with the microbiota: alpha diversity differed between batches (Kruskal-Wallis p < 0.001 for Observed features and p = 0.003 for Shannon at basal; p < 0.001 at post-NAT), and the batch explained around 11% of the variation in community composition (PERMANOVA Jaccard ~ batch, R² = 0.107, p = 0.001, at both moments), more than the response. The distribution of the batches was similar between response groups at basal (Fisher p = 0.68), but less balanced at post-NAT (p = 0.22), where 11 of the 23 Responders were sequenced in batches 3–4, compared with 9 of the 30 Non-responders. To evaluate whether the differences between response groups are influenced by the batch, the comparisons of alpha diversity (Wilcoxon test stratified by sex and batch, using each combination of sex and batch as a stratum) and beta diversity (PERMANOVA, marginal test, with batch as a categorical variable) were repeated adjusting by sex and batch, and compared with the analyses adjusted only by sex. Both adjustments are shown in the figures of sections a) and b) and summarised in the following table. In the stratified Wilcoxon test, the strata that include only one response group do not contribute to the comparison and were excluded (5 of the 50 basal samples and 4 of the 53 post-NAT samples). The paired analyses were not repeated, as the change is calculated within each patient. Since the batch is also related to the time of inclusion, and therefore to changes in clinical practice over time, this adjustment may also remove part of a real effect, so it is presented as a sensitivity analysis.
 
 ```{r}
 #| label: Diversity-sensitivity-batch
