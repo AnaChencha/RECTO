@@ -105,7 +105,9 @@ metadata_ps_ASVs_clean <- metadata_ps_ASVs %>%
     patient_id = sub(".*_((BT|BB)[0-9]+)_D1$", "\\1", BB_code),
     patient_id = sub("_.*", "", patient_id),
     moment = factor(moment, levels = c("basal", "pre_surgery")),
-    response = factor(response, levels = c("Non-responders", "Responders"))
+    response = factor(response, levels = c("Non-responders", "Responders")),
+    #Batch como factor: si es numérico, ANCOMBC2 lo ajusta como variable continua (efecto lineal del batch 1 al 5)
+    Batch = factor(Batch)
   )
 
 rownames(metadata_ps_ASVs_clean) <- metadata_ps_ASVs_clean$BB_code
@@ -522,6 +524,12 @@ ancombc2_genus_paired <- run_ancombc2(ps_genus_paired, "moment * response", "res
 ancombc2_df_genus_paired <- process_ancombc2(ancombc2_genus_paired, ps_genus_paired, type = "paired")
 saveRDS(ancombc2_df_genus_paired, file = here("Datasets_response2", "ancombc2_df_genus_paired.rds"))
 saveRDS(ancombc2_genus_paired, file = here("Datasets_response2", "ancombc2_genus_paired.rds"))
+
+#Pareado ajustado por batch: el 50 % de los pacientes tienen la muestra basal y la post-NAT en batches distintos
+ancombc2_genus_paired_batch <- run_ancombc2(ps_genus_paired, "moment * response + Batch", "response", type = "paired")
+ancombc2_df_genus_paired_batch <- process_ancombc2(ancombc2_genus_paired_batch, ps_genus_paired, type = "paired")
+saveRDS(ancombc2_df_genus_paired_batch, file = here("Datasets_response2", "ancombc2_df_genus_paired_batch.rds"))
+saveRDS(ancombc2_genus_paired_batch, file = here("Datasets_response2", "ancombc2_genus_paired_batch.rds"))
 
 
 ###Family----

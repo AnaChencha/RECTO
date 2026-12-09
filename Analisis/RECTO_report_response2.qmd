@@ -118,8 +118,16 @@ ancombc2_df_genus_paired <- readRDS(
   here("Datasets_response2", "ancombc2_df_genus_paired.rds"))
 ancombc2_genus_basal_batch <- readRDS(
   here("Datasets_response2", "ancombc2_genus_basal_batch.rds"))
+ancombc2_df_genus_basal_batch <- readRDS(
+  here("Datasets_response2", "ancombc2_df_genus_basal_batch.rds"))
 ancombc2_genus_pre_surgery_batch <- readRDS(
   here("Datasets_response2", "ancombc2_genus_pre_surgery_batch.rds"))
+ancombc2_df_genus_pre_surgery_batch <- readRDS(
+  here("Datasets_response2", "ancombc2_df_genus_pre_surgery_batch.rds"))
+ancombc2_genus_paired_batch <- readRDS(
+  here("Datasets_response2", "ancombc2_genus_paired_batch.rds"))
+ancombc2_df_genus_paired_batch <- readRDS(
+  here("Datasets_response2", "ancombc2_df_genus_paired_batch.rds"))
 
 ps_phylum_basal <- readRDS(
   here("Datasets_response2", "ps_phylum_basal.rds"))
@@ -2104,7 +2112,7 @@ ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_pair
 
 ### Sensitivity analysis - sequencing batch
 
-DNA extraction and sequencing were performed in batches following the order of inclusion of the patients, so the batch reflects both technical variation and the time of inclusion (see section 4.c). To evaluate whether the differentially abundant genera are influenced by the batch, ANCOMBC2 was repeated adjusting by sex and batch (as a categorical variable). The tables show the genera significant (q < 0.05) in at least one of the two models; the genera significant in only one of them are highlighted. The paired analysis was not repeated, as the change is evaluated within each patient.
+DNA extraction and sequencing were performed in batches following the order of inclusion of the patients, so the batch reflects both technical variation and the time of inclusion (see section 4.c). To evaluate whether the differentially abundant genera are influenced by the batch, ANCOMBC2 was repeated adjusting by sex and batch (as a categorical variable). The tables show the genera significant (q < 0.05) in at least one of the two models; the genera significant in only one of them are highlighted. The paired analysis was also repeated adjusting by batch (moment \* response + batch, with patient as random effect), as 24 of the 47 patients had their basal and post-NAT samples sequenced in different batches.
 
 ```{r}
 #| label: ANCOMBC2-genus-sensitivity-batch-basal
@@ -2121,6 +2129,77 @@ ancombc2_batch_table(ancombc2_genus_pre_surgery, ancombc2_genus_pre_surgery_batc
 ```
 
 The LFCs of both models were highly correlated (Pearson r = 0.97 at basal and 0.96 at post-NAT, over all the genera tested). At basal, 17 of the 25 genera significant in the main model remained significant after adjusting by batch; the other 8 had q-values between 0.06 and 0.12 after the adjustment, with the same direction and a similar LFC. In addition, 10 genera were significant only after adjusting by batch. At post-NAT, 15 of the 17 genera remained significant (the other 2 had q = 0.075 and 0.097), and 1 genus was significant only after adjusting by batch. The main candidates were significant in both models at both timepoints: *Blautia_A_141780* (enriched in Responders) and *Emergencia* (enriched in Non-responders). Only 2 genera changed the direction of the LFC between models, *Staphylococcus* at basal and *CAJLXD01* at post-NAT, both significant only in the model adjusted by batch, so these results should be interpreted with caution. The genera significant in both models are the most robust results.
+
+#### Genus adjusted by sex and batch
+
+Results of ANCOMBC2 adjusted by sex and batch, shown as in the main analysis (section Genus): table of significant genera, LFC and boxplots of relative abundance and bias-corrected log abundance.
+
+##### Genus basal
+
+```{r}
+#| label: ANCOMBC2-genus-basal-batch
+
+ancombc2_lfc_table_genus_basal_batch <- ancombc2_lfc_table(ancombc2_df_genus_basal_batch, ps = ps_genus_basal)
+ancombc2_lfc_table_genus_basal_batch
+
+ancombc2_str_zero_table(ancombc2_df_genus_basal_batch)
+
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+
+ancombc2_lfc_graph(ancombc2_df_genus_basal_batch)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 14
+
+ancombc2_box_plot(ancombc2_genus_basal_batch, ancombc2_df_genus_basal_batch, ps_genus_basal, title = "Genus Basal - adjusted by sex and batch")
+ancombc2_box_plot(ancombc2_genus_basal_batch, ancombc2_df_genus_basal_batch, ps_genus_basal, values = "bias_corrected", title = "Genus Basal - adjusted by sex and batch")
+```
+
+##### Genus post-NAT
+
+```{r}
+#| label: ANCOMBC2-genus-pre-surgery-batch
+
+ancombc2_lfc_table_genus_pre_surgery_batch <- ancombc2_lfc_table(ancombc2_df_genus_pre_surgery_batch, ps = ps_genus_pre_surgery)
+ancombc2_lfc_table_genus_pre_surgery_batch
+
+ancombc2_str_zero_table(ancombc2_df_genus_pre_surgery_batch)
+
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 8
+
+ancombc2_lfc_graph(ancombc2_df_genus_pre_surgery_batch)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+
+ancombc2_box_plot(ancombc2_genus_pre_surgery_batch, ancombc2_df_genus_pre_surgery_batch, ps_genus_pre_surgery, title = "Genus Post-NAT - adjusted by sex and batch")
+ancombc2_box_plot(ancombc2_genus_pre_surgery_batch, ancombc2_df_genus_pre_surgery_batch, ps_genus_pre_surgery, values = "bias_corrected", title = "Genus Post-NAT - adjusted by sex and batch")
+```
+
+##### Genus paired
+
+```{r}
+#| label: ANCOMBC2-genus-paired-batch
+
+ancombc2_lfc_table_genus_paired_batch <- ancombc2_lfc_table(ancombc2_df_genus_paired_batch)
+ancombc2_lfc_table_genus_paired_batch
+ancombc2_lfc_graph(ancombc2_df_genus_paired_batch)
+ancombc2_str_zero_table(ancombc2_df_genus_paired_batch)
+ancombc2_box_plot(ancombc2_genus_paired_batch, ancombc2_df_genus_paired_batch, ps_genus_paired, title = "Genus Paired - adjusted by batch")
+ancombc2_box_plot(ancombc2_genus_paired_batch, ancombc2_df_genus_paired_batch, ps_genus_paired, values = "bias_corrected", title = "Genus Paired - adjusted by batch")
+```
 
 ## 8.PICRUSt2 functional metagenome prediction
 
