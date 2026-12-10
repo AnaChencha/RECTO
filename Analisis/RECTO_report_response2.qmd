@@ -1676,6 +1676,107 @@ Table_batch_group_permanova %>%
 
 Batch 1 differed from batches 2 to 5 with all the distances (p ≤ 0.004). The grouped batch explained most of the batch effect in the abundance-weighted distances (weighted UniFrac R² = 0.250 vs 0.297 with the 5 batches; Bray-Curtis 0.043 vs 0.080), but less than half in the presence/absence distances (Jaccard 0.027 vs 0.072; unweighted UniFrac 0.035 vs 0.091), so batches 2 to 5 also differ among them in which ASVs are detected. Since the R² increases with the number of categories (4 degrees of freedom for the 5 batches and 1 for the grouped batch), the grouped batch concentrates most of the effect in a single comparison.
 
+### e)Response groups by other batch
+
+To evaluate whether batches 2 to 5 can be grouped, the analyses were repeated excluding batch 1.
+
+```{r}
+#| label: tbl-batch-other-response
+#| tbl-cap: Number of Responders and Non-responders sequenced in batches 2 to 5 (batch 1 excluded), at basal and at post-NAT. Overall - number of samples per batch; percentages by row (batch). p-value - Fisher's exact test.
+
+batch_other_response <- batch_response %>%
+  filter(Batch != "1") %>%
+  mutate(Batch = droplevels(Batch))
+
+Table_batch_other_response_basal <- batch_other_response %>%
+  filter(moment == "basal") %>%
+  select(Batch, response) %>%
+  tbl_summary(by = response, percent = "row") %>%
+  add_overall(statistic = ~ "{n}") %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+Table_batch_other_response_pre_surgery <- batch_other_response %>%
+  filter(moment == "pre_surgery") %>%
+  select(Batch, response) %>%
+  tbl_summary(by = response, percent = "row") %>%
+  add_overall(statistic = ~ "{n}") %>%
+  add_p(test = all_categorical() ~ "fisher.test")
+
+tbl_merge(list(Table_batch_other_response_basal, Table_batch_other_response_pre_surgery),
+          tab_spanner = c("**Basal**", "**Post-NAT**"))
+```
+
+Excluding batch 1, the distribution of Responders and Non-responders across batches 2 to 5 was similar at basal (Fisher p = 0.52) and less balanced at post-NAT (p = 0.12), due to batch 3, which included only Responders (4 samples). Batches 3 and 5 included few samples (2 and 1 at basal, 4 and 5 at post-NAT), so the comparisons involving them have little power.
+
+### f)Microbiota composition by other batch
+
+```{r}
+#| fig-width: 12
+#| fig-height: 11
+#| label: Beta-diversity-batch-other
+#| fig-cap: "Principal coordinates analysis (PCoA) of the basal (circles) and post-NAT (triangles) samples of batches 2 to 5 (batch 1 excluded) at ASV level (rarefied to 92,637 reads), coloured by sequencing batch, for Jaccard, Bray-Curtis, weighted UniFrac and unweighted UniFrac distances. Large circles mark the centroid of each batch. R² and p-value of the batch in the PERMANOVA adjusted by moment (marginal test, permutations restricted within patient)."
+
+#Muestras de los batches 2 a 5 (sin el batch 1)
+ps_ASVs_other_rarefied <- subset_samples(ps_ASVs_all_rarefied, Batch != "1")
+ps_ASVs_other_rarefied <- prune_taxa(taxa_sums(ps_ASVs_other_rarefied) > 0, ps_ASVs_other_rarefied)
+sample_data(ps_ASVs_other_rarefied)$Batch <- droplevels(factor(sample_data(ps_ASVs_other_rarefied)$Batch))
+
+batch_other_matrices <- list(
+  "Jaccard" = beta_diversity_jaccard_matrix_R(ps_ASVs_other_rarefied),
+  "Bray-Curtis" = beta_diversity_bray_curtis_matrix_R(ps_ASVs_other_rarefied),
+  "Weighted UniFrac" = filogenetic_diversity_unifrac_matrix_R(ps_ASVs_other_rarefied, method = "wunifrac"),
+  "Unweighted UniFrac" = filogenetic_diversity_unifrac_matrix_R(ps_ASVs_other_rarefied, method = "unifrac"))
+
+plot_batch_other <- purrr::imap(batch_other_matrices, ~ plot_pcoa_batch(
+  beta_diversity_matrix = .x,
+  ps = ps_ASVs_other_rarefied,
+  title = .y))
+
+((plot_batch_other[["Jaccard"]] | plot_batch_other[["Bray-Curtis"]]) /
+  (plot_batch_other[["Weighted UniFrac"]] | plot_batch_other[["Unweighted UniFrac"]])) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+```{r}
+#| label: tbl-batch-other-permanova
+#| tbl-cap: Differences in community composition between batches 2 to 5 (batch 1 excluded). All samples - PERMANOVA adjusted by moment (marginal test, permutations restricted within patient). Basal and Post-NAT - PERMANOVA in each moment adjusted by response (marginal test, free permutations). Dispersion - test of homogeneity of multivariate dispersions between batches (betadisper, all samples). p-values \< 0.05 are highlighted in green.
+
+#R² y p del batch (2 a 5) con todas las muestras (ajustado por momento, permutando dentro de paciente) y en cada momento
+#por separado (ajustado por respuesta, por el batch 3 en post-NAT; permutaciones libres al ser muestras independientes)
+Table_batch_other_permanova <- purrr::imap_dfr(batch_other_matrices, ~ {
+  metadata_batch_other <- data.frame(sample_data(ps_ASVs_other_rarefied))[labels(.x$matrix), ] %>%
+    mutate(Batch = droplevels(factor(Batch)))
+  set.seed(123)
+  batch_all <- adonis2(.x$matrix ~ moment + Batch, data = metadata_batch_other, by = "margin",
+                       permutations = permute::how(blocks = factor(metadata_batch_other$patient_id), nperm = 999))
+  batch_moment <- purrr::map(c("basal", "pre_surgery"), function(m) {
+    keep_moment <- metadata_batch_other$moment == m
+    matrix_moment <- as.dist(as.matrix(.x$matrix)[keep_moment, keep_moment])
+    set.seed(123)
+    adonis2(matrix_moment ~ response + Batch, data = metadata_batch_other[keep_moment, ], by = "margin", permutations = 999)})
+  set.seed(123)
+  dispersion <- permutest(betadisper(.x$matrix, metadata_batch_other$Batch), permutations = 999)
+  tibble(Distance = .y,
+         r2_all = batch_all["Batch", "R2"], p_all = batch_all["Batch", "Pr(>F)"],
+         r2_basal = batch_moment[[1]]["Batch", "R2"], p_basal = batch_moment[[1]]["Batch", "Pr(>F)"],
+         r2_pre_surgery = batch_moment[[2]]["Batch", "R2"], p_pre_surgery = batch_moment[[2]]["Batch", "Pr(>F)"],
+         p_dispersion = dispersion$tab[1, "Pr(>F)"])}) %>%
+  mutate(across(starts_with("r2"), ~ sprintf("%.3f", round(.x, 3))),
+         across(starts_with("p_"), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", round(.x, 3)))))
+
+Table_batch_other_permanova %>%
+  knitr::kable(col.names = c("Distance", "R²", "p-value", "R²", "p-value", "R²", "p-value", "p-value"),
+               align = "lccccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 1, "All samples" = 2, "Basal" = 2, "Post-NAT" = 2, "Dispersion" = 1)) %>%
+  kableExtra::column_spec(3, background = p_color(Table_batch_other_permanova$p_all)) %>%
+  kableExtra::column_spec(5, background = p_color(Table_batch_other_permanova$p_basal)) %>%
+  kableExtra::column_spec(7, background = p_color(Table_batch_other_permanova$p_pre_surgery)) %>%
+  kableExtra::column_spec(8, background = p_color(Table_batch_other_permanova$p_dispersion))
+```
+
+Excluding batch 1, batches 2 to 5 overlapped in the PCoA with all the distances, and their dispersion was similar (betadisper p ≥ 0.067). With all the samples, batches 2 to 5 differed in the presence/absence distances (Jaccard R² = 0.066, p = 0.003; unweighted UniFrac R² = 0.080, p = 0.002), but not in the abundance-weighted distances (Bray-Curtis p = 0.671; weighted UniFrac p = 0.705). However, when permutations are restricted within patient, only the patients with the basal and post-NAT samples in different batches contribute to the test of the batch, so the analysis was also performed in each moment separately (independent samples, adjusted by response). At basal, batches 2 to 5 differed only in unweighted UniFrac (R² = 0.128, p = 0.039; Jaccard p = 0.056), although this analysis included only 29 samples, with 2 in batch 3 and 1 in batch 5. At post-NAT, they differed with all the distances (R² 0.089 to 0.158, p = 0.001 to 0.028). Therefore, batches 2 to 5 are more similar to each other than to batch 1 (section d), but they are not homogeneous: they differ mainly in which ASVs are detected, and at post-NAT also in the abundance of the taxa. Grouping them into a single category would not remove the whole batch effect.
+
 
 ## 3.Phylogenetic tree (MAFFT + FastTree)
 
