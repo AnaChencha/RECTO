@@ -2937,169 +2937,58 @@ Seven variables were associated with the response (p \< 0.05) and were evaluated
 
 ## Selected models
 
-The composite response by MRI and endoscopy was used as the reference model, as it is the clinical assessment of the response at the end of neoadjuvant therapy. Within each candidate set, the variables were evaluated alone and combined in pairs (a maximum of two variables per model), to identify the combinations with the best discrimination and to evaluate whether the biomarkers improve the composite response. Models included in more than one candidate set are only shown in the first one, so Set 2c does not add new models. The models were compared according to the optimism-corrected AUC, and a model was selected when its optimism-corrected AUC was above 0.70 (acceptable discrimination) and all its variables were significant (p < 0.05), that is, when each variable added information to the other one. Selected models are highlighted in green.
+The composite response by MRI and endoscopy is the clinical assessment of the response at the end of neoadjuvant therapy, so it was used as the reference model, and each candidate variable was added to it separately (a maximum of two variables per model). For each candidate, the composite response alone and the composite response combined with the candidate were fitted in the same patients (those with the candidate variable available), and the model with the candidate was compared with the composite response alone, to evaluate whether the candidate improves the clinical assessment. The discrimination of each model was evaluated with the AUC and the optimism-corrected AUC (500 bootstrap samples), and the AUC 95% CI and the 95% CI of the difference in AUC between both models were obtained with 1,000 stratified bootstrap samples. A model was selected when it significantly improved the composite response alone, that is, when the 95% CI of the AUC difference did not include 0. Selected models are highlighted in green.
 
 ```{r}
 #| label: tbl-data-integration-models
-#| tbl-cap: "Firth's logistic regression models to predict being a Responder. OR: odds ratio of being a Responder per unit of each variable with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC LOOCV: AUC of the leave-one-out cross-validation predictions (not informative for a single binary variable). AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples."
+#| tbl-cap: "Firth's logistic regression models to predict being a Responder: composite response alone and composite response combined with each candidate variable, in the same patients. OR: odds ratio of being a Responder per unit of each variable with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples. AUC and AUC difference with 95% bootstrap CI (1,000 stratified samples). Selected models (95% CI of the AUC difference not including 0) are highlighted in green."
 
-#PENDIENTE DE ACTUALIZAR: sets anteriores, se mantienen hasta revisar Selected models
-vif_table <- function(vars, time_point) {
-  df_vif <- data_integration %>%
-    select(good, all_of(vars)) %>%
-    drop_na()
-  vif_values <- car::vif(glm(reformulate(vars, "good"), data = df_vif, family = binomial))
-  data.frame(`Candidate set` = time_point,
-             Variable = var_labels[names(vif_values)],
-             n = nrow(df_vif),
-             VIF = round(vif_values, 2),
-             check.names = FALSE, row.names = NULL)}
+#Cada candidata combinada con la composite, comparada con la composite sola en los mismos pacientes
+selected_vars <- setdiff(candidates_integration, "composite")
 
-candidate_sets <- list(
-  "Set 1a - CD4/CD8 ratio + MRI volume change"                  = c("composite", "log_ratio_CD4_CD8", "volume_change", "blautia_basal", "difusion_curtosis1"),
-  "Set 1b - CD4/CD8 ratio + CD11b+PDL1+ change"                 = c("composite", "log_ratio_CD4_CD8", "cd11_change", "blautia_basal", "difusion_curtosis1"),
-  "Set 1c - CD4/CD8 ratio + MRI volume and CD11b+PDL1+ changes" = c("composite", "log_ratio_CD4_CD8", "volume_change", "cd11_change", "blautia_basal", "difusion_curtosis1"),
-  "Set 2a - ISB low + MRI volume change"                        = c("composite", "ISB_low", "volume_change", "blautia_basal", "difusion_curtosis1"),
-  "Set 2b - ISB low + CD11b+PDL1+ change"                       = c("composite", "ISB_low", "cd11_change", "blautia_basal", "difusion_curtosis1"),
-  "Set 2c - ISB low + MRI volume and CD11b+PDL1+ changes"       = c("composite", "ISB_low", "volume_change", "cd11_change", "blautia_basal", "difusion_curtosis1"))
+comparison_results <- map(set_names(selected_vars), ~ compare_firth_models(data_integration, set_names(
+  list("composite", c("composite", .x)),
+  c("Composite response", paste("Composite response +", var_labels[.x])))))
 
-#Cada set: variables solas y en pares; los modelos repetidos entre sets solo se muestran la primera vez
-models_sets <- imap_dfr(candidate_sets, function(vars, set) {
-  tibble(set = set, vars = c(as.list(vars), combn(vars, 2, simplify = FALSE)))}) %>%
-  mutate(key = map_chr(vars, ~ paste(sort(.x), collapse = "+"))) %>%
-  distinct(key, .keep_all = TRUE)
+selected_table <- imap_dfr(comparison_results, function(res, v) {
+  imap_dfr(res$models, function(m, model) {
+    m$coefs %>%
+      mutate(
+        Candidate = var_labels[v],
+        Model = model,
+        `n (Responders)` = paste0(m$n, " (", m$n_good, ")"),
+        Variable = var_labels[Variable],
+        `OR (95% CI)` = sprintf("%.2f (%.2f–%.2f)", OR, OR_low, OR_high),
+        `P-value` = signif(P_val, 2),
+        `LR test p` = signif(m$p_lr, 2),
+        `AUC (95% CI)` = res$table$`AUC (95% CI)`[res$table$Model == model],
+        `AUC optimism-corrected` = round(m$auc_optcorr, 2),
+        `AUC difference vs composite response (95% CI)` = res$table$`AUC difference vs model 1 (95% CI)`[res$table$Model == model])})}) %>%
+  #Modelo seleccionado: límite inferior del IC 95% de la diferencia de AUC por encima de 0
+  mutate(selected = as.numeric(str_extract(`AUC difference vs composite response (95% CI)`, "(?<=\\()[-+0-9.]+")) > 0,
+         selected = replace_na(selected, FALSE))
 
-firth_models <- map2(models_sets$vars, models_sets$set, ~ firth_model_eval(data_integration, .x, time_point = .y))
-
-firth_models_table(firth_models, var_labels, auc_min = 0.70)
-```
-
-## Collinearity 2
-
-As an alternative reference, the same candidate sets were evaluated with the complete or near-complete response by endoscopy instead of the composite response. The response by endoscopy was available for 53 patients (25 Responders) and it was moderately correlated with the response by MRI (rho = 0.46) and the composite response (rho = 0.47): all the patients with a composite response and an endoscopic assessment had a complete or near-complete response by endoscopy, but 19 patients with a complete or near-complete response by endoscopy had a partial response by MRI. Among the rest of the candidates, the response by endoscopy was mainly correlated with the CD11b+PDL1+ change (rho = -0.40) and weakly with the other variables (|rho| ≤ 0.31) (Spearman correlation heatmap above). The VIF was below 1.9 in all the candidate sets, so no relevant collinearity was observed.
-
-```{r}
-#| label: tbl-data-integration-vif-endoscopy
-#| tbl-cap: "Variance inflation factor (VIF) of the variables of each candidate set, with the response by endoscopy instead of the composite response. Set 1 includes the CD4/CD8 ratio and Set 2 the low ISB, combined with the response by endoscopy, the presence of Blautia_A, the MRI diffusion kurtosis and the MRI volume change (a), the CD11b+PDL1+ change (b) or both (c). VIF values above 5 indicate collinearity."
-
-candidate_sets_endo <- map(candidate_sets, ~ replace(.x, .x == "composite", "endo_response"))
-
-imap_dfr(candidate_sets_endo, vif_table) %>%
-  kable(booktabs = TRUE, format = "html", align = "llcc", row.names = FALSE) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "hover", "condensed"),
-    full_width = FALSE, position = "center", font_size = 11) %>%
-  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
-  kableExtra::collapse_rows(columns = 1, valign = "top")
-```
-
-## Selected models 2
-
-The models of the previous section were repeated with the response by endoscopy as the reference model instead of the composite response. Only the models that include the response by endoscopy are shown, as the rest are identical to those of the section "Selected models". The same selection criteria were applied (optimism-corrected AUC above 0.70 and all variables with p < 0.05), and selected models are highlighted in green.
-
-```{r}
-#| label: tbl-data-integration-models-endoscopy
-#| tbl-cap: "Firth's logistic regression models with the response by endoscopy to predict being a Responder. OR: odds ratio of being a Responder per unit of each variable with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC LOOCV: AUC of the leave-one-out cross-validation predictions (not informative for a single binary variable). AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples."
-
-#Mismos sets con la endoscopia en lugar del composite; solo los modelos que incluyen la endoscopia
-models_sets_endo <- imap_dfr(candidate_sets_endo, function(vars, set) {
-  tibble(set = set, vars = c(as.list(vars), combn(vars, 2, simplify = FALSE)))}) %>%
-  mutate(key = map_chr(vars, ~ paste(sort(.x), collapse = "+"))) %>%
-  distinct(key, .keep_all = TRUE) %>%
-  filter(map_lgl(vars, ~ "endo_response" %in% .x))
-
-firth_models_endo <- map2(models_sets_endo$vars, models_sets_endo$set, ~ firth_model_eval(data_integration, .x, time_point = .y))
-
-firth_models_table(firth_models_endo, var_labels, auc_min = 0.70)
-```
-
-The response by endoscopy alone discriminated better than the composite response (optimism-corrected AUC 0.69 vs 0.66, in 53 and 59 patients respectively). Combined with the response by endoscopy, both the CD4/CD8 ratio (p = 0.019) and the low ISB (p = 0.003) remained significant, and these models reached the highest optimism-corrected AUCs (0.79 in both, 50 patients), compared with 0.73 and 0.74 for the same models with the composite response, in which the composite response was not significant (p = 0.061 and p = 0.070). The model with the response by endoscopy and the presence of *Blautia_A* also improved (0.78 vs 0.75), although *Blautia_A* was not significant (p = 0.13). On the contrary, the MRI volume change was better combined with the composite response (0.77) than with the response by endoscopy (0.74).
-
-## Comparison with the clinical response
-
-The six selected models were compared with the clinical assessment of the response at the end of neoadjuvant therapy, using two reference models: the composite response by MRI and endoscopy, which is the clinical reference, and the response by endoscopy alone, as it discriminated better than the composite response in the previous section. The two references were evaluated together because they answer different questions: in the models that include the response by endoscopy, the comparison with the response by endoscopy alone evaluates whether the biomarker adds information to the endoscopy, whereas the comparison with the composite response also includes the difference between both clinical assessments. In the models without a clinical assessment, both comparisons evaluate whether the biomarkers alone discriminate similarly to, or better than, the clinical assessment. For each selected model, the three models were fitted in the same patients, that is, the patients with the response by endoscopy and all the variables of the selected model (all the patients with an endoscopic assessment also had a composite response), so the comparison between the response by endoscopy and the composite response is repeated in each group of patients. The AUC 95% CI and the 95% CI of the differences in AUC between models were obtained with 1,000 stratified bootstrap samples. The response by endoscopy was chosen as an additional reference after observing its discrimination in these same patients, and the MRI volume change, included in four of the six selected models, comes from the same MRI used in the composite response, so these comparisons are exploratory.
-
-```{r}
-#| label: data-integration-comparison
-#| include: false
-
-#Cada modelo seleccionado frente a la composite y la endoscopia solas en los mismos pacientes
-comparisons <- list(
-  "Endoscopy + log(CD4/CD8 ratio)"             = c("endo_response", "log_ratio_CD4_CD8"),
-  "Endoscopy + ISB low"                        = c("endo_response", "ISB_low"),
-  "log(CD4/CD8 ratio) + MRI volume change"     = c("log_ratio_CD4_CD8", "volume_change"),
-  "MRI volume change + MRI diffusion kurtosis" = c("volume_change", "difusion_curtosis1"),
-  "MRI volume change + CD11b+PDL1+ change"     = c("volume_change", "cd11_change"),
-  "ISB low + MRI volume change"                = c("ISB_low", "volume_change"))
-
-comparison_results <- imap(comparisons, ~ compare_firth_models(data_integration, set_names(
-  list("composite", "endo_response", .x),
-  c("1. Composite response", "2. Response by endoscopy", paste("3.", .y)))))
-
-roc_comparison <- function(model) {
-  plot_roc_models(comparison_results[[model]]$scores, comparison_results[[model]]$y,
-                  title = paste0("n = ", length(comparison_results[[model]]$y), ", ", sum(comparison_results[[model]]$y), " Responders"))}
-```
-
-```{r}
-#| label: tbl-data-integration-comparison
-#| tbl-cap: "Comparison of each selected model with the composite response and the response by endoscopy alone in the same patients (patients with the response by endoscopy and all the variables of the selected model). AUC and AUC differences with 95% bootstrap CI (1,000 stratified samples)."
-
-imap_dfr(comparison_results, ~ .x$table %>% mutate(`Selected model` = .y, .before = 1)) %>%
-  rename(`AUC difference vs composite response (95% CI)` = `AUC difference vs model 1 (95% CI)`,
-         `AUC difference vs endoscopy (95% CI)` = `AUC difference vs model 2 (95% CI)`) %>%
-  kable(booktabs = TRUE, format = "html", align = "llcccccc", row.names = FALSE) %>%
+#El candidato va como cabecera de grupo y las columnas de cada modelo se fusionan por modelo
+selected_table %>%
+  select(Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, `AUC (95% CI)`, `AUC optimism-corrected`, `AUC difference vs composite response (95% CI)`) %>%
+  kable(booktabs = TRUE, format = "html", align = "lllcccccc", row.names = FALSE) %>%
   kableExtra::kable_styling(
     bootstrap_options = c("striped", "hover", "condensed", "responsive"),
     full_width = FALSE, position = "center", font_size = 11) %>%
   kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
-  kableExtra::collapse_rows(columns = c(1, 3), valign = "top")
+  {if (any(selected_table$selected)) kableExtra::row_spec(., which(selected_table$selected), background = "#C7E9C0") else .} %>%
+  kableExtra::collapse_rows(columns = c(1:2, 6:9), target = 1, valign = "middle") %>%
+  kableExtra::pack_rows(index = table(factor(selected_table$Candidate, levels = unique(selected_table$Candidate))), indent = FALSE)
 ```
 
-```{r}
-#| label: fig-data-integration-roc-comparison
-#| fig-cap: "ROC curves of the composite response, the response by endoscopy and each selected model in the same patients. A - Endoscopy + log(CD4/CD8 ratio). B - Endoscopy + ISB low. C - log(CD4/CD8 ratio) + MRI volume change. D - MRI volume change + MRI diffusion kurtosis. E - MRI volume change + CD11b+PDL1+ change. F - ISB low + MRI volume change."
-#| fig-width: 12
-#| fig-height: 19.5
+In the same patients as each candidate, the composite response alone had an AUC between 0.65 and 0.70 (optimism-corrected 0.66–0.69). Adding a candidate increased the AUC in all the models (+0.04 to +0.11), but the improvement was only significant for the CD8+ density, which was the only selected model:
 
-ggarrange(plotlist = map(names(comparisons), roc_comparison),
-          labels = LETTERS[1:6],
-          ncol = 2, nrow = 3)
-```
+-   **CD8+ density** (selected model): the composite response + CD8+ density reached an AUC of 0.77 (optimism-corrected 0.75), compared with 0.65 for the composite response alone in the same 54 patients (24 Responders), a significant improvement (+0.11, 95% CI +0.02 to +0.21). However, neither the CD8+ density (OR 1.10 per 100 cells/mm^2^, p = 0.13) nor the composite response (p = 0.087) was significant in the combined model, so the improvement comes from the combination of both variables rather than from a strong independent effect of the CD8+ density.
+-   **ISB low** was the only candidate that remained significant when combined with the composite response (OR 0.17, p = 0.012; n = 54, 24 Responders), and the model reached an AUC of 0.75 (optimism-corrected 0.74), but the improvement over the composite response alone was not significant (+0.09, 95% CI -0.01 to +0.20).
+-   **MRI volume change** reached the highest AUC (0.78, optimism-corrected 0.77; n = 50, 24 Responders), with an improvement of +0.09 (95% CI -0.02 to +0.20), and was borderline in the combined model (p = 0.067). The presence of ***Blautia_A*** (AUC 0.77; +0.07, 95% CI -0.00 to +0.14; p = 0.063) and the **CD4/CD8 ratio** (AUC 0.74; +0.09, 95% CI -0.01 to +0.19; p = 0.13) showed similar trends.
+-   The **MRI diffusion kurtosis** (+0.04; p = 0.23) and the **CD11b+PDL1+ change** (+0.04; p = 0.15) barely improved the composite response.
 
-The sensitivity (proportion of Responders correctly identified) and the specificity (proportion of Non-responders correctly identified) of each model were calculated at the optimal cut-off point, defined as the point that maximizes the Youden index (sensitivity + specificity - 1), with the R package cutpointr. The cut-off point is expressed as the predicted probability of being a Responder of each model; for the composite response and the response by endoscopy alone, which are binary variables, the cut-off point corresponds to a complete or near-complete response. The 95% CIs were obtained with 1,000 bootstrap samples stratified by response group (seed 123), in which the optimal cut-off point was re-estimated in each sample. The positive and negative predictive values were not calculated, as they depend on the proportion of Responders in the cohort.
-
-```{r}
-#| label: tbl-data-integration-youden
-#| tbl-cap: "Sensitivity and specificity at the optimal cut-off point (Youden index) of each selected model, the composite response and the response by endoscopy alone in the same patients. The cut-off point is the predicted probability of being a Responder (binary: complete or near-complete response). Values with 95% bootstrap CI (cutpointr, 1,000 stratified samples, seed 123)."
-
-#Sensibilidad y especificidad en el punto de corte de Youden de cada modelo, en los mismos pacientes de cada comparación
-imap_dfr(comparison_results, function(res, model) {
-  youden <- map(res$scores, ~ youden_cutpointr(.x, res$y))
-  data.frame(
-    `Selected model` = model,
-    Model = names(res$scores),
-    `n (Responders)` = paste0(length(res$y), " (", sum(res$y), ")"),
-    `Optimal cut-off (95% CI)` = map_chr(youden, "cutoff"),
-    `Sensitivity (95% CI)` = map_chr(youden, "sens"),
-    `Specificity (95% CI)` = map_chr(youden, "spec"),
-    `Youden index` = map_chr(youden, "youden"),
-    check.names = FALSE, row.names = NULL)}) %>%
-  kable(booktabs = TRUE, format = "html", align = "llccccc", row.names = FALSE) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "hover", "condensed", "responsive"),
-    full_width = FALSE, position = "center", font_size = 11) %>%
-  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
-  kableExtra::collapse_rows(columns = c(1, 3), valign = "top")
-```
-
-**Models with the response by endoscopy.** In the same 50 patients (24 Responders), the response by endoscopy alone (AUC 0.69, 95% CI 0.57–0.80) and the composite response alone (AUC 0.67, 95% CI 0.55–0.80) had a similar discrimination (+0.01, 95% CI -0.11 to +0.14). Adding the CD4/CD8 ratio or the low ISB to the response by endoscopy increased the AUC to 0.80 in both models (optimism-corrected 0.79), a significant improvement over the response by endoscopy alone (+0.11, 95% CI +0.01 to +0.21 and +0.00 to +0.22, respectively), although the lower limit of the CI was close to 0. Compared with the composite response, the improvement was similar (+0.13) but not significant (95% CI -0.00 to +0.25 and -0.03 to +0.28). The AUC LOOCV was higher for the model with the CD4/CD8 ratio (0.76) than for the model with the low ISB (0.65), as the low ISB is a binary variable with few patients in one of the categories.
-
-**Models without a clinical assessment.** In the patients with MRI volume data (38–45 patients, 19–23 Responders), the composite response alone had a higher AUC (0.70–0.74) than the response by endoscopy alone (0.63–0.66), although the difference was not significant, so the better discrimination of the response by endoscopy observed in the previous section was not maintained in these patients. The four models with the MRI volume change reached AUCs between 0.75 and 0.80 (optimism-corrected 0.72–0.78), higher than both references (+0.01 to +0.10 vs the composite response and +0.12 to +0.15 vs the response by endoscopy), but none of these differences was significant. The largest improvement was observed for log(CD4/CD8 ratio) + MRI volume change (AUC 0.80, optimism-corrected 0.78; +0.10 vs the composite response, 95% CI -0.06 to +0.25), whereas MRI volume change + CD11b+PDL1+ change had a discrimination almost identical to the composite response (0.75 vs 0.74).
-
-**Sensitivity and specificity.** The two clinical references showed opposite profiles: the response by endoscopy had a high sensitivity (0.91–0.95) but a low specificity (0.32–0.46), whereas the composite response had a moderate sensitivity (0.54–0.63) and a high specificity (0.81–0.86), as a complete or near-complete response by MRI was less frequent. The selected models had a more balanced profile and the highest Youden index in all the comparisons except MRI volume change + CD11b+PDL1+ change. Adding the CD4/CD8 ratio or ISB low to the response by endoscopy increased the specificity from 0.46 to 0.69 and 0.73, at the cost of a lower sensitivity (0.83 vs 0.92), with a Youden index of 0.53 and 0.56, compared with 0.38 for the response by endoscopy and 0.35 for the composite response (50 patients). Among the models without a clinical assessment, log(CD4/CD8 ratio) + MRI volume change and ISB low + MRI volume change had a higher sensitivity than the composite response (0.86 vs 0.55) with a lower specificity (0.65 and 0.60 vs 0.85), MRI volume change + MRI diffusion kurtosis had a sensitivity of 0.74 and a specificity of 0.77, and MRI volume change + CD11b+PDL1+ change had the same sensitivity as the composite response (0.63) with a similar specificity (0.79 vs 0.84). The 95% CIs were wide in all the models (up to 0.68 points, specificity of MRI volume change + CD11b+PDL1+ change 0.32–1.00), and the cut-off points of the models were not stable between bootstrap samples (95% CI of the predicted probability between 0.23 and 0.75), so these values are descriptive and the cut-off points should not be applied to new patients.
-
-**Interpretation.** Only the CD4/CD8 ratio and the low ISB significantly improved a clinical assessment, the response by endoscopy, and none of the selected models significantly improved the composite response. The models without a clinical assessment discriminated similarly to the composite response, which suggests that biomarkers measured in the biopsy (CD4/CD8 ratio, ISB) or in the MRI (volume change, kurtosis) could provide information similar to the clinical assessment, but this cohort does not have enough patients to demonstrate an improvement. The reference with the best discrimination depended on the patients included in each comparison, as the response by endoscopy had a slightly higher AUC than the composite response in the 50 patients with TILs data but a lower AUC in the patients with MRI volume data, although none of these differences was significant. These results should be considered hypothesis-generating and validated in an independent cohort.
+When a candidate was added, the composite response was no longer significant in the models with the TIL variables and the MRI diffusion kurtosis (p = 0.061–0.087), whereas it remained significant in the models with the MRI volume change, *Blautia_A* and the CD11b+PDL1+ change (p ≤ 0.027), which indicates that the TIL variables and the kurtosis share part of the information of the composite response, while the MRI volume change and *Blautia_A* provide complementary information. Given the number of Responders (20–24), these comparisons only have power to detect large improvements, so the trends observed cannot be ruled out and should be confirmed in a larger cohort.
 
 # Conclusions
 
