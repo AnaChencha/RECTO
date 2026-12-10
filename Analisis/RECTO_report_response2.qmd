@@ -3010,7 +3010,6 @@ youden_table %>%
     full_width = FALSE, position = "center", font_size = 11) %>%
   kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
   {if (any(youden_table$selected)) kableExtra::row_spec(., which(youden_table$selected), background = "#C7E9C0") else .} %>%
-  kableExtra::collapse_rows(columns = 2, valign = "middle") %>%
   kableExtra::pack_rows(index = table(factor(youden_table$Candidate, levels = unique(youden_table$Candidate))), indent = FALSE)
 ```
 
