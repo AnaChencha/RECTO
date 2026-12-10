@@ -2875,7 +2875,7 @@ youden_boot <- function(score, y, B = 1000, seed = 123) {
     npv    = prop_ci(tn, tn + fn))}
 
 
-#Punto de corte óptimo (índice de Youden, cutpointr) con IC 95% del corte, la sensibilidad y la especificidad
+#AUC y punto de corte óptimo (índice de Youden, cutpointr) con IC 95% del AUC, el corte, la sensibilidad y la especificidad
 #por bootstrap estratificado (corte re-estimado en cada muestra, IC de percentiles in-bag)
 #El score se expresa como probabilidad predicha; en las variables binarias el corte no se muestra
 youden_cutpointr <- function(score, y, B = 1000, seed = 123) {
@@ -2887,7 +2887,8 @@ youden_cutpointr <- function(score, y, B = 1000, seed = 123) {
   ci_text <- function(metric) {
     ci <- boot_ci(cp, !!sym(metric), in_bag = TRUE, alpha = 0.05)$values
     sprintf("%.2f (%.2f–%.2f)", cp[[metric]][1], ci[1], ci[2])}
-  c(cutoff = if (n_distinct(score) == 2) "Binary" else ci_text("optimal_cutpoint"),
+  c(auc    = ci_text("AUC"),
+    cutoff = if (n_distinct(score) == 2) "Binary" else ci_text("optimal_cutpoint"),
     sens   = ci_text("sensitivity"),
     spec   = ci_text("specificity"),
     youden = sprintf("%.2f", cp$youden[1]))}

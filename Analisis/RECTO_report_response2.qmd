@@ -2981,6 +2981,39 @@ selected_table %>%
   kableExtra::pack_rows(index = table(factor(selected_table$Candidate, levels = unique(selected_table$Candidate))), indent = FALSE)
 ```
 
+The sensitivity (proportion of Responders correctly identified) and the specificity (proportion of Non-responders correctly identified) of each model were calculated at the optimal cut-off point, defined as the point that maximizes the Youden index (sensitivity + specificity - 1), with the R package cutpointr. The cut-off point is expressed as the predicted probability of being a Responder of each model; for the composite response alone, which is a binary variable, the cut-off point corresponds to a complete or near-complete response. The AUC, the cut-off point, the sensitivity and the specificity were estimated with their 95% CI with 1,000 bootstrap samples stratified by response group (seed 123), in which the optimal cut-off point was re-estimated in each sample. The positive and negative predictive values were not calculated, as they depend on the proportion of Responders in the cohort.
+
+```{r}
+#| label: tbl-data-integration-youden
+#| tbl-cap: "AUC and sensitivity and specificity at the optimal cut-off point (Youden index) of the composite response alone and the composite response combined with each candidate variable, in the same patients. The cut-off point is the predicted probability of being a Responder (binary: complete or near-complete response). Values with 95% bootstrap CI (cutpointr, 1,000 stratified samples, seed 123). Selected models are highlighted in green."
+
+#AUC, punto de corte de Youden, sensibilidad y especificidad de cada modelo (cutpointr, bootstrap con semilla)
+youden_table <- imap_dfr(comparison_results, function(res, v) {
+  youden <- map(res$scores, ~ youden_cutpointr(.x, res$y))
+  data.frame(
+    Candidate = var_labels[v],
+    Model = names(res$scores),
+    `n (Responders)` = paste0(length(res$y), " (", sum(res$y), ")"),
+    `AUC (95% CI)` = map_chr(youden, "auc"),
+    `Optimal cut-off (95% CI)` = map_chr(youden, "cutoff"),
+    `Sensitivity (95% CI)` = map_chr(youden, "sens"),
+    `Specificity (95% CI)` = map_chr(youden, "spec"),
+    `Youden index` = map_chr(youden, "youden"),
+    check.names = FALSE, row.names = NULL)}) %>%
+  left_join(selected_table %>% distinct(Candidate, Model, selected), by = c("Candidate", "Model"))
+
+youden_table %>%
+  select(-Candidate, -selected) %>%
+  kable(booktabs = TRUE, format = "html", align = "lcccccc", row.names = FALSE) %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed", "responsive"),
+    full_width = FALSE, position = "center", font_size = 11) %>%
+  kableExtra::row_spec(0, bold = TRUE, background = "whitesmoke") %>%
+  {if (any(youden_table$selected)) kableExtra::row_spec(., which(youden_table$selected), background = "#C7E9C0") else .} %>%
+  kableExtra::collapse_rows(columns = 2, valign = "middle") %>%
+  kableExtra::pack_rows(index = table(factor(youden_table$Candidate, levels = unique(youden_table$Candidate))), indent = FALSE)
+```
+
 In the same patients as each candidate, the composite response alone had an AUC between 0.65 and 0.70 (optimism-corrected 0.66–0.69). Adding a candidate increased the AUC in all the models (+0.04 to +0.11), but the improvement was only significant for the CD8+ density, which was the only selected model:
 
 -   **CD8+ density** (selected model): the composite response + CD8+ density reached an AUC of 0.77 (optimism-corrected 0.75), compared with 0.65 for the composite response alone in the same 54 patients (24 Responders), a significant improvement (+0.11, 95% CI +0.02 to +0.21). However, neither the CD8+ density (OR 1.10 per 100 cells/mm^2^, p = 0.13) nor the composite response (p = 0.087) was significant in the combined model, so the improvement comes from the combination of both variables rather than from a strong independent effect of the CD8+ density.
@@ -2989,6 +3022,8 @@ In the same patients as each candidate, the composite response alone had an AUC 
 -   The **MRI diffusion kurtosis** (+0.04; p = 0.23) and the **CD11b+PDL1+ change** (+0.04; p = 0.15) barely improved the composite response.
 
 When a candidate was added, the composite response was no longer significant in the models with the TIL variables and the MRI diffusion kurtosis (p = 0.061–0.087), whereas it remained significant in the models with the MRI volume change, *Blautia_A* and the CD11b+PDL1+ change (p ≤ 0.027), which indicates that the TIL variables and the kurtosis share part of the information of the composite response, while the MRI volume change and *Blautia_A* provide complementary information. Given the number of Responders (20–24), these comparisons only have power to detect large improvements, so the trends observed cannot be ruled out and should be confirmed in a larger cohort.
+
+**Sensitivity and specificity.** The composite response alone had a moderate sensitivity (0.54–0.62) and a high specificity (0.77–0.85), with a Youden index between 0.31 and 0.40. Adding a candidate increased the Youden index in all the models, mainly by increasing the sensitivity. In the selected model, the composite response + CD8+ density, the optimal cut-off point was a predicted probability of 0.40 (95% CI 0.29–0.52), with a sensitivity of 0.79 (95% CI 0.62–1.00) and a specificity of 0.73 (95% CI 0.43–0.93), compared with 0.54 and 0.77 for the composite response alone in the same patients (Youden index 0.52 vs 0.31). The composite response + MRI volume change had the highest Youden index (0.56; sensitivity 0.75 and specificity 0.81), whereas the composite response + ISB low reached the highest sensitivity (0.92) at the cost of a low specificity (0.43). The 95% CIs were wide in all the models and the cut-off points varied between bootstrap samples, so these values describe the performance of the models in this cohort and the cut-off points should not be applied to new patients.
 
 # Conclusions
 
