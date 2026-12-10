@@ -2875,6 +2875,24 @@ youden_boot <- function(score, y, B = 1000, seed = 123) {
     npv    = prop_ci(tn, tn + fn))}
 
 
+#Punto de corte óptimo (índice de Youden, cutpointr) con IC 95% del corte, la sensibilidad y la especificidad
+#por bootstrap estratificado (corte re-estimado en cada muestra, IC de percentiles in-bag)
+#El score se expresa como probabilidad predicha; en las variables binarias el corte no se muestra
+youden_cutpointr <- function(score, y, B = 1000, seed = 123) {
+  df_cp <- data.frame(score = plogis(score), y = y)
+  set.seed(seed)
+  cp <- cutpointr(df_cp, score, y, pos_class = 1, direction = ">=",
+                  method = maximize_metric, metric = youden, break_ties = mean,
+                  boot_runs = B, boot_stratify = TRUE, silent = TRUE)
+  ci_text <- function(metric) {
+    ci <- boot_ci(cp, !!sym(metric), in_bag = TRUE, alpha = 0.05)$values
+    sprintf("%.2f (%.2f–%.2f)", cp[[metric]][1], ci[1], ci[2])}
+  c(cutoff = if (n_distinct(score) == 2) "Binary" else ci_text("optimal_cutpoint"),
+    sens   = ci_text("sensitivity"),
+    spec   = ci_text("specificity"),
+    youden = sprintf("%.2f", cp$youden[1]))}
+
+
 #Comparación de modelos de Firth en los mismos pacientes (AUC, validación interna y diferencias de AUC)
 compare_firth_models <- function(df, models_vars, outcome = "good", B = 1000, seed = 123) {
   df_cmp <- df %>% 
