@@ -2219,7 +2219,7 @@ ancombc2_batch_table(ancombc2_genus_basal, ancombc2_genus_basal_batch, ps_genus_
 ancombc2_batch_table(ancombc2_genus_pre_surgery, ancombc2_genus_pre_surgery_batch, ps_genus_pre_surgery)
 ```
 
-The LFCs of both models were highly correlated (Pearson r = 0.97 at basal and 0.96 at post-NAT, over all the genera tested). At basal, 17 of the 25 genera significant in the main model remained significant after adjusting by batch; the other 8 had q-values between 0.06 and 0.12 after the adjustment, with the same direction and a similar LFC. In addition, 10 genera were significant only after adjusting by batch. At post-NAT, 15 of the 17 genera remained significant (the other 2 had q = 0.075 and 0.097), and 1 genus was significant only after adjusting by batch. The main candidates were significant in both models at both timepoints: *Blautia_A_141780* (enriched in Responders) and *Emergencia* (enriched in Non-responders). Only 2 genera changed the direction of the LFC between models, *Staphylococcus* at basal and *CAJLXD01* at post-NAT, both significant only in the model adjusted by batch, so these results should be interpreted with caution. The genera significant in both models are the most robust results.
+The LFCs of both models were correlated (Pearson r = 0.91 at basal and 0.80 at post-NAT, over all the genera tested). At basal, only *Blautia_A_141780* remained significant after adjusting by batch (q = 0.027); the other 24 genera had q-values between 0.10 and 0.95, all with the same direction. At post-NAT, 14 of the 17 genera remained significant (the other 3 had q = 0.062, 0.144 and 0.295), and 26 genera were significant only after adjusting by batch, 5 of them with the opposite direction of the LFC (*Scardovia*, *Faecalimonas*, *Scatocola*, *CAJLXD01* and *Limosilactobacillus*). As batch 3 included only Responders at post-NAT and several batches had few samples, the genera significant only after adjusting by batch should be interpreted with caution. *Blautia_A_141780* (enriched in Responders) was the only genus significant in both models at both timepoints; *Emergencia* (enriched in Non-responders) was significant in both models at post-NAT, but not at basal after adjusting by batch (q = 0.151). In the paired analysis, *Aphodomorpha* was significant only after adjusting by batch (q = 0.002, greater increase in Non-responders), but it was present in only 14 of the 94 samples and did not pass the sensitivity analysis to the pseudo-count.
 
 #### Genus adjusted by sex and batch
 
@@ -2239,14 +2239,14 @@ ancombc2_str_zero_table(ancombc2_df_genus_basal_batch)
 
 ```{r}
 #| fig-width: 10
-#| fig-height: 10
+#| fig-height: 3
 
 ancombc2_lfc_graph(ancombc2_df_genus_basal_batch)
 ```
 
 ```{r}
 #| fig-width: 10
-#| fig-height: 14
+#| fig-height: 4
 
 ancombc2_box_plot(ancombc2_genus_basal_batch, ancombc2_df_genus_basal_batch, ps_genus_basal, title = "Genus Basal - adjusted by sex and batch")
 ancombc2_box_plot(ancombc2_genus_basal_batch, ancombc2_df_genus_basal_batch, ps_genus_basal, values = "bias_corrected", title = "Genus Basal - adjusted by sex and batch")
@@ -2266,14 +2266,14 @@ ancombc2_str_zero_table(ancombc2_df_genus_pre_surgery_batch)
 
 ```{r}
 #| fig-width: 10
-#| fig-height: 8
+#| fig-height: 12
 
 ancombc2_lfc_graph(ancombc2_df_genus_pre_surgery_batch)
 ```
 
 ```{r}
 #| fig-width: 10
-#| fig-height: 10
+#| fig-height: 24
 
 ancombc2_box_plot(ancombc2_genus_pre_surgery_batch, ancombc2_df_genus_pre_surgery_batch, ps_genus_pre_surgery, title = "Genus Post-NAT - adjusted by sex and batch")
 ancombc2_box_plot(ancombc2_genus_pre_surgery_batch, ancombc2_df_genus_pre_surgery_batch, ps_genus_pre_surgery, values = "bias_corrected", title = "Genus Post-NAT - adjusted by sex and batch")
@@ -3065,7 +3065,7 @@ With the Oncogenic and non M-CHIP filter for TP53 and GNAS, the detection of ctD
 
 **Core microbiome and dysbiosis.** No difference in the prevalence of the core genera remained significant after correction for multiple comparisons. *Faecalibacillus* was more prevalent in Responders at both timepoints (basal 70% vs 30%, post-NAT 65% vs 27%; nominal p ≤ 0.009). Firmicutes tended to be more abundant in Responders at basal (median 42.8% vs 35.0%, p = 0.087; stratified by sex p = 0.093), and the Firmicutes/Bacteroidetes ratio was higher in Responders at both timepoints, although not significantly (median 1.21 vs 0.85 at basal, p = 0.121; 1.48 vs 1.09 at post-NAT, p = 0.195; stratified by sex p = 0.131 and 0.223). The Bacteroides/Prevotella ratio did not differ between groups (p ≥ 0.358).
 
-**Differentially abundant taxa.** ANCOM-BC2 adjusted by sex identified 25 genera at basal and 17 at post-NAT with q < 0.05, and none in the paired analysis. None of them passed the sensitivity analysis to the pseudo-count, so they should be considered exploratory. *Blautia_A_141780* was the main candidate: it was enriched in Responders at both timepoints (LFC 2.51 at basal and 2.92 at post-NAT), it remained significant after adjusting by batch, and its prevalence was also higher in Responders (basal 65% vs 30%, Fisher p = 0.021; post-NAT 61% vs 40%, p = 0.17). *Slackia* was also enriched in Responders at both timepoints, although at basal it was not significant after adjusting by batch, and *Emergencia* was enriched in Non-responders at both timepoints and in both models, but its prevalence was not higher in Non-responders (basal 20% vs 30% in Responders; post-NAT 23% vs 22%), so this result is less robust. At post-NAT, *CAG-302* was enriched in Responders with a concordant and significant difference in prevalence (48% vs 20%, p = 0.041).
+**Differentially abundant taxa.** ANCOM-BC2 adjusted by sex identified 25 genera at basal and 17 at post-NAT with q < 0.05, and none in the paired analysis. None of them passed the sensitivity analysis to the pseudo-count, so they should be considered exploratory. *Blautia_A_141780* was the main candidate: it was enriched in Responders at both timepoints (LFC 2.51 at basal and 2.92 at post-NAT), it remained significant after adjusting by batch, and its prevalence was also higher in Responders (basal 65% vs 30%, Fisher p = 0.021; post-NAT 61% vs 40%, p = 0.17). *Slackia* was also enriched in Responders at both timepoints, although at basal it was not significant after adjusting by batch, and *Emergencia* was enriched in Non-responders at both timepoints, although at basal it was not significant after adjusting by batch, but its prevalence was not higher in Non-responders (basal 20% vs 30% in Responders; post-NAT 23% vs 22%), so this result is less robust. At post-NAT, *CAG-302* was enriched in Responders with a concordant and significant difference in prevalence (48% vs 20%, p = 0.041).
 
 **Predicted functional profile.** PICRUSt2 predictions (MetaCyc pathways and KEGG functions) showed no differences between response groups, neither for individual functions nor globally, so they do not provide candidate biomarkers.
 
