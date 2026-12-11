@@ -472,9 +472,10 @@ graph_ISB_category <- ggplot(ISB_graph_datos, aes(x = response, y = per, fill = 
            label = paste0("p = ", sprintf("%.3f", ISB_p_response2), "\np-adjusted = ", sprintf("%.3f", ISB_cmh_response2$p.value)),
            size = 5, family = "Avenir Next") +
   scale_fill_manual(values = c("ISB low" = "#C6DBEF", "ISB intermediate" = "#6BAED6", "ISB high" = "#08519C"),
-                    breaks = c("ISB low", "ISB intermediate", "ISB high")) +
+                    breaks = c("ISB low", "ISB intermediate", "ISB high"),
+                    labels = c(expression(IS[B]~low), expression(IS[B]~intermediate), expression(IS[B]~high))) +
   scale_y_continuous(breaks = seq(0, 100, 25), limits = c(0, 120), expand = expansion(mult = c(0, 0.02))) +
-  labs(x = "", y = "ISB category (% of patients)") +
+  labs(x = "", y = expression(bold(IS[B]~"category (% of patients)"))) +
   theme_classic() +
   theme(
     axis.text.x     = element_text(family = "Avenir Next", size = 14),
