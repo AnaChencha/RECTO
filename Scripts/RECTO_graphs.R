@@ -1,5 +1,5 @@
 #GRÁFICOS DEL PROYECTO RECTO EN PNG
-#última actualización: 09/12/2026
+#última actualización: 11/12/2026
 
 
 source(here::here("RECTO_dependencies.R"))
@@ -332,7 +332,22 @@ ancombc2_lfc_graph_batch_pre_surgery <- ancombc2_lfc_graph_batch(ancombc2_genus_
 
 ggsave(here("Analisis", "graphs", "graphs_response2", "LFC_ANCOMBC2_sex_batch_basal.png"),
        ancombc2_lfc_graph_batch_basal,
-       width = 7, height = 6, dpi = 300, bg = "white")
+       width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_batch_basal$data), dpi = 300, bg = "white")
 ggsave(here("Analisis", "graphs", "graphs_response2", "LFC_ANCOMBC2_sex_batch_postNAT.png"),
        ancombc2_lfc_graph_batch_pre_surgery,
-       width = 7, height = 5.5, dpi = 300, bg = "white")
+       width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_batch_pre_surgery$data), dpi = 300, bg = "white")
+
+
+##LFC ANCOM-BC2 - géneros significativos ajustando por sexo + batch (análisis elegido)-----
+
+dir.create(here("Analisis", "graphs", "graphs_response2", "microbiome"), showWarnings = FALSE, recursive = TRUE)
+
+ancombc2_lfc_graph_batch_only_basal <- ancombc2_lfc_graph_batch(ancombc2_genus_basal_response2, ancombc2_genus_basal_batch_response2, ps_genus_basal_response2, model = "batch", title = "Basal")
+ancombc2_lfc_graph_batch_only_pre_surgery <- ancombc2_lfc_graph_batch(ancombc2_genus_pre_surgery_response2, ancombc2_genus_pre_surgery_batch_response2, ps_genus_pre_surgery_response2, model = "batch", title = "Post-NAT")
+
+ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC2_batch_basal.png"),
+       ancombc2_lfc_graph_batch_only_basal,
+       width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_batch_only_basal$data), dpi = 300, bg = "white")
+ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC2_batch_postNAT.png"),
+       ancombc2_lfc_graph_batch_only_pre_surgery,
+       width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_batch_only_pre_surgery$data), dpi = 300, bg = "white")

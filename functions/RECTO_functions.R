@@ -2112,23 +2112,37 @@ ancombc2_batch_table <- function(ancom_sex, ancom_batch, ps, rank = "Genus", tar
 
   return(batch_table)}
 
-#Gráfico de LFC de los taxones significativos (diff) en los dos modelos (sexo y sexo + batch)
-#Se muestra el LFC y la q del modelo ajustado por sexo (principal); ordenados por q (la más baja arriba)
-ancombc2_lfc_graph_batch <- function(ancom_sex, ancom_batch, ps, rank = "Genus", target = "responseResponders", title = "") {
+#Gráfico de LFC de ANCOM-BC2 con el modelo ajustado por sexo + batch
+#model = "both": taxones significativos (diff) en los dos modelos (sexo y sexo + batch); se muestra el LFC del modelo ajustado por sexo + batch
+#model = "batch": taxones significativos en el modelo ajustado por sexo + batch; se muestra su LFC
+#Ordenados por LFC: primero los positivos (el mayor arriba) y después los negativos
+ancombc2_lfc_graph_batch <- function(ancom_sex, ancom_batch, ps, model = "both", rank = "Genus", target = "responseResponders", title = "") {
 
   tax_df <- data.frame(tax_table(ps)) %>%
     rownames_to_column("taxon") %>%
     select(taxon, Taxon = all_of(rank))
 
   df_plot <- inner_join(
-    ancom_sex$res %>% select(taxon, LFC = all_of(paste0("lfc_", target)), q = all_of(paste0("q_", target)), diff_sex = all_of(paste0("diff_", target))),
-    ancom_batch$res %>% select(taxon, diff_batch = all_of(paste0("diff_", target))),
+    ancom_sex$res %>% select(taxon, lfc_sex = all_of(paste0("lfc_", target)), diff_sex = all_of(paste0("diff_", target))),
+    ancom_batch$res %>% select(taxon, lfc_batch = all_of(paste0("lfc_", target)), diff_batch = all_of(paste0("diff_", target))),
     by = "taxon") %>%
-    left_join(tax_df, by = "taxon") %>%
-    filter(diff_sex & diff_batch) %>%
-    arrange(desc(q), abs(LFC)) %>%
+    left_join(tax_df, by = "taxon")
+
+  if (model == "both") {
+    df_plot <- df_plot %>%
+      filter(diff_sex & diff_batch) %>%
+      mutate(LFC = lfc_batch)
+    subtitle_text <- "Significant adjusting by sex and by sex + batch\nLFC adjusted by sex + batch"
+  } else {
+    df_plot <- df_plot %>%
+      filter(diff_batch) %>%
+      mutate(LFC = lfc_batch)
+    subtitle_text <- "Significant adjusting by sex + batch"}
+
+  df_plot <- df_plot %>%
+    arrange(LFC) %>%
     mutate(
-      direct = ifelse(LFC > 0, "Positive LFC", "Negative LFC"),
+      direct = factor(ifelse(LFC > 0, "Positive LFC", "Negative LFC"), levels = c("Positive LFC", "Negative LFC")),
       Taxon = factor(Taxon, levels = unique(Taxon)))
 
   if (nrow(df_plot) == 0) {
@@ -2138,11 +2152,11 @@ ancombc2_lfc_graph_batch <- function(ancom_sex, ancom_batch, ps, rank = "Genus",
     geom_bar(stat = "identity", width = 0.65, color = "black", alpha = 0.85) +
     geom_hline(yintercept = 0, linetype = "dashed", color = "grey40", linewidth = 0.4) +
     coord_flip() +
-    scale_fill_manual(values = c("Negative LFC" = "#A51515", "Positive LFC" = "#1b9e77")) +
+    scale_fill_manual(values = c("Positive LFC" = "#E69F00", "Negative LFC" = "#0072B2")) +
     theme_classic() +
     labs(
       title = title,
-      subtitle = "Significant adjusting by sex and by sex + batch\nLFC adjusted by sex, ordered by q-value",
+      subtitle = subtitle_text,
       x = "Taxon",
       y = "Log Fold Change (LFC)",
       fill = "Direction of change") +
