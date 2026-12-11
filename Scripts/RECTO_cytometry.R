@@ -247,7 +247,21 @@ panel2_cells_long <- panel2_cells %>%
   select(-
            starts_with("viable"))
 
-# panel2_cells_wide <- panel2_cells_long %>% 
+#Ratio CD4/CD8 (mismo panel, así que da igual hacerlo con Num_cells o con per)
+
+panel2_ratio <- panel2_cells %>%
+  filter(Cells %in% c("P2_cd8neg_cd4pos", "P2_cd8pos_cd4neg")) %>%
+  select(codigo_BB, moment, Cells, Num_cells) %>%
+  pivot_wider(names_from = Cells, values_from = Num_cells) %>%
+  mutate(Cells = "ratio_cd4_cd8_cyt",
+         Num_cells = NA_real_,
+         per = P2_cd8neg_cd4pos / P2_cd8pos_cd4neg) %>% #no es un porcentaje, pero va en la columna per para que pase al dataset
+  select(codigo_BB, Cells, moment, Num_cells, per)
+
+panel2_cells_long <- panel2_cells_long %>%
+  bind_rows(panel2_ratio)
+
+# panel2_cells_wide <- panel2_cells_long %>%
 #   arrange(Cells, moment, codigo_BB) %>% 
 #   select(-Num_cells) %>% 
 #   pivot_wider(names_from = c(Cells, moment), values_from = per)
