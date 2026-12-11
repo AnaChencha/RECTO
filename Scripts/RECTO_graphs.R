@@ -351,3 +351,139 @@ ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC
 ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC2_batch_postNAT.png"),
        ancombc2_lfc_graph_batch_only_pre_surgery,
        width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_batch_only_pre_surgery$data), dpi = 300, bg = "white")
+
+
+#TILs - Response2-----
+#(misma agrupación, datos y tests que en RECTO_report_response2.qmd)
+#p - Wilcoxon; p-adjusted - Wilcoxon estratificado por sexo (coin, 10.000 permutaciones)
+#ISB category: p - test de la tabla de TILs (add_p, 3 categorías); p-adjusted - Cochran-Mantel-Haenszel exacto (ISB low vs intermediate/high) estratificado por sexo
+
+dir.create(here("Analisis", "graphs", "graphs_response2", "CIC_TILs"), showWarnings = FALSE, recursive = TRUE)
+
+
+##Cargar datasets-----
+
+recto_DB_response2 <- read_xlsx(
+  here("Datasets_response2", "Recto_DB.xlsx"), col_names = TRUE)
+
+
+##Tests-----
+
+#Mismo código que el chunk stratified-TILs (mismo orden de variables y semilla, para obtener los mismos p-strat)
+set.seed(123)
+
+TILs_ajustes_response2 <- recto_DB_response2 %>%
+  select(codigo_BB, cd3_density, cd4_density, cd8_density, cd15_density, ratio_CD4_CD8, response, sexo) %>%
+  drop_na(response) %>%
+  mutate(across(c(cd3_density, cd4_density, cd8_density, cd15_density, ratio_CD4_CD8), as.numeric)) %>%
+  pivot_longer(!c("codigo_BB", "response", "sexo"), names_to = "parameter", values_to = "value") %>%
+  drop_na(value) %>%
+  mutate(sexo = factor(sexo, levels = c("Male", "Female")),
+         response = factor(response, levels = c("Non-responders", "Responders"))) %>%
+  nest(data = -parameter) %>%
+  mutate(test = purrr::map(.x = data, ~ wilcox.test(value ~ response, data = .x) %>% tidy),
+         p.value_strat = purrr::map_dbl(.x = data, ~ coin::pvalue(coin::wilcox_test(value ~ response | sexo, data = .x %>% drop_na(sexo),
+                                                                                    distribution = coin::approximate(nresample = 10000))))) %>%
+  unnest(test) %>%
+  select(parameter, p.value, p.value_strat)
+
+TILs_datos_response2 <- recto_DB_response2 %>%
+  select(codigo_BB, cd3_density, cd4_density, cd8_density, cd15_density, ratio_CD4_CD8, response) %>%
+  drop_na(response) %>%
+  mutate(across(c(cd3_density, cd4_density, cd8_density, cd15_density, ratio_CD4_CD8), as.numeric)) %>%
+  pivot_longer(!c("codigo_BB", "response"), names_to = "Cells", values_to = "value") %>%
+  drop_na(value)
+
+p_labels_TILs <- function(parameter){
+  df_p <- TILs_ajustes_response2 %>% filter(parameter == !!parameter)
+  tibble(x_pos = 1.5,
+         label = paste0("p = ", sprintf("%.3f", df_p$p.value), "\np-adjusted = ", sprintf("%.3f", df_p$p.value_strat)))}
+
+
+##Gráficos de densidades y ratio CD4/CD8-----
+
+poblaciones_TILs <- c("cd3_density"  = "CD3 density (cells/mm²)",
+                      "cd4_density"  = "CD4 density (cells/mm²)",
+                      "cd8_density"  = "CD8 density (cells/mm²)",
+                      "cd15_density" = "CD15 density (cells/mm²)")
+
+graphs_TILs <- purrr::imap(poblaciones_TILs, ~ cytometry_response_plot(
+  df       = TILs_datos_response2,
+  cells    = .y,
+  x        = "response",
+  per      = "value",
+  p_labels = p_labels_TILs(.y),
+  title    = "",
+  y_lab    = .x) +
+    theme(legend.position = "none"))
+
+#Ratio CD4/CD8 en escala logarítmica (valores muy asimétricos, máximo ~39)
+graphs_TILs$ratio_CD4_CD8 <- cytometry_response_plot(
+  df       = TILs_datos_response2,
+  cells    = "ratio_CD4_CD8",
+  x        = "response",
+  per      = "value",
+  p_labels = NULL,
+  title    = "",
+  y_lab    = "CD4/CD8 ratio (log scale)") +
+  annotate("text", x = 1.5, y = max(TILs_datos_response2$value[TILs_datos_response2$Cells == "ratio_CD4_CD8"]) * 2,
+           label = p_labels_TILs("ratio_CD4_CD8")$label, size = 5, family = "Avenir Next") +
+  scale_y_log10(expand = expansion(mult = c(0.05, 0.1))) +
+  theme(legend.position = "none")
+
+iwalk(graphs_TILs, ~ ggsave(
+  here("Analisis", "graphs", "graphs_response2", "CIC_TILs", paste0("TILs_", .y, ".png")), .x,
+  width = 5, height = 5.5, dpi = 300, bg = "white"))
+
+
+##ISB category-----
+
+#Mismo test que la tabla de TILs (add_p de tbl_summary) y que el chunk CMH-ISB
+ISB_p_response2 <- recto_DB_response2 %>%
+  drop_na(response) %>%
+  select(response, ISB_category) %>%
+  tbl_summary(by = response) %>%
+  add_p() %>%
+  .$table_body %>%
+  filter(variable == "ISB_category", row_type == "label") %>%
+  pull(p.value)
+
+ISB_datos_response2 <- recto_DB_response2 %>%
+  drop_na(response, ISB_category, sexo) %>%
+  mutate(ISB_low = factor(ISB_category == "ISB low", levels = c(FALSE, TRUE), labels = c("ISB intermediate/high", "ISB low")),
+         sexo = factor(sexo, levels = c("Male", "Female")),
+         response = factor(response, levels = c("Non-responders", "Responders")))
+
+ISB_cmh_response2 <- mantelhaen.test(table(ISB_datos_response2$response, ISB_datos_response2$ISB_low, ISB_datos_response2$sexo), exact = TRUE)
+
+ISB_graph_datos <- recto_DB_response2 %>%
+  drop_na(response, ISB_category) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         ISB_category = factor(ISB_category, levels = c("ISB high", "ISB intermediate", "ISB low"))) %>%
+  count(response, ISB_category) %>%
+  group_by(response) %>%
+  mutate(per = n / sum(n) * 100) %>%
+  ungroup()
+
+graph_ISB_category <- ggplot(ISB_graph_datos, aes(x = response, y = per, fill = ISB_category)) +
+  geom_col(width = 0.6, color = "grey30", linewidth = 0.4) +
+  geom_text(aes(label = n), position = position_stack(vjust = 0.5), size = 5, family = "Avenir Next") +
+  annotate("text", x = 1.5, y = 112,
+           label = paste0("p = ", sprintf("%.3f", ISB_p_response2), "\np-adjusted = ", sprintf("%.3f", ISB_cmh_response2$p.value)),
+           size = 5, family = "Avenir Next") +
+  scale_fill_manual(values = c("ISB low" = "#C6DBEF", "ISB intermediate" = "#6BAED6", "ISB high" = "#08519C"),
+                    breaks = c("ISB low", "ISB intermediate", "ISB high")) +
+  scale_y_continuous(breaks = seq(0, 100, 25), limits = c(0, 120), expand = expansion(mult = c(0, 0.02))) +
+  labs(x = "", y = "ISB category (% of patients)") +
+  theme_classic() +
+  theme(
+    axis.text.x     = element_text(family = "Avenir Next", size = 14),
+    axis.text.y     = element_text(family = "Avenir Next", size = 15),
+    axis.title      = element_text(family = "Avenir Next", size = 15, face = "bold"),
+    legend.text     = element_text(family = "Avenir Next", size = 13),
+    legend.title    = element_blank(),
+    legend.position = "bottom")
+
+ggsave(here("Analisis", "graphs", "graphs_response2", "CIC_TILs", "TILs_ISB_category.png"),
+       graph_ISB_category,
+       width = 5, height = 6, dpi = 300, bg = "white")
