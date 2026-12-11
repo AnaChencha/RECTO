@@ -717,7 +717,7 @@ ggarrange(plotlist = graficos_cytometry,
 
 # Correlations
 
-To evaluate whether the circulating immune populations reflect the immune infiltration of the tumour, correlation analyses were performed between selected basal blood populations and the equivalent tissue-infiltrating lymphocytes (TILs) parameters in the basal biopsy: CD3+ cells with CD3+ density, CD8+ cells with the ISB percentage and the CD4/CD8 ratio, CD4+ cells with the CD4/CD8 ratio, the blood CD4/CD8 ratio with the tissue CD4/CD8 ratio, and low-density neutrophils (LDN) with CD15+ density. Both Pearson and Spearman rank correlation methods were used. When variables exhibit outliers and deviate from a normal distribution, the Spearman correlation is preferred. While the Pearson method assesses linear relationships, Spearman evaluates monotonic associations; its calculation is not based on raw continuous values but on ranked data, determining whether changes in one variable are consistently associated with changes in another, regardless of linearity. P-values were adjusted for multiple comparisons with the FDR method, separately for each correlation method. As the ISB is calculated from the CD3+ and CD8+ densities, the correlation of CD8+ cells with the ISB percentage is not independent from the rest of the analyses.
+To evaluate whether the circulating immune populations reflect the immune infiltration of the tumour, correlation analyses were performed between selected basal blood populations and the equivalent tissue-infiltrating lymphocytes (TILs) parameters in the basal biopsy: CD3+ cells with CD3+ density and the ISB percentage, CD8+ cells with the ISB percentage and the CD4/CD8 ratio, CD4+ cells with the CD4/CD8 ratio, the blood CD4/CD8 ratio with the tissue CD4/CD8 ratio, and low-density neutrophils (LDN) with CD15+ density. Both Pearson and Spearman rank correlation methods were used. When variables exhibit outliers and deviate from a normal distribution, the Spearman correlation is preferred. While the Pearson method assesses linear relationships, Spearman evaluates monotonic associations; its calculation is not based on raw continuous values but on ranked data, determining whether changes in one variable are consistently associated with changes in another, regardless of linearity. P-values were adjusted for multiple comparisons with the FDR method, separately for each correlation method. As the ISB is calculated from the CD3+ and CD8+ densities, the correlations of CD3+ and CD8+ cells with the ISB percentage are not independent from the rest of the analyses.
 
 ## Basal
 
@@ -731,6 +731,7 @@ To evaluate whether the circulating immune populations reflect the immune infilt
 pares_correlacion <- tribble(
   ~CIC,                       ~TILS,
   "P2_cd3pos_Basal",          "cd3_density",
+  "P2_cd3pos_Basal",          "ISB_percentage",
   "P2_cd8pos_cd4neg_Basal",   "ISB_percentage",
   "P2_cd8pos_cd4neg_Basal",   "ratio_CD4_CD8",
   "P2_cd8neg_cd4pos_Basal",   "ratio_CD4_CD8",
@@ -775,13 +776,13 @@ tabla_combinada %>%
   kableExtra::column_spec(9, background = p_color(tabla_combinada$p_FDR_spearman))
 ```
 
-None of the blood populations correlated with its equivalent TILs parameter in the basal biopsy. Blood CD3+ cells did not correlate with CD3+ density (rho = 0.01, p = 0.970), nor blood CD8+ cells with the ISB percentage (rho = 0.14, p = 0.312), blood CD4+ cells with the CD4/CD8 ratio (rho = 0.18, p = 0.196), the blood CD4/CD8 ratio with the tissue CD4/CD8 ratio (rho = 0.07, p = 0.628) or LDN with CD15+ density (rho = 0.09, p = 0.516). Blood CD8+ cells showed a weak positive correlation with the tissue CD4/CD8 ratio only with the Pearson method (r = 0.34, p = 0.015; Spearman rho = 0.09, p = 0.531), which was due to a few patients with very high CD4/CD8 ratios and was not significant after FDR adjustment (p-FDR = 0.089).
+None of the blood populations correlated with its equivalent TILs parameter in the basal biopsy. Blood CD3+ cells did not correlate with CD3+ density (rho = 0.01, p = 0.970) or with the ISB percentage (rho = -0.12, p = 0.403), nor blood CD8+ cells with the ISB percentage (rho = 0.14, p = 0.312), blood CD4+ cells with the CD4/CD8 ratio (rho = 0.18, p = 0.196), the blood CD4/CD8 ratio with the tissue CD4/CD8 ratio (rho = 0.07, p = 0.628) or LDN with CD15+ density (rho = 0.09, p = 0.516). Blood CD8+ cells showed a weak positive correlation with the tissue CD4/CD8 ratio only with the Pearson method (r = 0.34, p = 0.015; Spearman rho = 0.09, p = 0.531), which was due to a few patients with very high CD4/CD8 ratios and was not significant after FDR adjustment (p-FDR = 0.104).
 
 ```{r}
 #| label: Correlations-scatter
 #| fig-cap: Correlations between basal blood populations and TILs in the basal biopsy. The CD4/CD8 ratio of the biopsy is shown in logarithmic scale due to a few patients with very high values.
 #| fig-width: 12
-#| fig-height: 12
+#| fig-height: 16
 
 grafico_dispersion <- function(cic, tils, r, p_r, rho, p_rho, n){
   grafico <- corr_matrix_basal %>% 
@@ -818,10 +819,12 @@ ggarrange(plotlist = graficos_dispersion,
 
 ## ISB Category
 
-As the ISB categories are ordered (low, intermediate and high), the association between basal blood CD8+ cells and the ISB category was evaluated with the Jonckheere-Terpstra test for ordered alternatives (two-sided, 10,000 permutations), which tests whether the values increase or decrease across the ordered categories. Blood CD8+ cells showed a non-significant increasing trend from ISB low to ISB high (n = 52; 12 ISB low, 24 intermediate and 16 high; median 12.3%, 16.7% and 19.2%; p = 0.190).
+As the ISB categories are ordered (low, intermediate and high), the association between basal blood CD3+ and CD8+ cells and the ISB category was evaluated with the Jonckheere-Terpstra test for ordered alternatives (two-sided, 10,000 permutations), which tests whether the values increase or decrease across the ordered categories. P-values were adjusted for multiple comparisons with the FDR method. Neither population differed between ISB categories (n = 52; 12 ISB low, 24 intermediate and 16 high). Blood CD8+ cells showed a non-significant increasing trend from ISB low to ISB high (median 12.3%, 16.7% and 19.2%; p = 0.190; p-FDR = 0.380), whereas blood CD3+ cells were similar between categories (median 51.7%, 57.5% and 50.9%; p = 0.837).
 
 ```{r}
-#| label: JT-ISB-CD8
+#| label: JT-ISB-CD3-CD8
+
+nombres_ISB <- c("P2_cd3pos_Basal" = "CD3+", "P2_cd8pos_cd4neg_Basal" = "CD8+ (CD8+CD4-)")
 
 datos_grafico <- recto_DB %>% 
   select(codigo_BB, ISB_category) %>% 
@@ -830,45 +833,70 @@ datos_grafico <- recto_DB %>%
     ISB_category = factor(ISB_category, levels = c("ISB low", "ISB intermediate", "ISB high"))
   ) %>% 
   inner_join(citometry_wide, by = "codigo_BB") %>% 
-  select(codigo_BB, ISB_category, P2_cd8pos_cd4neg_Basal) %>% 
-  drop_na(P2_cd8pos_cd4neg_Basal)
+  select(codigo_BB, ISB_category, all_of(names(nombres_ISB))) %>% 
+  pivot_longer(
+    cols = !c("codigo_BB", "ISB_category"),
+    names_to = "Cells",
+    values_to = "value"
+  ) %>% 
+  drop_na(value) %>% 
+  mutate(Cells = factor(nombres_ISB[Cells], levels = nombres_ISB))
 
-set.seed(123)
-JT_ISB <- DescTools::JonckheereTerpstraTest(P2_cd8pos_cd4neg_Basal ~ ISB_category, 
-                                            data = datos_grafico, nperm = 10000)
+JT_ISB <- datos_grafico %>% 
+  group_by(Cells) %>% 
+  group_modify(~ {
+    set.seed(123)
+    tibble(p = DescTools::JonckheereTerpstraTest(value ~ ISB_category, data = .x, nperm = 10000)$p.value)
+  }) %>% 
+  ungroup() %>% 
+  mutate(p_FDR = p.adjust(p, method = "fdr"))
 
-datos_grafico %>% 
-  group_by(ISB_category) %>% 
+tabla_ISB <- datos_grafico %>% 
+  group_by(Cells, ISB_category) %>% 
   summarise(n = n(), 
-            Median = median(P2_cd8pos_cd4neg_Basal),
-            Q1 = quantile(P2_cd8pos_cd4neg_Basal, 0.25),
-            Q3 = quantile(P2_cd8pos_cd4neg_Basal, 0.75)) %>% 
-  mutate(`J-T p` = c(JT_ISB$p.value, rep(NA, n() - 1))) %>% 
-  knitr::kable(col.names = c("ISB category", "n", "Median", "Q1", "Q3", "J-T p"),
+            Median = median(value),
+            Q1 = quantile(value, 0.25),
+            Q3 = quantile(value, 0.75), .groups = "drop") %>% 
+  left_join(JT_ISB, by = "Cells") %>% 
+  group_by(Cells) %>% 
+  mutate(p = if_else(row_number() == 1, p, NA_real_),
+         p_FDR = if_else(row_number() == 1, p_FDR, NA_real_)) %>% 
+  ungroup()
+
+tabla_ISB %>% 
+  knitr::kable(col.names = c("Blood (basal)", "ISB category", "n", "Median", "Q1", "Q3", "J-T p", "p FDR"),
                digits = 3, booktabs = TRUE, format = "html") %>%
-  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>% 
+  kableExtra::column_spec(7, background = p_color(tabla_ISB$p)) %>%
+  kableExtra::column_spec(8, background = p_color(tabla_ISB$p_FDR))
 ```
 
-### Graph: CD8+ vs ISB
+### Graph: CD3+ and CD8+ vs ISB
 
 ```{r}
 #| label: Correlation-ICI-ISBCat
-#| fig-cap: Basal blood CD8+ cells according to the ImmunoScore from biopsy (ISB) category (Jonckheere-Terpstra test).
-#| fig-width: 6
+#| fig-cap: Basal blood CD3+ and CD8+ cells according to the ImmunoScore from biopsy (ISB) category (Jonckheere-Terpstra test).
+#| fig-width: 10
 #| fig-height: 6
 
-ggplot(datos_grafico, aes(x = ISB_category, y = P2_cd8pos_cd4neg_Basal, fill = ISB_category)) +
+etiquetas_JT <- JT_ISB %>% 
+  mutate(etiqueta = paste0(Cells, "\nJ-T p = ", sprintf("%.3f", p))) %>% 
+  select(Cells, etiqueta) %>% 
+  deframe()
+
+ggplot(datos_grafico, aes(x = ISB_category, y = value, fill = ISB_category)) +
   geom_boxplot(outlier.shape = NA, alpha = 0.7) + 
   geom_jitter(width = 0.2, alpha = 0.5, color = "black") + 
+  facet_wrap(~ Cells, scales = "free_y", labeller = labeller(Cells = etiquetas_JT)) + 
   theme_minimal() +
   labs(
-    title = "Basal blood CD8+ by ISB Category",
-    subtitle = paste0("Jonckheere-Terpstra p = ", sprintf("%.3f", JT_ISB$p.value)),
+    title = "Basal blood CD3+ and CD8+ by ISB Category",
     x = "ISB Category",
-    y = "Basal %CD8+ (CD8+CD4-) \n(from single viable cells)"
+    y = "% of single viable cells"
   ) +
   theme(
     legend.position = "none", axis.title = element_text(size = 14),
+    strip.text = element_text(size = 12),
     axis.text.x = element_text(size = 12, angle = 45, hjust= 1))
 ```
 
@@ -2971,7 +2999,7 @@ At basal, KLRG1-CD28+ was lower in Responders (median 2.46% vs 3.67%, p = 0.043)
 
 ## Correlations
 
-In the basal samples, none of the blood populations correlated with its equivalent TILs parameter in the biopsy (CD3+ with CD3+ density, CD8+ with the ISB percentage, CD4+ with the CD4/CD8 ratio, the blood CD4/CD8 ratio with the tissue CD4/CD8 ratio and LDN with CD15+ density; Spearman p ≥ 0.196). Blood CD8+ cells correlated with the tissue CD4/CD8 ratio only with the Pearson method (r = 0.34, p = 0.015; Spearman p = 0.531), due to a few patients with very high ratios, and not after FDR adjustment. Blood CD8+ cells showed a non-significant increasing trend across ISB categories (Jonckheere-Terpstra p = 0.190). Therefore, the blood populations do not reflect the immune infiltration of the tumour.
+In the basal samples, none of the blood populations correlated with its equivalent TILs parameter in the biopsy (CD3+ with CD3+ density and the ISB percentage, CD8+ with the ISB percentage, CD4+ with the CD4/CD8 ratio, the blood CD4/CD8 ratio with the tissue CD4/CD8 ratio and LDN with CD15+ density; Spearman p ≥ 0.196). Blood CD8+ cells correlated with the tissue CD4/CD8 ratio only with the Pearson method (r = 0.34, p = 0.015; Spearman p = 0.531), due to a few patients with very high ratios, and not after FDR adjustment. Neither blood CD3+ nor CD8+ cells differed between ISB categories (Jonckheere-Terpstra p = 0.837 and 0.190), although CD8+ cells showed a non-significant increasing trend from ISB low to ISB high. Therefore, the blood populations do not reflect the immune infiltration of the tumour.
 
 ## ctDNA
 
