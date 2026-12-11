@@ -466,8 +466,8 @@ ISB_graph_datos <- recto_DB_response2 %>%
   ungroup()
 
 graph_ISB_category <- ggplot(ISB_graph_datos, aes(x = response, y = per, fill = ISB_category)) +
-  geom_col(width = 0.6, color = "grey30", linewidth = 0.4) +
-  geom_text(aes(label = n), position = position_stack(vjust = 0.5), size = 5, family = "Avenir Next") +
+  geom_col(width = 0.75, color = "grey30", linewidth = 0.4) +
+  geom_text(aes(label = paste0(sprintf("%.1f", per), "% (n = ", n, ")")), position = position_stack(vjust = 0.5), size = 4.2, family = "Avenir Next") +
   annotate("text", x = 1.5, y = 112,
            label = paste0("p = ", sprintf("%.3f", ISB_p_response2), "\np-adjusted = ", sprintf("%.3f", ISB_cmh_response2$p.value)),
            size = 5, family = "Avenir Next") +
