@@ -1358,7 +1358,7 @@ alpha_diversity_simpson_QIIME2 <- function(qza_path, ps, title = "") {
 
 #Cambio de diversidad alfa entre basal y pre_surgery en cada paciente, comparado entre grupos de respuesta (Wilcoxon, sin ajuste por sexo)
 #Observed, Chao1 y Faith_PD: log2(pre_surgery / basal); Shannon y Simpson: pre_surgery - basal (Shannon ya es logarítmico y Simpson está acotado entre 0 y 1)
-alpha_diversity_change_R <- function(ps, metric = "", title = "") {
+alpha_diversity_change_R <- function(ps, metric = "", adjust_batch = NULL, title = "") {
 
   if(metric == "Faith_PD"){
     otu_table_ps <- as(otu_table(ps), "matrix")
@@ -1390,13 +1390,37 @@ alpha_diversity_change_R <- function(ps, metric = "", title = "") {
     change_label <- "log2(Post-NAT / Basal)"}
 
   p_val <- round(wilcox.test(change ~ response, data = df_paired)$p.value, 3)
+  change_subtitle <- paste0("Wilcoxon test, p = ", p_val)
+
+  if(!is.null(adjust_batch)){
+    #El batch puede cambiar entre la muestra basal y la post-NAT de un mismo paciente, por lo que no se cancela en el cambio:
+    #se estratifica por la combinación de batch (basal -> post-NAT) y se quitan los estratos con un solo grupo de respuesta
+    batch_paired <- data.frame(sample_data(ps)) %>%
+      drop_na(response) %>%
+      distinct(patient_id, moment, .keep_all = TRUE) %>%
+      select(patient_id, moment, all_of(adjust_batch)) %>%
+      pivot_wider(names_from = moment, values_from = all_of(adjust_batch)) %>%
+      mutate(Strata = paste(basal, pre_surgery, sep = "->")) %>%
+      select(patient_id, Strata)
+    set.seed(123)
+    p_val_batch <- coin::pvalue(coin::wilcox_test(change ~ response | Strata,
+                                                  data = df_paired %>%
+                                                    left_join(batch_paired, by = "patient_id") %>%
+                                                    group_by(Strata) %>%
+                                                    filter(n_distinct(response) == 2) %>%
+                                                    ungroup() %>%
+                                                    mutate(Strata = factor(Strata)),
+                                                  distribution = coin::approximate(nresample = 10000))) %>%
+      as.numeric() %>%
+      round(3)
+    change_subtitle <- paste0(change_subtitle, "\nWilcoxon test stratified by ", tolower(adjust_batch), " (basal -> post-NAT), p = ", p_val_batch)}
 
   plot <- ggplot(df_paired, aes(x = response, y = change, fill = response)) +
     geom_hline(yintercept = 0, linetype = "dashed", color = "grey60", linewidth = 0.4) +
     geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
     geom_jitter(width = 0.15, alpha = 0.4, size = 1.8, color = "grey10") +
     scale_fill_manual(values = c("Responders" = "#1b9e77", "Non-responders" = "#A51515")) +
-    labs(x = "Treatment Response", y = change_label, subtitle = paste0("Wilcoxon test, p = ", p_val)) +
+    labs(x = "Treatment Response", y = change_label, subtitle = change_subtitle) +
     ggtitle(title) +
     theme_classic() +
     theme(plot.title    = element_text(family = "Avenir Next", face = "bold", size = 13, hjust = 0.5),

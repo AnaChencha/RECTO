@@ -376,10 +376,12 @@ ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "Tree_phylum
 
 ##Diversidad alfa (ASVs, rarefacción a 92.637 lecturas)-----
 #Mismo formato que los gráficos de citometría (cytometry_response_plot)
-#Basal/Post-NAT: p - Wilcoxon; p-adjusted - Wilcoxon estratificado por sexo + batch (coin, 10.000 permutaciones;
+#Solo se muestra la p-adjusted (análisis principal):
+#Basal/Post-NAT: p-adjusted - Wilcoxon estratificado por sexo + batch (coin, 10.000 permutaciones;
 #se quitan los estratos con un solo grupo de respuesta), mismo código que el chunk de sensibilidad por batch del informe
 #Cambio: log2(Post-NAT/Basal) para Observed, Chao1 y Faith's PD; Post-NAT - Basal para Shannon y Simpson
-#(igual que alpha_diversity_change_R); p - Wilcoxon
+#(igual que alpha_diversity_change_R); p-adjusted - Wilcoxon estratificado por la combinación de batch de cada paciente
+#(basal -> post-NAT; el batch puede cambiar entre las dos muestras, así que no se cancela; el sexo sí se cancela)
 
 alpha_datos_response2 <- purrr::imap_dfr(
   list(Basal = ps_ASVs_basal_rarefied_response2, `Post-NAT` = ps_ASVs_pre_surgery_rarefied_response2),
@@ -442,21 +444,42 @@ alpha_change_response2 <- purrr::map_dfr(
              Cells = .x)}) %>%
   mutate(response = factor(response, levels = c("Non-responders", "Responders")))
 
+#Combinación de batch de cada paciente (basal -> post-NAT), igual que alpha_diversity_change_R(adjust_batch = "Batch")
+batch_paired_response2 <- data.frame(sample_data(ps_ASVs_paired_rarefied_response2)) %>%
+  drop_na(response) %>%
+  distinct(patient_id, moment, .keep_all = TRUE) %>%
+  select(patient_id, moment, Batch) %>%
+  pivot_wider(names_from = moment, values_from = Batch) %>%
+  mutate(Strata = paste(basal, pre_surgery, sep = "->")) %>%
+  select(patient_id, Strata)
+
 alpha_change_p_response2 <- alpha_change_response2 %>%
+  left_join(batch_paired_response2, by = "patient_id") %>%
   nest(data = -Cells) %>%
-  mutate(p.value = purrr::map_dbl(data, ~ wilcox.test(change ~ response, data = .x)$p.value)) %>%
-  select(Cells, p.value)
+  mutate(p.value = purrr::map_dbl(data, ~ wilcox.test(change ~ response, data = .x)$p.value),
+         p.value_batch = purrr::map_dbl(data, ~ {set.seed(123)
+           #Los estratos con un solo grupo de respuesta no aportan a la comparación y se quitan
+           coin::wilcox_test(change ~ response | Strata,
+                             data = .x %>%
+                               group_by(Strata) %>%
+                               filter(n_distinct(response) == 2) %>%
+                               ungroup() %>%
+                               mutate(Strata = factor(Strata)),
+                             distribution = coin::approximate(nresample = 10000)) %>%
+             coin::pvalue() %>%
+             as.numeric()})) %>%
+  select(Cells, p.value, p.value_batch)
 
 p_labels_moment_alpha <- function(metric){
   alpha_p_response2 %>%
     filter(Cells == metric) %>%
     mutate(x_pos = if_else(moment == "Basal", 1, 2),
-           label = paste0("p = ", sprintf("%.3f", p.value), "\np-adjusted = ", sprintf("%.3f", p.value_sex_batch))) %>%
+           label = paste0("p-adjusted = ", sprintf("%.3f", p.value_sex_batch))) %>%
     select(x_pos, label)}
 
 p_labels_change_alpha <- function(metric){
   tibble(x_pos = 1.5,
-         label = paste0("p = ", sprintf("%.3f", alpha_change_p_response2$p.value[alpha_change_p_response2$Cells == metric])))}
+         label = paste0("p-adjusted = ", sprintf("%.3f", alpha_change_p_response2$p.value_batch[alpha_change_p_response2$Cells == metric])))}
 
 metricas_alpha <- c("Observed" = "Observed features",
                     "Chao1"    = "Chao1",
