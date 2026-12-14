@@ -315,6 +315,13 @@ ps_genus_basal_response2 <- readRDS(
 ps_genus_pre_surgery_response2 <- readRDS(
   here("Datasets_response2", "ps_genus_pre_surgery.rds"))
 
+ps_ASVs_basal_rarefied_response2 <- readRDS(
+  here("Datasets_response2", "ps_ASVs_basal_rarefied.rds"))
+ps_ASVs_pre_surgery_rarefied_response2 <- readRDS(
+  here("Datasets_response2", "ps_ASVs_pre_surgery_rarefied.rds"))
+ps_ASVs_paired_rarefied_response2 <- readRDS(
+  here("Datasets_response2", "ps_ASVs_paired_rarefied.rds"))
+
 ancombc2_genus_basal_response2 <- readRDS(
   here("Datasets_response2", "ancombc2_genus_basal.rds"))
 ancombc2_genus_pre_surgery_response2 <- readRDS(
@@ -351,6 +358,141 @@ ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC
 ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC2_batch_postNAT.png"),
        ancombc2_lfc_graph_batch_only_pre_surgery,
        width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_batch_only_pre_surgery$data), dpi = 300, bg = "white")
+
+
+##Árboles filogenéticos coloreados por phylum-----
+#(no dependen de ANCOM-BC2, por lo que no cambian con el ajuste)
+
+phylogenetic_tree_no_colors_genus_basal_response2 <- tree_no_colors(ps_genus_basal_response2, title = "Basal")
+phylogenetic_tree_no_colors_genus_pre_surgery_response2 <- tree_no_colors(ps_genus_pre_surgery_response2, title = "Post-NAT")
+
+ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "Tree_phylum_basal.png"),
+       phylogenetic_tree_no_colors_genus_basal_response2 + theme(legend.position = "bottom"),
+       width = 7, height = 7.5, dpi = 300, bg = "white")
+ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "Tree_phylum_postNAT.png"),
+       phylogenetic_tree_no_colors_genus_pre_surgery_response2 + theme(legend.position = "bottom"),
+       width = 7, height = 7.5, dpi = 300, bg = "white")
+
+
+##Diversidad alfa (ASVs, rarefacción a 92.637 lecturas)-----
+#Mismo formato que los gráficos de citometría (cytometry_response_plot)
+#Basal/Post-NAT: p - Wilcoxon; p-adjusted - Wilcoxon estratificado por sexo + batch (coin, 10.000 permutaciones;
+#se quitan los estratos con un solo grupo de respuesta), mismo código que el chunk de sensibilidad por batch del informe
+#Cambio: log2(Post-NAT/Basal) para Observed, Chao1 y Faith's PD; Post-NAT - Basal para Shannon y Simpson
+#(igual que alpha_diversity_change_R); p - Wilcoxon
+
+alpha_datos_response2 <- purrr::imap_dfr(
+  list(Basal = ps_ASVs_basal_rarefied_response2, `Post-NAT` = ps_ASVs_pre_surgery_rarefied_response2),
+  ~ {
+    otu_alpha <- as(otu_table(.x), "matrix")
+    if (taxa_are_rows(.x)) {
+      otu_alpha <- t(otu_alpha)}
+    estimate_richness(.x, measures = c("Observed", "Chao1", "Shannon", "Simpson")) %>%
+      select(Observed, Chao1, Shannon, Simpson) %>%
+      mutate(Faith_PD = picante::pd(otu_alpha, phy_tree(.x), include.root = TRUE)$PD) %>%
+      bind_cols(data.frame(sample_data(.x)) %>% select(response, Sex, Batch)) %>%
+      drop_na(response) %>%
+      mutate(moment = .y)}) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         moment = factor(moment, levels = c("Basal", "Post-NAT")),
+         Batch = factor(Batch)) %>%
+  pivot_longer(c(Observed, Chao1, Shannon, Simpson, Faith_PD), names_to = "Cells", values_to = "value")
+
+alpha_p_response2 <- alpha_datos_response2 %>%
+  nest(data = -c(moment, Cells)) %>%
+  mutate(
+    p.value = purrr::map_dbl(data, ~ wilcox.test(value ~ response, data = .x)$p.value),
+    p.value_sex_batch = purrr::map_dbl(data, ~ {set.seed(123)
+      #Los estratos sexo x batch con un solo grupo de respuesta no aportan a la comparación y se quitan
+      data_sex_batch <- .x %>%
+        mutate(Sex_Batch = interaction(Sex, Batch, drop = TRUE)) %>%
+        group_by(Sex_Batch) %>%
+        filter(n_distinct(response) == 2) %>%
+        ungroup() %>%
+        mutate(Sex_Batch = droplevels(Sex_Batch))
+      coin::wilcox_test(value ~ response | Sex_Batch, data = data_sex_batch,
+                        distribution = coin::approximate(nresample = 10000)) %>%
+        coin::pvalue() %>%
+        as.numeric()})) %>%
+  select(moment, Cells, p.value, p.value_sex_batch)
+
+alpha_change_response2 <- purrr::map_dfr(
+  c("Observed", "Chao1", "Shannon", "Simpson", "Faith_PD"),
+  ~ {
+    if(.x == "Faith_PD"){
+      otu_alpha <- as(otu_table(ps_ASVs_paired_rarefied_response2), "matrix")
+      if (taxa_are_rows(ps_ASVs_paired_rarefied_response2)) {
+        otu_alpha <- t(otu_alpha)}
+      alpha_df <- picante::pd(samp = otu_alpha, tree = phy_tree(ps_ASVs_paired_rarefied_response2), include.root = TRUE) %>%
+        rownames_to_column("sample") %>%
+        select(sample, value = PD)}
+    else {
+      alpha_df <- estimate_richness(ps_ASVs_paired_rarefied_response2, measures = .x) %>%
+        rownames_to_column("sample") %>%
+        select(sample, value = all_of(.x))}
+    alpha_df %>%
+      left_join(data.frame(sample_data(ps_ASVs_paired_rarefied_response2)) %>% rownames_to_column("sample"), by = "sample") %>%
+      drop_na(response) %>%
+      group_by(patient_id) %>%
+      filter(n_distinct(moment) == 2) %>%
+      ungroup() %>%
+      select(patient_id, response, moment, value) %>%
+      pivot_wider(names_from = moment, values_from = value) %>%
+      mutate(change = if (.x %in% c("Shannon", "Simpson")) pre_surgery - basal else log2(pre_surgery / basal),
+             Cells = .x)}) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")))
+
+alpha_change_p_response2 <- alpha_change_response2 %>%
+  nest(data = -Cells) %>%
+  mutate(p.value = purrr::map_dbl(data, ~ wilcox.test(change ~ response, data = .x)$p.value)) %>%
+  select(Cells, p.value)
+
+p_labels_moment_alpha <- function(metric){
+  alpha_p_response2 %>%
+    filter(Cells == metric) %>%
+    mutate(x_pos = if_else(moment == "Basal", 1, 2),
+           label = paste0("p = ", sprintf("%.3f", p.value), "\np-adjusted = ", sprintf("%.3f", p.value_sex_batch))) %>%
+    select(x_pos, label)}
+
+p_labels_change_alpha <- function(metric){
+  tibble(x_pos = 1.5,
+         label = paste0("p = ", sprintf("%.3f", alpha_change_p_response2$p.value[alpha_change_p_response2$Cells == metric])))}
+
+metricas_alpha <- c("Observed" = "Observed features",
+                    "Chao1"    = "Chao1",
+                    "Shannon"  = "Shannon index",
+                    "Simpson"  = "Simpson index",
+                    "Faith_PD" = "Faith's PD")
+
+graphs_alpha_B_PT <- purrr::imap(metricas_alpha, ~ cytometry_response_plot(
+  df       = alpha_datos_response2,
+  cells    = .y,
+  x        = "moment",
+  per      = "value",
+  p_labels = p_labels_moment_alpha(.y),
+  title    = .x,
+  y_lab    = .x) +
+    theme(legend.position = "top"))
+
+graphs_alpha_change <- purrr::imap(metricas_alpha, ~ cytometry_response_plot(
+  df       = alpha_change_response2,
+  cells    = .y,
+  x        = "response",
+  per      = "change",
+  p_labels = p_labels_change_alpha(.y),
+  title    = paste(.x, "change"),
+  y_lab    = paste0(.x, "\n", if (.y %in% c("Shannon", "Simpson")) "Post-NAT - Basal" else "log2(Post-NAT/Basal)")) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
+    scale_x_discrete(labels = c("Non-responders" = "Non-\nresponders", "Responders" = "Responders")) +
+    theme(legend.position = "none",
+          plot.title.position = "plot"))
+
+iwalk(graphs_alpha_B_PT, ~ ggsave(
+  here("Analisis", "graphs", "graphs_response2", "microbiome", paste0("alpha_", .y, "_basal_postNAT.png")), .x,
+  width = 6, height = 5.5, dpi = 300, bg = "white"))
+iwalk(graphs_alpha_change, ~ ggsave(
+  here("Analisis", "graphs", "graphs_response2", "microbiome", paste0("alpha_", .y, "_change.png")), .x,
+  width = 3.5, height = 5.5, dpi = 300, bg = "white"))
 
 
 #TILs - Response2-----
