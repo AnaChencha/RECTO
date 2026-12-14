@@ -1,5 +1,5 @@
 #GRÁFICOS DEL PROYECTO RECTO EN PNG
-#última actualización: 11/12/2026
+#última actualización: 14/12/2026
 
 
 source(here::here("RECTO_dependencies.R"))
@@ -488,3 +488,113 @@ graph_ISB_category <- ggplot(ISB_graph_datos, aes(x = response, y = per, fill = 
 ggsave(here("Analisis", "graphs", "graphs_response2", "CIC_TILs", "TILs_ISB_category.png"),
        graph_ISB_category,
        width = 5, height = 6, dpi = 300, bg = "white")
+
+
+#Cytometry - Response2-----
+#(misma agrupación, datos y tests que en RECTO_report_response2.qmd)
+#Basal/Post-NAT: p - Wilcoxon; p-adjusted - Wilcoxon estratificado por sexo (coin, 10.000 permutaciones)
+#Cambio log2(Post-NAT/Basal): p - Wilcoxon; p-adjusted - ANCOVA ajustada por el valor basal (el cambio no se ajusta por sexo)
+#No se incluye LDN CXCR2-CXCR4- (subanálisis de LDN no significativo, no se reporta)
+
+dir.create(here("Analisis", "graphs", "graphs_response2", "cytometry"), showWarnings = FALSE, recursive = TRUE)
+
+
+##Cargar datasets-----
+
+cytometry_long_response2 <- read_xlsx(
+  here("Datasets_response2", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
+cytometry_changes_response2 <- read_xlsx(
+  here("Datasets_response2", "RECTO_cytometry.xlsx"), sheet = "cytometry_changes", col_names = TRUE)
+
+
+##Tests-----
+
+#Mismo código que el chunk Table-cytometry (mismo orden de poblaciones y semilla, para obtener los mismos p-strat)
+set.seed(123)
+
+cytometry_B_PT_response2 <- cytometry_long_response2 %>%
+  filter(moment %in% c("Basal", "Post_NAT")) %>%
+  drop_na(response, per) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         sexo = factor(sexo, levels = c("Male", "Female")))
+
+cytometry_wilcox_response2 <- cytometry_B_PT_response2 %>%
+  nest(data = -c(moment, Cells)) %>%
+  arrange(moment, Cells) %>%
+  mutate(test = purrr::map(.x = data, ~ wilcox.test(per ~ response, data = .x) %>% tidy),
+         p.value_strat = purrr::map_dbl(.x = data, ~ coin::pvalue(coin::wilcox_test(per ~ response | sexo, data = .x %>% drop_na(sexo),
+                                                                                    distribution = coin::approximate(nresample = 10000))))) %>%
+  unnest(test) %>%
+  select(moment, Cells, p.value, p.value_strat)
+
+#Mismo código que los chunks Cytometry-populations-changes-basal-postNAT y -ANCOVA
+changes_BvsPT_response2 <- cytometry_changes_response2 %>%
+  drop_na(response, log2_ratio) %>%
+  mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+         sexo = factor(sexo, levels = c("Male", "Female")))
+
+citometria_cambios_BvsPT_response2 <- changes_BvsPT_response2 %>%
+  nest(data = -Cells) %>%
+  mutate(test = purrr::map(.x=data, ~wilcox.test(log2_ratio~response, data=.x) %>% tidy))%>%
+  unnest(test) %>%
+  select(Cells, p.value)
+
+cambios_ancova_response2 <- changes_BvsPT_response2 %>%
+  filter(Cells %in% c("cd11pos_pdl1pos", "klrg1neg_cd28pos", "klrg1pos_cd28neg")) %>%
+  nest(data = -Cells) %>%
+  mutate(test = purrr::map(data, ~ lm(log2(Post_NAT) ~ response + log2(Basal), data = .x) %>% tidy())) %>%
+  unnest(test) %>%
+  filter(term == "responseResponders") %>%
+  select(Cells, p.value)
+
+p_labels_moment_cyt <- function(cells){
+  cytometry_wilcox_response2 %>%
+    filter(Cells == cells) %>%
+    mutate(x_pos = if_else(moment == "Basal", 1, 2),
+           label = paste0("p = ", sprintf("%.3f", p.value), "\np-adjusted = ", sprintf("%.3f", p.value_strat))) %>%
+    select(x_pos, label)}
+
+p_labels_change_cyt <- function(cells){
+  tibble(x_pos = 1.5,
+         label = paste0("p = ", sprintf("%.3f", citometria_cambios_BvsPT_response2$p.value[citometria_cambios_BvsPT_response2$Cells == cells]),
+                        "\np-adjusted = ", sprintf("%.3f", cambios_ancova_response2$p.value[cambios_ancova_response2$Cells == cells])))}
+
+
+##Gráficos basal/post-NAT y cambio log2(Post-NAT/Basal)-----
+
+graphs_B_PT_response2 <- cytometry_B_PT_response2 %>%
+  mutate(moment = factor(moment, levels = c("Basal", "Post_NAT"), labels = c("Basal", "Post-NAT")))
+
+poblaciones_cytometry <- c("klrg1pos_cd28neg" = "KLRG1+CD28-",
+                           "klrg1neg_cd28pos" = "KLRG1-CD28+",
+                           "cd11pos_pdl1pos"  = "CD11b+PDL1+")
+
+graphs_cytometry_B_PT <- purrr::imap(poblaciones_cytometry, ~ cytometry_response_plot(
+  df       = graphs_B_PT_response2,
+  cells    = .y,
+  x        = "moment",
+  per      = "per",
+  p_labels = p_labels_moment_cyt(.y),
+  title    = .x,
+  y_lab    = paste0("%", .x, " \n(from single viable cells)")) +
+    theme(legend.position = "top"))
+
+graphs_cytometry_change <- purrr::imap(poblaciones_cytometry, ~ cytometry_response_plot(
+  df       = changes_BvsPT_response2,
+  cells    = .y,
+  x        = "response",
+  per      = "log2_ratio",
+  p_labels = p_labels_change_cyt(.y),
+  title    = paste(.x, "change"),
+  y_lab    = paste0("%", .x, "\nlog2(Post-NAT/Basal)")) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
+    scale_x_discrete(labels = c("Non-responders" = "Non-\nresponders", "Responders" = "Responders")) +
+    theme(legend.position = "none",
+          plot.title.position = "plot"))
+
+iwalk(graphs_cytometry_B_PT, ~ ggsave(
+  here("Analisis", "graphs", "graphs_response2", "cytometry", paste0("cytometry_", .y, "_basal_postNAT.png")), .x,
+  width = 6, height = 5.5, dpi = 300, bg = "white"))
+iwalk(graphs_cytometry_change, ~ ggsave(
+  here("Analisis", "graphs", "graphs_response2", "cytometry", paste0("cytometry_", .y, "_change.png")), .x,
+  width = 3.5, height = 5.5, dpi = 300, bg = "white"))
