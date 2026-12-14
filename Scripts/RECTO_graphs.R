@@ -493,7 +493,7 @@ ggsave(here("Analisis", "graphs", "graphs_response2", "CIC_TILs", "TILs_ISB_cate
 #Cytometry - Response2-----
 #(misma agrupación, datos y tests que en RECTO_report_response2.qmd)
 #Basal/Post-NAT: p - Wilcoxon; p-adjusted - Wilcoxon estratificado por sexo (coin, 10.000 permutaciones)
-#Cambio log2(Post-NAT/Basal): p - Wilcoxon; p-adjusted - ANCOVA ajustada por el valor basal (el cambio no se ajusta por sexo)
+#Cambio log2(Post-NAT/Basal): p - Wilcoxon (el cambio no se ajusta por sexo)
 #No se incluye LDN CXCR2-CXCR4- (subanálisis de LDN no significativo, no se reporta)
 
 dir.create(here("Analisis", "graphs", "graphs_response2", "cytometry"), showWarnings = FALSE, recursive = TRUE)
@@ -527,7 +527,7 @@ cytometry_wilcox_response2 <- cytometry_B_PT_response2 %>%
   unnest(test) %>%
   select(moment, Cells, p.value, p.value_strat)
 
-#Mismo código que los chunks Cytometry-populations-changes-basal-postNAT y -ANCOVA
+#Mismo código que el chunk Cytometry-populations-changes-basal-postNAT
 changes_BvsPT_response2 <- cytometry_changes_response2 %>%
   drop_na(response, log2_ratio) %>%
   mutate(response = factor(response, levels = c("Non-responders", "Responders")),
@@ -539,14 +539,6 @@ citometria_cambios_BvsPT_response2 <- changes_BvsPT_response2 %>%
   unnest(test) %>%
   select(Cells, p.value)
 
-cambios_ancova_response2 <- changes_BvsPT_response2 %>%
-  filter(Cells %in% c("cd11pos_pdl1pos", "klrg1neg_cd28pos", "klrg1pos_cd28neg")) %>%
-  nest(data = -Cells) %>%
-  mutate(test = purrr::map(data, ~ lm(log2(Post_NAT) ~ response + log2(Basal), data = .x) %>% tidy())) %>%
-  unnest(test) %>%
-  filter(term == "responseResponders") %>%
-  select(Cells, p.value)
-
 p_labels_moment_cyt <- function(cells){
   cytometry_wilcox_response2 %>%
     filter(Cells == cells) %>%
@@ -556,8 +548,7 @@ p_labels_moment_cyt <- function(cells){
 
 p_labels_change_cyt <- function(cells){
   tibble(x_pos = 1.5,
-         label = paste0("p = ", sprintf("%.3f", citometria_cambios_BvsPT_response2$p.value[citometria_cambios_BvsPT_response2$Cells == cells]),
-                        "\np-adjusted = ", sprintf("%.3f", cambios_ancova_response2$p.value[cambios_ancova_response2$Cells == cells])))}
+         label = paste0("p = ", sprintf("%.3f", citometria_cambios_BvsPT_response2$p.value[citometria_cambios_BvsPT_response2$Cells == cells])))}
 
 
 ##Gráficos basal/post-NAT y cambio log2(Post-NAT/Basal)-----
