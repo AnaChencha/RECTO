@@ -589,3 +589,226 @@ iwalk(graphs_cytometry_B_PT, ~ ggsave(
 iwalk(graphs_cytometry_change, ~ ggsave(
   here("Analisis", "graphs", "graphs_response2", "cytometry", paste0("cytometry_", .y, "_change.png")), .x,
   width = 3.5, height = 5.5, dpi = 300, bg = "white"))
+
+
+#ctDNA - Response2-----
+#(misma agrupación, datos y filtro que en RECTO_report_response2.qmd: Oncogenic y no M-CHIP para TP53 y GNAS)
+#Usa annotation_col, col2 y oncoplot_mutcount de la sección de oncoplots del principio del script
+
+dir.create(here("Analisis", "graphs", "graphs_response2", "ctDNA"), showWarnings = FALSE, recursive = TRUE)
+
+
+##Cargar datasets-----
+
+ctDNA_selected_response2 <- read_xlsx(
+  here("Datasets_response2", "RECTO_ctDNA_datosunidos.xlsx"), sheet = "datos_selected", col_names = TRUE)
+MAF_clinical_variables_basal_response2 <- read_xlsx(
+  here("Datasets_response2", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_basal")
+MAF_clinical_variables_postNAT_response2 <- read_xlsx(
+  here("Datasets_response2", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_postNAT")
+MAF_clinical_variables_paired_response2 <- read_xlsx(
+  here("Datasets_response2", "MAF_clinical_variables.xlsx"), sheet = "MAF_clinical_variables_paired")
+onco_maf_pareado_response2 <- read.maf(here("Datasets_response2", "maf_dataset_pareada.maf"),
+                                       vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                       clinicalData = MAF_clinical_variables_paired_response2)
+
+
+##Orden de las muestras pareadas-----
+
+clin_response2 <- onco_maf_pareado_response2@clinical.data
+
+# Ordenar por Response y luego por código_BB
+clin_response2 <- clin_response2[order(clin_response2$Response, clin_response2$codigo_BB), ]
+
+sample_order_response2 <- clin_response2$Tumor_Sample_Barcode
+
+
+##Gráfico de barras ctDNA positivo/negativo-----
+
+#Gráfico de barras apiladas de muestras positivas (alguna variante graficada en el oncoplot) y negativas por respuesta,
+#con el p del test exacto de Fisher (mismo código que en RECTO_report_response2.qmd).
+ctDNA_status_barplot <- function(maf_object) {
+
+  samples_all <- unique(c(as.character(maf_object@data$Tumor_Sample_Barcode),
+                          as.character(maf_object@maf.silent$Tumor_Sample_Barcode)))
+  samples_variants <- unique(as.character(maf_object@data$Tumor_Sample_Barcode))
+
+  df_status <- data.frame(maf_object@clinical.data) %>%
+    filter(Tumor_Sample_Barcode %in% samples_all) %>%
+    mutate(ctDNA = if_else(Tumor_Sample_Barcode %in% samples_variants, "Positive", "Negative"),
+           ctDNA = factor(ctDNA, levels = c("Positive", "Negative")),
+           Response = factor(Response, levels = c("Non-responders", "Responders")))
+
+  p_fisher <- fisher.test(table(df_status$Response, df_status$ctDNA))$p.value
+
+  df_status %>%
+    count(Response, ctDNA) %>%
+    group_by(Response) %>%
+    mutate(percentage = n / sum(n) * 100) %>%
+    ungroup() %>%
+    ggplot(aes(x = Response, y = percentage, fill = ctDNA)) +
+    geom_col(width = 0.6) +
+    geom_text(aes(label = paste0(n, " (", round(percentage), "%)")),
+              position = position_stack(vjust = 0.5), size = 5) +
+    scale_fill_manual(values = c("Positive" = "darkorange", "Negative" = "gray70")) +
+    labs(x = "", y = "Samples (%)", fill = "ctDNA",
+         title = paste0("Fisher's exact test p = ", signif(p_fisher, 2))) +
+    theme_classic() +
+    theme(
+      axis.text.x = element_text(size = 14),
+      axis.text.y = element_text(size = 13),
+      axis.title = element_text(size = 14, face = "bold"),
+      plot.title = element_text(size = 14, hjust = 0.5),
+      legend.text = element_text(size = 13),
+      legend.title = element_text(size = 13, face = "bold"))
+}
+
+
+##MAF-----
+
+#En TP53 y GNAS solo se mantienen las variantes "Oncogenic" y no M-CHIP (sin tener en cuenta BoostDM).
+#El resto de variantes de TP53 y GNAS (y las benignas/inciertas de todos los genes) pasan a "Silent".
+#Las muestras que se quedan sin variantes se dejan con una sola fila NO_VARIANTS para que aparezcan en el oncoplot.
+
+maf_oncogenic_response2 <- ctDNA_selected_response2 %>%
+  drop_na(response) %>%
+  separate(Locus, into=c("Chromosome", "Start_Position"), sep= ":") %>%
+  rename(Tumor_Sample_Barcode = Sample.ID,
+         Hugo_Symbol = Genes,
+         Reference_Allele = Ref,
+         Tumor_Seq_Allele2 = Observed.Allele,
+         Variant_Type = Type,
+         Variant_Classification = ClinGen_CGC_VICC) %>%
+  select(Tumor_Sample_Barcode, codigo_BB, Sample.Type, Hugo_Symbol, Chromosome, Start_Position, Reference_Allele,
+         Tumor_Seq_Allele2, Variant_Classification, Variant_Type, Variant.Effect, BoostDM_CH, BoostDM, Present_PMID_34663986, response, VAF) %>%
+  mutate(Start_Position = as.numeric(Start_Position),
+         End_Position = Start_Position, .after = Start_Position) %>%
+  mutate(
+    Variant_Type = case_when(
+      Variant_Type == "SNV" ~ "SNP",
+      Variant.Effect == "frameshiftDeletion" ~ "DEL",
+      Variant.Effect == "frameshiftInsertion" ~ "INS",
+      Variant_Type == "MNV" ~ "DNP",
+      is.na(Variant_Type) ~ "SNP"),
+    Variant_Classification = case_when(
+      is.na(Variant_Classification) ~ "Silent",
+      Variant_Classification %in% c("Likely_Benign", "Low_oncogenic_support", "Uncertain", "Benign") ~ "Silent",
+      Hugo_Symbol %in% c("TP53", "GNAS") &
+        !(Variant_Classification == "Oncogenic" & !Present_PMID_34663986 %in% "M-CHIP") ~ "Silent",
+      TRUE ~ Variant_Classification)) %>%
+  group_by(Tumor_Sample_Barcode) %>%
+  mutate(n_variants = sum(Variant_Classification != "Silent")) %>%
+  filter(Variant_Classification != "Silent" | (n_variants == 0 & row_number() == 1)) %>%
+  ungroup() %>%
+  mutate(
+    Hugo_Symbol = case_when(n_variants == 0 ~ "NO_VARIANTS",
+                            TRUE ~ Hugo_Symbol),
+    Chromosome = case_when(n_variants == 0 ~ "chr1",
+                           TRUE ~ Chromosome),
+    Start_Position = case_when(n_variants == 0 ~ 100000,
+                               TRUE ~ Start_Position),
+    End_Position = case_when(n_variants == 0 ~ 100000,
+                             TRUE ~ End_Position),
+    Reference_Allele = case_when(n_variants == 0 ~ NA,
+                                 TRUE ~ Reference_Allele),
+    Tumor_Seq_Allele2 = case_when(n_variants == 0 ~ NA,
+                                  TRUE ~ Tumor_Seq_Allele2),
+    Variant_Type = case_when(n_variants == 0 ~ "SNP",
+                             TRUE ~ Variant_Type))
+
+maf_oncogenic_basal_response2 <- maf_oncogenic_response2 %>%
+  filter(Sample.Type == "basal") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_oncogenic_postNAT_response2 <- maf_oncogenic_response2 %>%
+  filter(Sample.Type == "post_NAT") %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type)
+
+maf_oncogenic_pareada_response2 <- maf_oncogenic_response2 %>%
+  group_by(codigo_BB) %>%
+  filter(n_distinct(Sample.Type) == 2) %>%
+  ungroup() %>%
+  select(Tumor_Sample_Barcode:Variant_Type, -codigo_BB, -Sample.Type) %>%
+  mutate(Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D3", ".D2"),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, "-segunda tanda", ""),
+         Tumor_Sample_Barcode = str_replace_all(Tumor_Sample_Barcode, ".D4", ".D2")) %>%
+  arrange(Tumor_Sample_Barcode)
+
+onco_maf_oncogenic_basal_response2 <- read.maf(maf_oncogenic_basal_response2,
+                                               vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                               clinicalData = MAF_clinical_variables_basal_response2, verbose = FALSE)
+onco_maf_oncogenic_postNAT_response2 <- read.maf(maf_oncogenic_postNAT_response2,
+                                                 vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                                 clinicalData = MAF_clinical_variables_postNAT_response2, verbose = FALSE)
+onco_maf_oncogenic_pareado_response2 <- read.maf(maf_oncogenic_pareada_response2,
+                                                 vc_nonSyn = c("Likely_Oncogenic", "Moderate_Oncogenic_Support", "Oncogenic"),
+                                                 clinicalData = MAF_clinical_variables_paired_response2, verbose = FALSE)
+
+
+##Gráficos de barras ctDNA positivo/negativo (test de Fisher)-----
+
+ggsave(here("Analisis", "graphs", "graphs_response2", "ctDNA", "ctDNA_status_basal_Fisher.png"),
+       ctDNA_status_barplot(onco_maf_oncogenic_basal_response2),
+       width = 7, height = 5, dpi = 300, bg = "white")
+ggsave(here("Analisis", "graphs", "graphs_response2", "ctDNA", "ctDNA_status_postNAT_Fisher.png"),
+       ctDNA_status_barplot(onco_maf_oncogenic_postNAT_response2),
+       width = 7, height = 5, dpi = 300, bg = "white")
+
+
+##Oncoplot basal-----
+
+png(here("Analisis", "graphs", "graphs_response2", "ctDNA", "Oncoplot_basal_oncogenic_nonMCHIP.png"), width = 12, height = 11, units = "in", res = 300)
+
+oncoplot_mutcount(
+  onco_maf_oncogenic_basal_response2,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes =FALSE,
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+
+dev.off()
+
+
+##Oncoplot post-NAT-----
+
+png(here("Analisis", "graphs", "graphs_response2", "ctDNA", "Oncoplot_postNAT_oncogenic_nonMCHIP.png"), width = 12, height = 11, units = "in", res = 300)
+
+oncoplot_mutcount(
+  onco_maf_oncogenic_postNAT_response2,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = FALSE,
+  drawColBar = TRUE, colors = col2,
+  clinicalFeatures = c("Response", "TNM_cT",
+                       "TNM_cN", "Sex",
+                       "BMI_cat", "Scheme"),
+  sortByAnnotation = TRUE,
+  annotationColor = annotation_col,
+  anno_height = 2.5)
+
+dev.off()
+
+
+##Oncoplot pareadas-----
+
+png(here("Analisis", "graphs", "graphs_response2", "ctDNA", "Oncoplot_paired_oncogenic_nonMCHIP.png"), width = 12, height = 11, units = "in", res = 300)
+
+oncoplot_mutcount(
+  onco_maf_oncogenic_pareado_response2,
+  sampleOrder = sample_order_response2,
+  legendFontSize = 1.3,
+  showTumorSampleBarcodes = TRUE,
+  barcode_mar = 8, #más margen para que los nombres de las muestras no queden cortados por la barra de Response
+  drawColBar = TRUE,
+  colors = col2,
+  clinicalFeatures = c("Response"),
+  sortByAnnotation = FALSE,
+  annotationColor = annotation_col,
+  anno_height = 0.5)
+
+dev.off()
