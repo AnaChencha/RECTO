@@ -2116,50 +2116,136 @@ Dysbiosis is evaluated through two classical ratios between dominant gut bacteri
 - **Firmicutes/Bacteroidetes (F/B) ratio**: calculated at phylum level. With the GTDB-based taxonomy (Greengenes2), Firmicutes is split into several phyla (Bacillota, Bacillota_A, Bacillota_B, Bacillota_C, Bacillota_G, Bacillota_I...), which are summed together, and Bacteroidetes corresponds to Bacteroidota.\
 - **Bacteroides/Prevotella (B/P) ratio**: calculated at genus level. Bacteroides includes all *Bacteroides* and *Phocaeicola* genera within the Bacteroidaceae family, as *Phocaeicola* groups species classically considered *Bacteroides* (e.g. *B. vulgatus*, *B. dorei*). Genera named *Bacteroides* outside Bacteroidaceae (e.g. *Bacteroides_F*, Lachnospiraceae) are excluded. Prevotella includes the *Prevotella* genus only (*Paraprevotella* and *Alloprevotella* are excluded).
 
-Since some samples have zero abundance of one of the groups (mainly *Prevotella*), a pseudocount of 10^-6^ is added to both numerator and denominator before calculating the ratio. This value is below the smallest non-zero relative abundance observed in the datasets (≈ 2.5 × 10^-6^, one read in the largest libraries), so it avoids dividing by zero without distorting the observed abundances. Note that, for samples in which one of the groups is absent, the ratio is not a measured value but depends on the pseudocount: e.g. a sample with a Bacteroides relative abundance of 0.25 and no Prevotella gives log10(0.25 / 10^-6^) ≈ 5.4. This explains the cluster of points around 5.4 in the Bacteroides/Prevotella plots, which corresponds to the samples without *Prevotella* (8 out of 50 at basal). This pattern is expected, as *Prevotella* tends to be either abundant or absent in the human gut. These samples are placed among those with the highest ratios whatever the pseudocount chosen, so the tests used (Wilcoxon test and Wilcoxon test stratified by sex, both based on ranks) are barely affected by its exact value. Ratios are log10-transformed and compared between Responders and Non-responders using the Wilcoxon test (unadjusted) and the Wilcoxon test stratified by sex (p-value from the approximate permutation distribution, 10,000 resamples, seed 123). To see which group drives the ratio, the relative abundance (%) of each group (numerator and denominator) is also shown and compared with the same tests.
+Since some samples have zero abundance of one of the groups (mainly *Prevotella*), a pseudocount of 10^-6^ is added to both numerator and denominator before calculating the ratio. This value is below the smallest non-zero relative abundance observed in the datasets (≈ 2.5 × 10^-6^, one read in the largest libraries), so it avoids dividing by zero without distorting the observed abundances. Note that, for samples in which one of the groups is absent, the ratio is not a measured value but depends on the pseudocount: e.g. a sample with a Bacteroides relative abundance of 0.25 and no Prevotella gives log10(0.25 / 10^-6^) ≈ 5.4. This explains the cluster of points around 5.4 in the Bacteroides/Prevotella plots, which corresponds to the samples without *Prevotella* (8 out of 50 at basal). This pattern is expected, as *Prevotella* tends to be either abundant or absent in the human gut. These samples are placed among those with the highest ratios whatever the pseudocount chosen, so the tests used (Wilcoxon test and Wilcoxon test stratified by sex, both based on ranks) are barely affected by its exact value. Ratios are log10-transformed and compared between Responders and Non-responders using the Wilcoxon test stratified by sex and sequencing batch (main analysis; each combination of sex and batch as a stratum; strata with only one response group excluded), the Wilcoxon test stratified only by sex and the Wilcoxon test (unadjusted). The stratified tests use the p-value from the approximate permutation distribution (10,000 resamples, seed 123). To see which group drives the ratio, the relative abundance (%) of each group (numerator and denominator) is also shown and compared with the same tests.
+
+In patients with paired samples (n = 47), the change between basal and post-NAT is calculated as post-NAT - basal: the difference in relative abundance (percentage points) for each group, and the difference in log10 ratio for the ratios (equivalent to log10(post-NAT ratio / basal ratio)). As in alpha diversity, the change was not adjusted by sex, since the factors that do not change over time are cancelled out within each patient, and it was compared with the Wilcoxon test (unadjusted) and the Wilcoxon test stratified by the batch combination of each patient (batch of the basal sample -> batch of the post-NAT sample; strata with only one response group excluded, leaving 37 of the 47 patients; approximate permutation distribution, 10,000 resamples, seed 123), which is the main analysis of the change.
 
 ### Phylum: Firmicutes & Bacteroidetes
 
 ```{r}
 #| fig-width: 17
-#| fig-height: 12
+#| fig-height: 18
 #| label: firmicutes-bacteroidetes-ratio
-#| fig-cap: "Relative abundance (%) of Firmicutes (left) and Bacteroidetes (centre), and Firmicutes/Bacteroidetes ratio (log10, right) according to the response at basal (top) and post-NAT (bottom). Firmicutes includes all Bacillota phyla (GTDB taxonomy) and Bacteroidetes corresponds to Bacteroidota. A pseudocount of 10^-6^ was added to both relative abundances to calculate the ratio. P-values: Wilcoxon test and Wilcoxon test stratified by sex."
+#| fig-cap: "Relative abundance (%) of Firmicutes (left) and Bacteroidetes (centre), and Firmicutes/Bacteroidetes ratio (log10, right) according to the response at basal (top), post-NAT (middle) and change between basal and post-NAT in patients with paired samples (bottom; post-NAT - basal, in percentage points for the relative abundances and in log10 for the ratio). Firmicutes includes all Bacillota phyla (GTDB taxonomy) and Bacteroidetes corresponds to Bacteroidota. A pseudocount of 10^-6^ was added to both relative abundances to calculate the ratio. The dashed line marks no change. P-values at basal and post-NAT: Wilcoxon test, Wilcoxon test stratified by sex and Wilcoxon test stratified by sex and sequencing batch. P-values of the change: Wilcoxon test and Wilcoxon test stratified by the batch combination of each patient (basal -> post-NAT; 37 of the 47 patients with paired samples, as the strata with patients from only one response group were excluded)."
 
 firmicutes_bacteroidetes_ratio_basal_df <- firmicutes_bacteroidetes_ratio(ps_phylum_basal)
-plot_firmicutes_bacteroidetes_ratio_basal <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_basal_df, moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "F/B ratio - Basal")
-plot_firmicutes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Firmicutes", moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "Firmicutes - Basal")
-plot_bacteroidetes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Bacteroidetes", moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "Bacteroidetes - Basal")
+plot_firmicutes_bacteroidetes_ratio_basal <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_basal_df, moment = "basal", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "F/B ratio - Basal")
+plot_firmicutes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Firmicutes", moment = "basal", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Firmicutes - Basal")
+plot_bacteroidetes_basal <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_basal_df, taxon = "Bacteroidetes", moment = "basal", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Bacteroidetes - Basal")
 
 firmicutes_bacteroidetes_ratio_pre_surgery_df <- firmicutes_bacteroidetes_ratio(ps_phylum_pre_surgery)
-plot_firmicutes_bacteroidetes_ratio_pre_surgery <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "F/B ratio - Post-NAT")
-plot_firmicutes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Firmicutes", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "Firmicutes - Post-NAT")
-plot_bacteroidetes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Bacteroidetes", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "Bacteroidetes - Post-NAT")
+plot_firmicutes_bacteroidetes_ratio_pre_surgery <- plot_firmicutes_bacteroidetes_ratio(firmicutes_bacteroidetes_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "F/B ratio - Post-NAT")
+plot_firmicutes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Firmicutes", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Firmicutes - Post-NAT")
+plot_bacteroidetes_pre_surgery <- plot_dysbiosis_taxon(firmicutes_bacteroidetes_ratio_pre_surgery_df, taxon = "Bacteroidetes", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Bacteroidetes - Post-NAT")
+
+plot_firmicutes_change <- plot_dysbiosis_change(firmicutes_bacteroidetes_ratio_basal_df, firmicutes_bacteroidetes_ratio_pre_surgery_df, variable = "Firmicutes", adjust_batch = "Batch", title = "Firmicutes - Change", y_label = "Post-NAT - Basal (percentage points)")
+plot_bacteroidetes_change <- plot_dysbiosis_change(firmicutes_bacteroidetes_ratio_basal_df, firmicutes_bacteroidetes_ratio_pre_surgery_df, variable = "Bacteroidetes", adjust_batch = "Batch", title = "Bacteroidetes - Change", y_label = "Post-NAT - Basal (percentage points)")
+plot_firmicutes_bacteroidetes_ratio_change <- plot_dysbiosis_change(firmicutes_bacteroidetes_ratio_basal_df, firmicutes_bacteroidetes_ratio_pre_surgery_df, variable = "log10_F_B_ratio", adjust_batch = "Batch", title = "F/B ratio - Change", y_label = "log10(Firmicutes / Bacteroidetes) Post-NAT - Basal")
 
 (plot_firmicutes_basal | plot_bacteroidetes_basal | plot_firmicutes_bacteroidetes_ratio_basal) /
-  (plot_firmicutes_pre_surgery | plot_bacteroidetes_pre_surgery | plot_firmicutes_bacteroidetes_ratio_pre_surgery)
+  (plot_firmicutes_pre_surgery | plot_bacteroidetes_pre_surgery | plot_firmicutes_bacteroidetes_ratio_pre_surgery) /
+  (plot_firmicutes_change | plot_bacteroidetes_change | plot_firmicutes_bacteroidetes_ratio_change)
+```
+
+```{r}
+#| label: tbl-firmicutes-bacteroidetes
+#| tbl-cap: Relative abundance (%) of Firmicutes and Bacteroidetes and Firmicutes/Bacteroidetes ratio between response groups at basal, post-NAT and change between basal and post-NAT (patients with paired samples; post-NAT - basal, in percentage points for the relative abundances and in log10 for the ratio). Median (Q1, Q3) in Non-responders and Responders. p-value of response in the Wilcoxon test stratified by sex and batch (main analysis) or by sex (approximate permutation distribution, 10,000 resamples) and in the Wilcoxon test (unadjusted). The ratio was compared after log10 transformation. In the change, the stratified test uses the batch combination of each patient (basal -> post-NAT) and it was not adjusted by sex. p-values \< 0.05 are highlighted in green.
+
+#Valores de cada muestra: abundancia relativa (%) de Firmicutes y Bacteroidetes y ratio F/B (log10 para los tests)
+fb_values <- bind_rows(firmicutes_bacteroidetes_ratio_basal_df, firmicutes_bacteroidetes_ratio_pre_surgery_df) %>%
+  drop_na(response) %>%
+  transmute(patient_id, moment, response = factor(response, levels = c("Non-responders", "Responders")), Sex, Batch = as.character(Batch),
+            `Firmicutes (%)` = 100 * Firmicutes, `Bacteroidetes (%)` = 100 * Bacteroidetes, `F/B ratio` = log10_F_B_ratio) %>%
+  pivot_longer(c(`Firmicutes (%)`, `Bacteroidetes (%)`, `F/B ratio`), names_to = "Variable", values_to = "value")
+
+#Cambio post-NAT - basal en los pacientes con muestras pareadas, con la combinación de batch (basal -> post-NAT) como estrato
+fb_change <- fb_values %>%
+  group_by(patient_id, Variable) %>%
+  filter(n_distinct(moment) == 2) %>%
+  ungroup() %>%
+  select(patient_id, response, Variable, moment, value, Batch) %>%
+  pivot_wider(names_from = moment, values_from = c(value, Batch)) %>%
+  transmute(patient_id, response, Variable, value = value_pre_surgery - value_basal,
+            Strata = paste(Batch_basal, Batch_pre_surgery, sep = "->"), moment = "Change")
+
+#Mediana (Q1, Q3); el ratio F/B se muestra sin transformar en basal y post-NAT y en log10 en el cambio
+median_q1_q3_fb <- function(x, variable, moment) {
+  if (variable == "F/B ratio" && moment != "Change") {
+    x <- 10^x}
+  q <- quantile(x, c(0.5, 0.25, 0.75), na.rm = TRUE)
+  paste0(sprintf("%.2f", q[1]), " (", sprintf("%.2f", q[2]), ", ", sprintf("%.2f", q[3]), ")")}
+
+#Test de Wilcoxon estratificado quitando los estratos con un solo grupo de respuesta
+wilcox_strata_p <- function(df) {
+  df <- df %>%
+    group_by(Strata) %>%
+    filter(n_distinct(response) == 2) %>%
+    ungroup() %>%
+    mutate(Strata = factor(Strata))
+  set.seed(123)
+  coin::wilcox_test(value ~ response | Strata, data = df, distribution = coin::approximate(nresample = 10000)) %>%
+    coin::pvalue() %>%
+    as.numeric()}
+
+Table_fb <- bind_rows(
+  fb_values %>%
+    mutate(moment = ifelse(moment == "basal", "Basal", "Post-NAT")) %>%
+    nest(data = -c(moment, Variable)) %>%
+    mutate(
+      p_unadjusted = purrr::map_dbl(data, ~ wilcox.test(value ~ response, data = .x)$p.value),
+      p_sex = purrr::map_dbl(data, ~ wilcox_strata_p(.x %>% mutate(Strata = Sex))),
+      p_sex_batch = purrr::map_dbl(data, ~ wilcox_strata_p(.x %>% mutate(Strata = interaction(factor(Sex), factor(Batch), drop = TRUE))))),
+  fb_change %>%
+    nest(data = -c(moment, Variable)) %>%
+    mutate(
+      p_unadjusted = purrr::map_dbl(data, ~ wilcox.test(value ~ response, data = .x)$p.value),
+      p_sex = NA_real_,
+      p_sex_batch = purrr::map_dbl(data, wilcox_strata_p))) %>%
+  mutate(
+    median_nr = purrr::pmap_chr(list(data, Variable, moment), ~ median_q1_q3_fb(..1$value[..1$response == "Non-responders"], ..2, ..3)),
+    median_r = purrr::pmap_chr(list(data, Variable, moment), ~ median_q1_q3_fb(..1$value[..1$response == "Responders"], ..2, ..3)),
+    Variable = ifelse(moment == "Change" & Variable == "F/B ratio", "log10(F/B ratio)", Variable),
+    Variable = factor(Variable, levels = c("Firmicutes (%)", "Bacteroidetes (%)", "F/B ratio", "log10(F/B ratio)"))) %>%
+  arrange(factor(moment, levels = c("Basal", "Post-NAT", "Change")), Variable) %>%
+  mutate(across(c(p_sex_batch, p_sex, p_unadjusted), ~ ifelse(is.na(.x), "-", ifelse(.x < 0.001, "<0.001", sprintf("%.3f", round(.x, 3)))))) %>%
+  select(moment, Variable, median_nr, median_r, p_sex_batch, p_sex, p_unadjusted)
+
+Table_fb %>%
+  knitr::kable(col.names = c("Moment", "Variable", "Non-responders", "Responders", "Adjusted by sex + batch", "Adjusted by sex", "Unadjusted"),
+               align = "llccccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 2, "Median (Q1, Q3)" = 2, "p-value response" = 3)) %>%
+  kableExtra::column_spec(5, background = p_color(Table_fb$p_sex_batch)) %>%
+  kableExtra::column_spec(6, background = p_color(Table_fb$p_sex)) %>%
+  kableExtra::column_spec(7, background = p_color(Table_fb$p_unadjusted)) %>%
+  kableExtra::collapse_rows(columns = 1, valign = "top")
 ```
 
 ### Genus: Bacteroides & Prevotella
 
 ```{r}
 #| fig-width: 17
-#| fig-height: 12
+#| fig-height: 18
 #| label: bacteroides-prevotella-ratio
-#| fig-cap: "Relative abundance (%) of Bacteroides (left) and Prevotella (centre), and Bacteroides/Prevotella ratio (log10, right) according to the response at basal (top) and post-NAT (bottom). Bacteroides includes Bacteroides and Phocaeicola genera within Bacteroidaceae; Prevotella includes the Prevotella genus only. A pseudocount of 10^-6^ was added to both relative abundances to calculate the ratio. P-values: Wilcoxon test and Wilcoxon test stratified by sex."
+#| fig-cap: "Relative abundance (%) of Bacteroides (left) and Prevotella (centre), and Bacteroides/Prevotella ratio (log10, right) according to the response at basal (top), post-NAT (middle) and change between basal and post-NAT in patients with paired samples (bottom; post-NAT - basal, in percentage points for the relative abundances and in log10 for the ratio). Bacteroides includes Bacteroides and Phocaeicola genera within Bacteroidaceae; Prevotella includes the Prevotella genus only. A pseudocount of 10^-6^ was added to both relative abundances to calculate the ratio. The dashed line marks no change. P-values at basal and post-NAT: Wilcoxon test, Wilcoxon test stratified by sex and Wilcoxon test stratified by sex and sequencing batch. P-values of the change: Wilcoxon test and Wilcoxon test stratified by the batch combination of each patient (basal -> post-NAT; 37 of the 47 patients with paired samples, as the strata with patients from only one response group were excluded)."
 
 bacteroides_prevotella_ratio_basal_df <- bacteroides_prevotella_ratio(ps_genus_basal)
-plot_bacteroides_prevotella_ratio_basal <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_basal_df, moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "B/P ratio - Basal")
-plot_bacteroides_basal <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_basal_df, taxon = "Bacteroides", moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "Bacteroides - Basal")
-plot_prevotella_basal <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_basal_df, taxon = "Prevotella", moment = "basal", adjust = "Sex", adjust_method = "stratified", title = "Prevotella - Basal")
+plot_bacteroides_prevotella_ratio_basal <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_basal_df, moment = "basal", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "B/P ratio - Basal")
+plot_bacteroides_basal <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_basal_df, taxon = "Bacteroides", moment = "basal", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Bacteroides - Basal")
+plot_prevotella_basal <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_basal_df, taxon = "Prevotella", moment = "basal", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Prevotella - Basal")
 
 bacteroides_prevotella_ratio_pre_surgery_df <- bacteroides_prevotella_ratio(ps_genus_pre_surgery)
-plot_bacteroides_prevotella_ratio_pre_surgery <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "B/P ratio - Post-NAT")
-plot_bacteroides_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_pre_surgery_df, taxon = "Bacteroides", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "Bacteroides - Post-NAT")
-plot_prevotella_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_pre_surgery_df, taxon = "Prevotella", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", title = "Prevotella - Post-NAT")
+plot_bacteroides_prevotella_ratio_pre_surgery <- plot_bacteroides_prevotella_ratio(bacteroides_prevotella_ratio_pre_surgery_df, moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "B/P ratio - Post-NAT")
+plot_bacteroides_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_pre_surgery_df, taxon = "Bacteroides", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Bacteroides - Post-NAT")
+plot_prevotella_pre_surgery <- plot_dysbiosis_taxon(bacteroides_prevotella_ratio_pre_surgery_df, taxon = "Prevotella", moment = "pre_surgery", adjust = "Sex", adjust_method = "stratified", adjust_batch = "Batch", title = "Prevotella - Post-NAT")
+
+plot_bacteroides_change <- plot_dysbiosis_change(bacteroides_prevotella_ratio_basal_df, bacteroides_prevotella_ratio_pre_surgery_df, variable = "Bacteroides", adjust_batch = "Batch", title = "Bacteroides - Change", y_label = "Post-NAT - Basal (percentage points)")
+plot_prevotella_change <- plot_dysbiosis_change(bacteroides_prevotella_ratio_basal_df, bacteroides_prevotella_ratio_pre_surgery_df, variable = "Prevotella", adjust_batch = "Batch", title = "Prevotella - Change", y_label = "Post-NAT - Basal (percentage points)")
+plot_bacteroides_prevotella_ratio_change <- plot_dysbiosis_change(bacteroides_prevotella_ratio_basal_df, bacteroides_prevotella_ratio_pre_surgery_df, variable = "log10_B_P_ratio", adjust_batch = "Batch", title = "B/P ratio - Change", y_label = "log10(Bacteroides / Prevotella) Post-NAT - Basal")
 
 (plot_bacteroides_basal | plot_prevotella_basal | plot_bacteroides_prevotella_ratio_basal) /
-  (plot_bacteroides_pre_surgery | plot_prevotella_pre_surgery | plot_bacteroides_prevotella_ratio_pre_surgery)
+  (plot_bacteroides_pre_surgery | plot_prevotella_pre_surgery | plot_bacteroides_prevotella_ratio_pre_surgery) /
+  (plot_bacteroides_change | plot_prevotella_change | plot_bacteroides_prevotella_ratio_change)
 ```
 
 ## 7.Differential Abundance Analysis - ANCOMBC2
@@ -3076,7 +3162,7 @@ With the Oncogenic and non M-CHIP filter for TP53 and GNAS, the detection of ctD
 
 **Diversity.** Alpha diversity (ASV level) tended to be higher in Responders. In the main analysis (Wilcoxon test stratified by sex and sequencing batch), Responders had a higher alpha diversity at basal (Shannon p = 0.006; Observed features, Chao1 and Simpson p = 0.022–0.044); without the adjustment by batch, only the Shannon index was significant (unadjusted p = 0.018; stratified by sex p = 0.023). At post-NAT, no differences were observed after adjusting by sex and batch (p = 0.073–0.340), although Responders had a higher richness and Shannon index unadjusted (Observed features p = 0.040, Chao1 p = 0.041, Shannon p = 0.026; stratified by sex p = 0.054, 0.059 and 0.034), as Responders were more frequently sequenced in batches 3–4. The change of alpha diversity between basal and post-NAT did not differ between groups, neither stratifying by the batch combination of each patient (p ≥ 0.26) nor unadjusted (p ≥ 0.22). In beta diversity, the response explained only 2–4% of the variation in community composition (PERMANOVA R²), and no differences were observed after adjusting by sex and batch at either timepoint (p ≥ 0.063); the differences at post-NAT unadjusted and adjusted only by sex (Jaccard p = 0.014 and 0.032, unweighted UniFrac p = 0.024 and 0.041) were not maintained after adjusting by batch. Treatment changed the community composition (paired PERMANOVA p ≤ 0.011 for Jaccard, Bray-Curtis and unweighted UniFrac; weighted UniFrac p = 0.072), but the magnitude of the change (distance between the basal and post-NAT samples of each patient) did not differ between response groups (p = 0.085–0.17). Therefore, the higher alpha diversity of Responders at basal is the most consistent result, whereas the differences at post-NAT may be partly explained by the batch.
 
-**Core microbiome and dysbiosis.** No difference in the prevalence of the core genera remained significant after correction for multiple comparisons. *Faecalibacillus* was more prevalent in Responders at both timepoints (basal 70% vs 30%, post-NAT 65% vs 27%; nominal p ≤ 0.009). Firmicutes tended to be more abundant in Responders at basal (median 42.8% vs 35.0%, p = 0.087; stratified by sex p = 0.093), and the Firmicutes/Bacteroidetes ratio was higher in Responders at both timepoints, although not significantly (median 1.21 vs 0.85 at basal, p = 0.121; 1.48 vs 1.09 at post-NAT, p = 0.195; stratified by sex p = 0.131 and 0.223). The Bacteroides/Prevotella ratio did not differ between groups (p ≥ 0.358).
+**Core microbiome and dysbiosis.** No difference in the prevalence of the core genera remained significant after correction for multiple comparisons. *Faecalibacillus* was more prevalent in Responders at both timepoints (basal 70% vs 30%, post-NAT 65% vs 27%; nominal p ≤ 0.009). Firmicutes tended to be more abundant in Responders at basal (median 42.8% vs 35.0%; stratified by sex and batch p = 0.075, stratified by sex p = 0.093, unadjusted p = 0.087), and the Firmicutes/Bacteroidetes ratio was higher in Responders at both timepoints, although not significantly (median 1.21 vs 0.85 at basal, p = 0.088, 0.131 and 0.121; 1.48 vs 1.09 at post-NAT, p = 0.603, 0.223 and 0.195). The change of Firmicutes, Bacteroidetes and the Firmicutes/Bacteroidetes ratio between basal and post-NAT did not differ between groups (stratified by the batch combination p ≥ 0.426; unadjusted p ≥ 0.584). The Bacteroides/Prevotella ratio did not differ between groups, neither at each timepoint nor in its change (p ≥ 0.358 in all the analyses).
 
 **Differentially abundant taxa.** In the main analysis, ANCOM-BC2 adjusted by sex and batch identified 1 genus at basal (*Blautia_A_141780*) and 40 at post-NAT with q < 0.05, and 1 in the paired analysis adjusted by batch (*Aphodomorpha*, present in only 14 of the 94 samples). Adjusted only by sex, it identified 25 genera at basal, 17 at post-NAT and none in the unadjusted paired analysis. At basal, the adjustment by batch mainly reduced the power, as the LFCs were similar in both models, whereas at post-NAT 26 genera were significant only after adjusting by batch, some of them with the opposite direction of the LFC, so they should be interpreted with caution. None of the significant genera passed the sensitivity analysis to the pseudo-count, so they should be considered exploratory. *Blautia_A_141780* was the main candidate: it was enriched in Responders at both timepoints in both models (LFC 2.61 at basal and 3.01 at post-NAT adjusted by sex and batch; 2.51 and 2.92 adjusted only by sex), and its prevalence was also higher in Responders (basal 65% vs 30%, Fisher p = 0.021; post-NAT 61% vs 40%, p = 0.17). *Slackia* was enriched in Responders at both timepoints adjusted only by sex, but at basal it was not significant after adjusting by batch. *Emergencia* was enriched in Non-responders at post-NAT in both models (at basal, only adjusted by sex), but its prevalence was not higher in Non-responders (basal 20% vs 30% in Responders; post-NAT 23% vs 22%), so this result is less robust. At post-NAT, *CAG-302* was enriched in Responders in both models, with a concordant and significant difference in prevalence (48% vs 20%, p = 0.041).
 

@@ -1742,7 +1742,7 @@ firmicutes_bacteroidetes_ratio <- function(ps, pseudocount = 1e-6) {
   return(df_final)}
 
 
-plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL, adjust_method = "rq", title = "Firmicutes / Bacteroidetes Ratio") {
+plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL, adjust_method = "rq", adjust_batch = NULL, title = "Firmicutes / Bacteroidetes Ratio") {
   df_plot <- df
   
   if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
@@ -1769,7 +1769,23 @@ plot_firmicutes_bacteroidetes_ratio <- function(df, moment = NULL, adjust = NULL
                                                           distribution = coin::approximate(nresample = 10000))) %>%
         as.numeric() %>%
         round(3)
-      p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", ratio_strat_p_val)}
+      p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", ratio_strat_p_val)
+      if(!is.null(adjust_batch)){
+        #Los estratos (adjust x adjust_batch) con un solo grupo de respuesta no aportan a la comparación y se quitan
+        set.seed(123)
+        ratio_strat_batch_p_val <- coin::pvalue(coin::wilcox_test(log10_F_B_ratio ~ response | Strata,
+                                                                  data = df_plot %>%
+                                                                    drop_na(log10_F_B_ratio, all_of(c(adjust, adjust_batch))) %>%
+                                                                    mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                           Strata = interaction(factor(.data[[adjust]]), factor(.data[[adjust_batch]]), drop = TRUE)) %>%
+                                                                    group_by(Strata) %>%
+                                                                    filter(n_distinct(response) == 2) %>%
+                                                                    ungroup() %>%
+                                                                    mutate(Strata = droplevels(Strata)),
+                                                                  distribution = coin::approximate(nresample = 10000))) %>%
+          as.numeric() %>%
+          round(3)
+        p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), " + ", tolower(adjust_batch), ", p = ", ratio_strat_batch_p_val)}}
     else {
       set.seed(123)
       ratio_rq <- rq(as.formula(paste("log10_F_B_ratio ~ response +", adjust)),
@@ -1851,7 +1867,7 @@ bacteroides_prevotella_ratio <- function(ps, pseudocount = 1e-6) {
 
 
 #Abundancia relativa (%) de uno de los grupos del ratio (Firmicutes, Bacteroidetes, Bacteroides o Prevotella), a partir del df de firmicutes_bacteroidetes_ratio o bacteroides_prevotella_ratio
-plot_dysbiosis_taxon <- function(df, taxon = "", moment = NULL, adjust = NULL, adjust_method = "rq", title = "") {
+plot_dysbiosis_taxon <- function(df, taxon = "", moment = NULL, adjust = NULL, adjust_method = "rq", adjust_batch = NULL, title = "") {
   df_plot <- df %>%
     mutate(abundance = 100 * .data[[taxon]])
 
@@ -1879,7 +1895,23 @@ plot_dysbiosis_taxon <- function(df, taxon = "", moment = NULL, adjust = NULL, a
                                                           distribution = coin::approximate(nresample = 10000))) %>%
         as.numeric() %>%
         round(3)
-      p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", taxon_strat_p_val)}
+      p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", taxon_strat_p_val)
+      if(!is.null(adjust_batch)){
+        #Los estratos (adjust x adjust_batch) con un solo grupo de respuesta no aportan a la comparación y se quitan
+        set.seed(123)
+        taxon_strat_batch_p_val <- coin::pvalue(coin::wilcox_test(abundance ~ response | Strata,
+                                                                  data = df_plot %>%
+                                                                    drop_na(abundance, all_of(c(adjust, adjust_batch))) %>%
+                                                                    mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                           Strata = interaction(factor(.data[[adjust]]), factor(.data[[adjust_batch]]), drop = TRUE)) %>%
+                                                                    group_by(Strata) %>%
+                                                                    filter(n_distinct(response) == 2) %>%
+                                                                    ungroup() %>%
+                                                                    mutate(Strata = droplevels(Strata)),
+                                                                  distribution = coin::approximate(nresample = 10000))) %>%
+          as.numeric() %>%
+          round(3)
+        p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), " + ", tolower(adjust_batch), ", p = ", taxon_strat_batch_p_val)}}
     else {
       set.seed(123)
       taxon_rq <- rq(as.formula(paste("abundance ~ response +", adjust)),
@@ -1915,7 +1947,74 @@ plot_dysbiosis_taxon <- function(df, taxon = "", moment = NULL, adjust = NULL, a
 
 
 
-plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, adjust_method = "rq", title = "Bacteroides / Prevotella Ratio") {
+#Cambio entre basal y pre_surgery en cada paciente (post-NAT - basal) de la abundancia relativa (%) de un grupo o del log10 del ratio,
+#a partir de los df de firmicutes_bacteroidetes_ratio o bacteroides_prevotella_ratio de cada momento (Wilcoxon, sin ajuste por sexo)
+plot_dysbiosis_change <- function(df_basal, df_pre_surgery, variable = "", adjust_batch = NULL, title = "", y_label = "") {
+  df_change <- bind_rows(df_basal, df_pre_surgery) %>%
+    drop_na(response)
+  if(variable %in% c("log10_F_B_ratio", "log10_B_P_ratio")){
+    df_change <- df_change %>% mutate(value = .data[[variable]])}
+  else {
+    df_change <- df_change %>% mutate(value = 100 * .data[[variable]])}
+
+  df_paired <- df_change %>%
+    group_by(patient_id) %>%
+    filter(n_distinct(moment) == 2) %>%
+    ungroup() %>%
+    select(patient_id, response, moment, value) %>%
+    pivot_wider(names_from = moment, values_from = value) %>%
+    mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+           change = pre_surgery - basal)
+
+  p_val <- round(wilcox.test(change ~ response, data = df_paired)$p.value, 3)
+  change_subtitle <- paste0("Wilcoxon test, p = ", p_val)
+
+  if(!is.null(adjust_batch)){
+    #El batch puede cambiar entre la muestra basal y la post-NAT de un mismo paciente, por lo que no se cancela en el cambio:
+    #se estratifica por la combinación de batch (basal -> post-NAT) y se quitan los estratos con un solo grupo de respuesta
+    batch_paired <- df_change %>%
+      distinct(patient_id, moment, .keep_all = TRUE) %>%
+      select(patient_id, moment, all_of(adjust_batch)) %>%
+      mutate(across(all_of(adjust_batch), as.character)) %>%
+      pivot_wider(names_from = moment, values_from = all_of(adjust_batch)) %>%
+      mutate(Strata = paste(basal, pre_surgery, sep = "->")) %>%
+      select(patient_id, Strata)
+    set.seed(123)
+    p_val_batch <- coin::pvalue(coin::wilcox_test(change ~ response | Strata,
+                                                  data = df_paired %>%
+                                                    left_join(batch_paired, by = "patient_id") %>%
+                                                    group_by(Strata) %>%
+                                                    filter(n_distinct(response) == 2) %>%
+                                                    ungroup() %>%
+                                                    mutate(Strata = factor(Strata)),
+                                                  distribution = coin::approximate(nresample = 10000))) %>%
+      as.numeric() %>%
+      round(3)
+    change_subtitle <- paste0(change_subtitle, "\nWilcoxon test stratified by ", tolower(adjust_batch), " (basal -> post-NAT), p = ", p_val_batch)}
+
+  plot <- ggplot(df_paired, aes(x = response, y = change, fill = response)) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "grey60", linewidth = 0.4) +
+    geom_boxplot(outlier.shape = NA, alpha = 0.7, width = 0.4, color = "grey30") +
+    geom_jitter(width = 0.15, alpha = 0.5, size = 2, color = "grey10") +
+    scale_fill_manual(values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77")) +
+    labs(
+      title = title,
+      x = "",
+      y = y_label,
+      subtitle = change_subtitle) +
+    theme_classic() +
+    theme(
+      plot.title      = element_text(family = "Avenir Next", face = "bold", size = 15, hjust = 0.5),
+      plot.subtitle   = element_text(family = "Avenir Next", face = "italic", size = 12, color = "grey40", hjust = 0.5),
+      axis.title      = element_text(family = "Avenir Next", face = "bold", size = 13),
+      axis.text.x     = element_text(family = "Avenir Next", size = 12, face = "bold"),
+      axis.text.y     = element_text(family = "Avenir Next", size = 12),
+      legend.position = "none")
+
+  return(plot)}
+
+
+plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, adjust_method = "rq", adjust_batch = NULL, title = "Bacteroides / Prevotella Ratio") {
   df_plot <- df
   
   if (!is.null(moment) && "moment" %in% colnames(df) && moment %in% df$moment) {
@@ -1942,7 +2041,23 @@ plot_bacteroides_prevotella_ratio <- function(df, moment = NULL, adjust = NULL, 
                                                           distribution = coin::approximate(nresample = 10000))) %>%
         as.numeric() %>%
         round(3)
-      p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", ratio_strat_p_val)}
+      p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), ", p = ", ratio_strat_p_val)
+      if(!is.null(adjust_batch)){
+        #Los estratos (adjust x adjust_batch) con un solo grupo de respuesta no aportan a la comparación y se quitan
+        set.seed(123)
+        ratio_strat_batch_p_val <- coin::pvalue(coin::wilcox_test(log10_B_P_ratio ~ response | Strata,
+                                                                  data = df_plot %>%
+                                                                    drop_na(log10_B_P_ratio, all_of(c(adjust, adjust_batch))) %>%
+                                                                    mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+                                                                           Strata = interaction(factor(.data[[adjust]]), factor(.data[[adjust_batch]]), drop = TRUE)) %>%
+                                                                    group_by(Strata) %>%
+                                                                    filter(n_distinct(response) == 2) %>%
+                                                                    ungroup() %>%
+                                                                    mutate(Strata = droplevels(Strata)),
+                                                                  distribution = coin::approximate(nresample = 10000))) %>%
+          as.numeric() %>%
+          round(3)
+        p_text <- paste0(p_text, "\nWilcoxon test stratified by ", tolower(adjust), " + ", tolower(adjust_batch), ", p = ", ratio_strat_batch_p_val)}}
     else {
       set.seed(123)
       ratio_rq <- rq(as.formula(paste("log10_B_P_ratio ~ response +", adjust)),
