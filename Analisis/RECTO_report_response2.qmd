@@ -140,41 +140,57 @@ ps_picrust_basal <- readRDS(
   here("Datasets_response2", "ps_picrust_basal.rds"))
 ancombc_picrust_basal_adjSex <- readRDS(
   here("Datasets_response2", "ancombc_picrust_basal_adjSex.rds"))
+ancombc_picrust_basal_adjSex_batch <- readRDS(
+  here("Datasets_response2", "ancombc_picrust_basal_adjSex_batch.rds"))
 
 ps_picrust_pre_surgery <- readRDS(
   here("Datasets_response2", "ps_picrust_pre_surgery.rds"))
 ancombc_picrust_pre_surgery_adjSex <- readRDS(
   here("Datasets_response2", "ancombc_picrust_pre_surgery_adjSex.rds"))
+ancombc_picrust_pre_surgery_adjSex_batch <- readRDS(
+  here("Datasets_response2", "ancombc_picrust_pre_surgery_adjSex_batch.rds"))
 
 ps_kegg_basal <- readRDS(
   here("Datasets_response2", "ps_kegg_basal.rds"))
 ancombc_kegg_basal_adjSex <- readRDS(
   here("Datasets_response2", "ancombc_kegg_basal_adjSex.rds"))
+ancombc_kegg_basal_adjSex_batch <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_basal_adjSex_batch.rds"))
 
 ps_kegg_pre_surgery <- readRDS(
   here("Datasets_response2", "ps_kegg_pre_surgery.rds"))
 ancombc_kegg_pre_surgery_adjSex <- readRDS(
   here("Datasets_response2", "ancombc_kegg_pre_surgery_adjSex.rds"))
+ancombc_kegg_pre_surgery_adjSex_batch <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_pre_surgery_adjSex_batch.rds"))
 
 ps_kegg_basal_level2 <- readRDS(
   here("Datasets_response2", "ps_kegg_basal_level2.rds"))
 ancombc_kegg_basal_level2_adjSex <- readRDS(
   here("Datasets_response2", "ancombc_kegg_basal_level2_adjSex.rds"))
+ancombc_kegg_basal_level2_adjSex_batch <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_basal_level2_adjSex_batch.rds"))
 
 ps_kegg_pre_surgery_level2 <- readRDS(
   here("Datasets_response2", "ps_kegg_pre_surgery_level2.rds"))
 ancombc_kegg_pre_surgery_level2_adjSex <- readRDS(
   here("Datasets_response2", "ancombc_kegg_pre_surgery_level2_adjSex.rds"))
+ancombc_kegg_pre_surgery_level2_adjSex_batch <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_pre_surgery_level2_adjSex_batch.rds"))
 
 ps_kegg_basal_level3 <- readRDS(
   here("Datasets_response2", "ps_kegg_basal_level3.rds"))
 ancombc_kegg_basal_level3_adjSex <- readRDS(
   here("Datasets_response2", "ancombc_kegg_basal_level3_adjSex.rds"))
+ancombc_kegg_basal_level3_adjSex_batch <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_basal_level3_adjSex_batch.rds"))
 
 ps_kegg_pre_surgery_level3 <- readRDS(
   here("Datasets_response2", "ps_kegg_pre_surgery_level3.rds"))
 ancombc_kegg_pre_surgery_level3_adjSex <- readRDS(
   here("Datasets_response2", "ancombc_kegg_pre_surgery_level3_adjSex.rds"))
+ancombc_kegg_pre_surgery_level3_adjSex_batch <- readRDS(
+  here("Datasets_response2", "ancombc_kegg_pre_surgery_level3_adjSex_batch.rds"))
 ```
 
 # Flowchart participants
@@ -1530,7 +1546,7 @@ plot_unifrac_unweighted_batch <- plot_pcoa_batch(
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
-The batch was associated with the microbiota composition with all the distances (PERMANOVA adjusted by moment: Jaccard R² = 0.072, p = 0.001; Bray-Curtis R² = 0.080, p = 0.008; weighted UniFrac R² = 0.297, p = 0.016; unweighted UniFrac R² = 0.091, p = 0.001). The effect was mainly due to batch 1, which was separated from the rest in Bray-Curtis and weighted UniFrac (abundance-weighted distances); batches 2 to 5 overlapped. As the batch explains more variation than the response, and it is not completely balanced between response groups at post-NAT, the main analyses (adjusted by sex) are repeated adjusting by sex and batch as a sensitivity analysis (sections 4.c and 7).
+The batch was associated with the microbiota composition with all the distances (PERMANOVA adjusted by moment: Jaccard R² = 0.072, p = 0.001; Bray-Curtis R² = 0.080, p = 0.008; weighted UniFrac R² = 0.297, p = 0.016; unweighted UniFrac R² = 0.091, p = 0.001). The effect was mainly due to batch 1, which was separated from the rest in Bray-Curtis and weighted UniFrac (abundance-weighted distances); batches 2 to 5 overlapped. As the batch explains more variation than the response, and it is not completely balanced between response groups at post-NAT, the main analyses are adjusted by sex and batch; the analyses adjusted only by sex (and unadjusted, when performed) are also shown (sections 4 and 7).
 
 ### c)Response groups by grouped batch
 
@@ -1788,7 +1804,7 @@ Before calculating the diversity metrics, the ASV table was rarefied to the sequ
 
 Phylogenetic metrics (Faith's PD and UniFrac) use the ASV phylogenetic tree. The tree contains a few nodes with more than two branches (polytomies), which lead to incorrect UniFrac values in the phyloseq implementation; they were resolved into two-branch nodes joined by branches of length zero (ape::multi2di), which does not change the phylogenetic distances.
 
-The samples were sequenced in different batches, which correspond to the order of inclusion of the patients. As the batch was associated with the microbiota diversity, a sensitivity analysis adjusting by batch is shown in section c).
+The samples were sequenced in different batches, which correspond to the order of inclusion of the patients. As the batch was associated with the microbiota diversity, the main analysis is adjusted by sex and batch. The unadjusted analysis and the analysis adjusted only by sex are also shown, and the three are compared in section c).
 
 ### a)Alpha-diversity
 
@@ -1799,9 +1815,9 @@ Within sample diversity. Describes microbial diversity of a single sample. \*Con
 - **Simpson index**: it calculates the probability that any two randomly selected bacteria from a sample belong to the exact same species. It ranges from 0 (same diversity) to 1 (no diversity). It measures evenness, but is less sensitive to rare taxa.\
 - **Faith's Filogenetic Diversity**: the tree-derived alpha diversity. It sums up the total length of all the connected evolutionary branches. Low values indicate poor species richness.
 
-Statistical comparison of alfa diversity metrics between the groups at basal and at post-NAT is performed using the Wilcoxon test (unadjusted) and the Wilcoxon test stratified by sex (p-value from the approximate permutation distribution, 10,000 resamples, seed 123). The figures also show, as a sensitivity analysis, the Wilcoxon test stratified by sex and sequencing batch (each combination of sex and batch as a stratum; strata with only one response group excluded; see section c).
+Statistical comparison of alfa diversity metrics between the groups at basal and at post-NAT is performed using the Wilcoxon test stratified by sex and sequencing batch (main analysis; each combination of sex and batch as a stratum; strata with only one response group excluded; see section c). The figures also show the Wilcoxon test (unadjusted) and the Wilcoxon test stratified only by sex. The stratified tests use the p-value from the approximate permutation distribution (10,000 resamples, seed 123).
 
-In the paired analysis, the change between basal and post-NAT is calculated for each patient, taking basal as reference: log2(post-NAT / basal) for Observed features, Chao1 and Faith's PD, and the difference post-NAT - basal for Shannon and Simpson (Shannon is already a logarithmic index and Simpson is bounded between 0 and 1, so a ratio is not meaningful). The change is compared between Responders and Non-responders with the Wilcoxon test. This analysis was not adjusted by sex: since the change is calculated within each patient, the factors that do not change over time, such as sex, are cancelled out. Additionally, it was verified that sex was not associated with the change in any metric (quantile regression change ~ response + sex, all p-values for sex \> 0.05). In contrast, the sequencing batch can change between the two samples of a patient: in 24 of the 47 patients with paired samples, the basal and post-NAT samples were sequenced in different batches, so the batch is not cancelled out in the change. Therefore, as a sensitivity analysis, the change was also compared with the Wilcoxon test stratified by the batch combination of each patient (batch of the basal sample -> batch of the post-NAT sample; strata with only one response group excluded, leaving 37 of the 47 patients; approximate permutation distribution, 10,000 resamples, seed 123).
+In the paired analysis, the change between basal and post-NAT is calculated for each patient, taking basal as reference: log2(post-NAT / basal) for Observed features, Chao1 and Faith's PD, and the difference post-NAT - basal for Shannon and Simpson (Shannon is already a logarithmic index and Simpson is bounded between 0 and 1, so a ratio is not meaningful). The change is compared between Responders and Non-responders with the Wilcoxon test. This analysis was not adjusted by sex: since the change is calculated within each patient, the factors that do not change over time, such as sex, are cancelled out. Additionally, it was verified that sex was not associated with the change in any metric (quantile regression change ~ response + sex, all p-values for sex \> 0.05). In contrast, the sequencing batch can change between the two samples of a patient: in 24 of the 47 patients with paired samples, the basal and post-NAT samples were sequenced in different batches, so the batch is not cancelled out in the change. Therefore, the change was also compared with the Wilcoxon test stratified by the batch combination of each patient (batch of the basal sample -> batch of the post-NAT sample; strata with only one response group excluded, leaving 37 of the 47 patients; approximate permutation distribution, 10,000 resamples, seed 123), which is the main analysis of the change; the unadjusted Wilcoxon test is also shown.
 
 ```{r}
 #| fig-width: 12
@@ -1843,7 +1859,7 @@ Between sample diversity. Describes the difference in microbial composition betw
 - **UniFrac (Unique Fraction)**: the tree-derived beta diversity. It measures the fraction of unique evolutionary branch lenght that is not shared between two samples. The software highlights the branches were bacteria of each group are found and then calculates the total lenght of the branches combined and the lenght of the branches of each group. The fraction is calculated = length of the branch of the group / total length of the branches. There are two flavors of UniqFrac: unweigthed (qualitative), which considers the presence/absence of microbial branches of the tree and weigthed (quantitative), which factors the relative abundance (sequence counts) of the reads.\
 All of them output a standardized distance ratio that ranges from 0 (perfect convergence, the two samples are entirely identical) to 1 (absolute divergence, the two samples are completely distant).
 
-The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups. PERMANOVA is presented unadjusted and adjusted by sex, as sex is associated with community composition in our samples (PERMANOVA ~ sex: Jaccard p = 0.011 at basal and p = 0.002 at post-NAT; unweighted UniFrac p = 0.008 and p = 0.011; Bray-Curtis p = 0.001 at post-NAT). In the adjusted model, the effect of response is tested after accounting for the variability explained by sex (marginal test), so the result does not depend on the order of the variables in the model. The figures also show, as a sensitivity analysis, the PERMANOVA adjusted by sex and sequencing batch (marginal test; see section c). For each model, the R² of the response is shown.
+The Principal Coordinates Analysis (PCOA) is calculated directly from the matrices. It takes that matrix and applies multidimensional scaling (MDS). The algorithm projects distance matrices into much symple coordinates system (2D/3D). The algorithm calculates new exes, named Principal Components (PCs) or axes. The physical distance of points mirror their echological distance. Permutational multivariate analysis of variance (PERMANOVA) is performed on each distance matrix to test the null hypothesis that community composition is equivalent between the groups. PERMANOVA is adjusted by sex and sequencing batch (main analysis; marginal test, batch as a categorical variable; see section c), and is also presented unadjusted and adjusted only by sex, as sex is associated with community composition in our samples (PERMANOVA ~ sex: Jaccard p = 0.011 at basal and p = 0.002 at post-NAT; unweighted UniFrac p = 0.008 and p = 0.011; Bray-Curtis p = 0.001 at post-NAT). In the adjusted model, the effect of response is tested after accounting for the variability explained by sex (marginal test), so the result does not depend on the order of the variables in the model. For each model, the R² of the response is shown.
 
 In the paired analysis, the global effect of treatment is assessed with a paired PERMANOVA (basal vs post-NAT, permutations restricted within patient). In addition, the distance between the basal and post-NAT samples of each patient is calculated as a measure of how much the microbiota changes with treatment, and compared between Responders and Non-responders using the Wilcoxon test. As in the alpha diversity, this comparison was not adjusted by sex, as the distance is calculated within each patient and sex was not associated with it in any metric (quantile regression distance ~ response + sex, all p-values for sex \> 0.05).
 
@@ -1946,13 +1962,20 @@ plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired <- plot_paired_distance(
   (plot_unifrac_unweighted_diversity_matrix_R_ASVs_basal | plot_unifrac_unweighted_diversity_matrix_R_ASVs_pre_surgery | plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired)
 ```
 
-### c)Sensitivity analysis - sequencing batch
+### c)Adjustment by sequencing batch
 
-The samples were sequenced in 5 batches, which correspond to the sequencing dates and therefore to the order of inclusion of the patients. The batch was strongly associated with the microbiota: alpha diversity differed between batches (Kruskal-Wallis p < 0.001 for Observed features and p = 0.003 for Shannon at basal; p < 0.001 at post-NAT), and the batch explained around 11% of the variation in community composition (PERMANOVA Jaccard ~ batch, R² = 0.107, p = 0.001, at both moments), more than the response. The distribution of the batches was similar between response groups at basal (Fisher p = 0.68), but less balanced at post-NAT (p = 0.22), where 11 of the 23 Responders were sequenced in batches 3–4, compared with 9 of the 30 Non-responders. To evaluate whether the differences between response groups are influenced by the batch, the comparisons of alpha diversity (Wilcoxon test stratified by sex and batch, using each combination of sex and batch as a stratum) and beta diversity (PERMANOVA, marginal test, with batch as a categorical variable) were repeated adjusting by sex and batch, and compared with the analyses adjusted only by sex. Both adjustments are shown in the figures of sections a) and b) and summarised in the following table. In the stratified Wilcoxon test, the strata that include only one response group do not contribute to the comparison and were excluded (5 of the 50 basal samples and 4 of the 53 post-NAT samples). In the change of alpha diversity between basal and post-NAT, the batch is not cancelled out within each patient, because the two samples of 24 of the 47 patients with paired samples were sequenced in different batches; this change was compared with the Wilcoxon test stratified by the batch combination of each patient (basal -> post-NAT), shown in the figure of section a). The strata with patients from only one response group do not contribute to the comparison and were excluded (10 of the 47 patients), so this analysis includes 37 patients. The other paired analyses (paired PERMANOVA and distance between the basal and post-NAT samples of each patient) were not repeated adjusting by batch. Since the batch is also related to the time of inclusion, and therefore to changes in clinical practice over time, this adjustment may also remove part of a real effect, so it is presented as a sensitivity analysis.
+The samples were sequenced in 5 batches, which correspond to the sequencing dates and therefore to the order of inclusion of the patients. The batch was strongly associated with the microbiota: alpha diversity differed between batches (Kruskal-Wallis p < 0.001 for Observed features and p = 0.003 for Shannon at basal; p < 0.001 at post-NAT), and the batch explained around 11% of the variation in community composition (PERMANOVA Jaccard ~ batch, R² = 0.107, p = 0.001, at both moments), more than the response. The distribution of the batches was similar between response groups at basal (Fisher p = 0.68), but less balanced at post-NAT (p = 0.22), where 11 of the 23 Responders were sequenced in batches 3–4, compared with 9 of the 30 Non-responders. For this reason, the comparisons of alpha diversity (Wilcoxon test stratified by sex and batch, using each combination of sex and batch as a stratum) and beta diversity (PERMANOVA, marginal test, with batch as a categorical variable) were adjusted by sex and batch (main analysis), and compared with the analyses adjusted only by sex and unadjusted. The three analyses are shown in the figures of sections a) and b) and summarised in the following table. In the stratified Wilcoxon test, the strata that include only one response group do not contribute to the comparison and were excluded (5 of the 50 basal samples and 4 of the 53 post-NAT samples). In the change of alpha diversity between basal and post-NAT, the batch is not cancelled out within each patient, because the two samples of 24 of the 47 patients with paired samples were sequenced in different batches; this change was compared with the Wilcoxon test stratified by the batch combination of each patient (basal -> post-NAT), shown in the figure of section a). The strata with patients from only one response group do not contribute to the comparison and were excluded (10 of the 47 patients), so this analysis includes 37 patients. The other paired analyses (paired PERMANOVA and distance between the basal and post-NAT samples of each patient) were not adjusted by batch. Since the batch is also related to the time of inclusion, and therefore to changes in clinical practice over time, this adjustment may also remove part of a real effect; for this reason, the analyses adjusted only by sex and unadjusted are also shown.
 
 ```{r}
 #| label: Diversity-sensitivity-batch
-#| tbl-cap: Sensitivity analysis of alpha and beta diversity adjusting by sequencing batch. p-value of response in the Wilcoxon test stratified by sex or by sex and batch (alpha diversity; approximate permutation distribution, 10,000 resamples) and in the PERMANOVA marginal test (beta diversity), adjusted by sex (as in the figures) and by sex and batch. p-values \< 0.05 are highlighted in green.
+#| tbl-cap: Alpha and beta diversity between response groups adjusted by sex and sequencing batch (main analysis), adjusted only by sex and unadjusted. Median (Q1, Q3) of each alpha diversity metric in Non-responders and Responders (all the samples of each moment). p-value of response in the Wilcoxon test stratified by sex and batch or by sex (approximate permutation distribution, 10,000 resamples) or unadjusted (alpha diversity), and in the PERMANOVA (beta diversity; marginal test for the adjusted models). p-values \< 0.05 are highlighted in green.
+
+#Mediana (Q1, Q3) con los decimales de cada métrica
+median_q1_q3 <- function(x, metric) {
+  digits <- switch(metric, "Observed" = 0, "Chao1" = 0, "Shannon" = 2, "Simpson" = 3, "Faith's PD" = 1)
+  q <- quantile(x, c(0.5, 0.25, 0.75), na.rm = TRUE)
+  paste0(formatC(q[1], format = "f", digits = digits), " (", formatC(q[2], format = "f", digits = digits), ", ",
+         formatC(q[3], format = "f", digits = digits), ")")}
 
 alpha_batch <- purrr::imap_dfr(
   list(Basal = ps_ASVs_basal_rarefied, `Post-NAT` = ps_ASVs_pre_surgery_rarefied),
@@ -1971,6 +1994,7 @@ alpha_batch <- purrr::imap_dfr(
   pivot_longer(c(Observed, Chao1, Shannon, Simpson, `Faith's PD`), names_to = "Metric", values_to = "value") %>%
   nest(data = -c(moment, Metric)) %>%
   mutate(
+    p_unadjusted = purrr::map_dbl(data, ~ wilcox.test(value ~ response, data = .x)$p.value),
     p_sex = purrr::map_dbl(data, ~ {set.seed(123)
       coin::wilcox_test(value ~ response | Sex, data = .x %>% mutate(Sex = factor(Sex)),
                         distribution = coin::approximate(nresample = 10000)) %>%
@@ -1988,8 +2012,11 @@ alpha_batch <- purrr::imap_dfr(
                         distribution = coin::approximate(nresample = 10000)) %>%
         coin::pvalue() %>%
         as.numeric()}),
+    #Mediana (Q1, Q3) de cada grupo de respuesta, con todas las muestras
+    median_nr = purrr::map2_chr(data, Metric, ~ median_q1_q3(.x$value[.x$response == "Non-responders"], .y)),
+    median_r = purrr::map2_chr(data, Metric, ~ median_q1_q3(.x$value[.x$response == "Responders"], .y)),
     Analysis = "Alpha diversity (stratified Wilcoxon test)") %>%
-  select(Analysis, moment, Metric, p_sex, p_sex_batch)
+  select(Analysis, moment, Metric, median_nr, median_r, p_sex_batch, p_sex, p_unadjusted)
 
 beta_batch <- tidyr::expand_grid(
   moment = c("Basal", "Post-NAT"),
@@ -2005,28 +2032,34 @@ beta_batch <- tidyr::expand_grid(
       metadata_batch <- data.frame(sample_data(ps_batch))[labels(matriz_batch), ] %>%
         mutate(Batch = factor(Batch))
       set.seed(123)
+      unadjusted <- adonis2(matriz_batch ~ response, data = metadata_batch)
+      set.seed(123)
       sex <- adonis2(matriz_batch ~ Sex + response, data = metadata_batch, by = "margin")
       set.seed(123)
       sex_batch <- adonis2(matriz_batch ~ Sex + Batch + response, data = metadata_batch, by = "margin")
-      tibble(p_sex = sex["response", "Pr(>F)"], p_sex_batch = sex_batch["response", "Pr(>F)"])})) %>%
+      tibble(p_sex_batch = sex_batch["response", "Pr(>F)"], p_sex = sex["response", "Pr(>F)"],
+             p_unadjusted = unadjusted[1, "Pr(>F)"])})) %>%
   unnest(test) %>%
-  mutate(Analysis = "Beta diversity (PERMANOVA)") %>%
-  select(Analysis, moment, Metric, p_sex, p_sex_batch)
+  mutate(Analysis = "Beta diversity (PERMANOVA)",
+         median_nr = "-",
+         median_r = "-") %>%
+  select(Analysis, moment, Metric, median_nr, median_r, p_sex_batch, p_sex, p_unadjusted)
 
 Table_batch <- bind_rows(alpha_batch, beta_batch) %>%
-  mutate(across(c(p_sex, p_sex_batch), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", round(.x, 3)))))
+  mutate(across(c(p_sex_batch, p_sex, p_unadjusted), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", round(.x, 3)))))
 
 Table_batch %>%
-  knitr::kable(col.names = c("Analysis", "Moment", "Metric", "Adjusted by sex", "Adjusted by sex + batch"),
-               align = "lllcc", booktabs = TRUE, format = "html") %>%
+  knitr::kable(col.names = c("Analysis", "Moment", "Metric", "Non-responders", "Responders", "Adjusted by sex + batch", "Adjusted by sex", "Unadjusted"),
+               align = "lllccccc", booktabs = TRUE, format = "html") %>%
   kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
-  kableExtra::add_header_above(c(" " = 3, "p-value response" = 2)) %>%
-  kableExtra::column_spec(4, background = p_color(Table_batch$p_sex)) %>%
-  kableExtra::column_spec(5, background = p_color(Table_batch$p_sex_batch)) %>%
+  kableExtra::add_header_above(c(" " = 3, "Median (Q1, Q3)" = 2, "p-value response" = 3)) %>%
+  kableExtra::column_spec(6, background = p_color(Table_batch$p_sex_batch)) %>%
+  kableExtra::column_spec(7, background = p_color(Table_batch$p_sex)) %>%
+  kableExtra::column_spec(8, background = p_color(Table_batch$p_unadjusted)) %>%
   kableExtra::collapse_rows(columns = 1:2, valign = "top")
 ```
 
-After adjusting by sex and batch, the differences between response groups at basal became significant for Observed features (p = 0.112 stratified by sex vs p = 0.022 stratified by sex and batch), Chao1 (0.174 vs 0.044) and Simpson (0.110 vs 0.033), and the difference in Shannon index was maintained (0.023 vs 0.006), so the higher alpha diversity of Responders at basal is not explained by the batch. In contrast, at post-NAT the differences were no longer significant after adjusting by batch (Shannon p = 0.034 vs 0.073; Observed features 0.054 vs 0.127), so the higher alpha diversity of Responders at post-NAT may be partly explained by the batch, as Responders were more frequently sequenced in batches 3–4. In beta diversity, the differences in community composition at post-NAT adjusted by sex (Jaccard p = 0.032 and unweighted UniFrac p = 0.041) were no longer significant after adjusting by batch (p = 0.085 and 0.132), and no differences were observed at basal with or without the adjustment by batch. The change of alpha diversity between basal and post-NAT did not differ between response groups either after stratifying by the batch combination of each patient (p = 0.26–1.00).
+Adjusted by sex and batch (main analysis), Responders had a higher alpha diversity at basal: Observed features (p = 0.022), Chao1 (p = 0.044), Shannon (p = 0.006) and Simpson (p = 0.033), but not Faith's PD (p = 0.085). These differences were weaker without the adjustment by batch (stratified only by sex: p = 0.112, 0.174, 0.023 and 0.110; unadjusted: p = 0.099, 0.152, 0.018 and 0.103), so the higher alpha diversity of Responders at basal is not explained by the batch. At post-NAT, no metric differed between response groups adjusting by sex and batch (p = 0.073–0.340), whereas Observed features, Chao1 and Shannon were higher in Responders unadjusted (p = 0.040, 0.041 and 0.026), and Shannon also stratified only by sex (p = 0.034; Observed features p = 0.054, Chao1 p = 0.059), so the higher alpha diversity of Responders at post-NAT may be partly explained by the batch, as Responders were more frequently sequenced in batches 3–4. In beta diversity, no differences in community composition were observed adjusting by sex and batch, neither at basal (p = 0.063–0.165) nor at post-NAT (p = 0.085–0.415). The differences at post-NAT unadjusted (Jaccard p = 0.014, unweighted UniFrac p = 0.024) and adjusted only by sex (p = 0.032 and 0.041), and in unweighted UniFrac at basal unadjusted (p = 0.043), were not maintained after adjusting by batch. The change of alpha diversity between basal and post-NAT did not differ between response groups, neither stratifying by the batch combination of each patient (p = 0.26–1.00) nor unadjusted (p ≥ 0.22).
 
 ## 5.Core microbiome analysis
 
@@ -2170,110 +2203,21 @@ Because sampling zeros are mixed with real, the programme cannot use a **presenc
 
 **Significance criterion**: ANCOMBC2 returns two significance outputs: *diff* (q-value < 0.05 after FDR correction) and *diff_robust* (significant according to *diff* and, in addition, passing the sensitivity analysis to the pseudocount). In this report we present the results based on *diff*. None of the significant taxa in the comparisons between response groups (nor in the comparisons between sexes) passed the sensitivity analysis, meaning that their significance depends on the pseudocount added to the zeros. This is expected given the high proportion of zeros in microbiome data and the sample size. Therefore, the differentially abundant taxa reported should be considered exploratory.
 
-We observed difference in the abundance of some bacteria between sexes. Accordingly, the comparisons between response groups at basal and post-NAT were adjusted by sex. As a sensitivity analysis, they were repeated adjusting also by the sequencing batch (see section Sensitivity analysis - sequencing batch at the end of this section). 
+We observed difference in the abundance of some bacteria between sexes, and the sequencing batch was associated with the microbiota (section 2). Accordingly, the comparisons between response groups at basal and post-NAT were adjusted by sex and batch (`response + Sex + Batch`, batch as a categorical variable; main analysis, section Genus). They are also shown adjusted only by sex (section Genus adjusted only by sex), and both models are compared in the section Comparison between adjustments at the end of this section.
 
-**Paired analyses**: in the paired analyses (basal vs post-NAT, with patient as random effect), the interaction between moment and response is evaluated, that is, whether the change of a taxon from basal to post-NAT differs between Responders and Non-responders. In this case, the LFC does not indicate in which group the taxon is more abundant, but how much more it changes in one group than in the other: a positive LFC indicates a greater increase (or a smaller decrease) in Responders, and a negative LFC a greater increase (or a smaller decrease) in Non-responders. Paired analyses were not adjusted by sex due to the sample size: 47 patients had both samples (28 Non-responders and 19 Responders), and only 4 Responders were female. Moreover, given the limited number of Responders, the interaction analysis only has power to detect large differences, so the absence of significant interactions does not exclude differences between response groups.
+**Paired analyses**: in the paired analyses (basal vs post-NAT, with patient as random effect), the interaction between moment and response is evaluated, that is, whether the change of a taxon from basal to post-NAT differs between Responders and Non-responders. In this case, the LFC does not indicate in which group the taxon is more abundant, but how much more it changes in one group than in the other: a positive LFC indicates a greater increase (or a smaller decrease) in Responders, and a negative LFC a greater increase (or a smaller decrease) in Non-responders. Paired analyses were not adjusted by sex due to the sample size: 47 patients had both samples (28 Non-responders and 19 Responders), and only 4 Responders were female. They were adjusted by batch (`moment * response + Batch`; main analysis), as 24 of the 47 patients had their basal and post-NAT samples sequenced in different batches, and the unadjusted paired analysis is also shown. Moreover, given the limited number of Responders, the interaction analysis only has power to detect large differences, so the absence of significant interactions does not exclude differences between response groups.
 
 **Boxplots of the significant taxa**: for each taxon identified as differentially abundant by ANCOMBC2, the relative abundance (%) is plotted for every sample, calculated as the reads of the taxon divided by the total reads of the sample. All samples are included, also those in which the taxon was not detected (relative abundance = 0). Above each box, the prevalence of the taxon in each group is shown: number of samples in which the taxon is present / total number of samples of the group (%).\
 The y axis uses a **pseudo-logarithmic scale** (pseudo-log). A logarithmic scale is useful for microbiome data, because relative abundances range over several orders of magnitude (from 0.001% to more than 10%), but it cannot represent zeros (log(0) is not defined). The pseudo-log transformation (asinh(x / 2σ) / ln(10)) behaves as a log10 scale for values much greater than σ and as a linear scale close to 0, so zeros are displayed at the bottom of the axis. We used σ = 0.001%, which approximately corresponds to a single read in a sample of 100,000 reads. No pseudocount is added to the data: only the axis is transformed.\
-Below each relative abundance boxplot, a second boxplot shows the bias-corrected log abundances estimated by ANCOMBC2, which are the values on which the model is based. Since the logarithm of zero is not defined, samples in which the taxon was not detected are not shown in this second plot (only the samples in which the taxon is present), and its values are not adjusted by sex. Comparing both plots helps to understand the LFC: in all the significant taxa, the group indicated by the LFC is the one with the highest median bias-corrected abundance among the samples in which the taxon is present, also when the LFC direction is discordant with the prevalence.\
-These boxplots are descriptive. The statistical test is the one performed by ANCOMBC2 (bias-corrected log fold change, adjusted by sex), which is mainly driven by the abundance of the taxon in the samples in which it is present. For this reason, the direction of the LFC may not always match the prevalence: for example, a taxon can be present in fewer samples of one group but reach higher abundances in them, resulting in a positive LFC for that group.\
-To help the interpretation, the results tables include the prevalence of each taxon in each group and a column "LFC vs prevalence": *Concordant* when the group in which the taxon is enriched (according to the LFC) is also the group with the highest prevalence, and *Discordant* otherwise (rows highlighted). Discordant taxa are not necessarily wrong, but should be interpreted with caution. In the basal and post-NAT tables, the column "Fisher p (prevalence)" compares the prevalence (presence > 0) of each taxon between Responders and Non-responders with Fisher's exact test. It is descriptive and complementary to ANCOMBC2: it evaluates whether the taxon is present in a different proportion of samples, not its abundance, it is not adjusted by sex nor for multiple comparisons, and it is not shown in the paired analysis (interaction). The LFC of each taxon is also shown in the title of each boxplot panel.
+Below each relative abundance boxplot, a second boxplot shows the bias-corrected log abundances estimated by ANCOMBC2, which are the values on which the model is based. Since the logarithm of zero is not defined, samples in which the taxon was not detected are not shown in this second plot (only the samples in which the taxon is present), and its values are not adjusted by sex or batch. Comparing both plots helps to understand the LFC: in all the significant taxa, the group indicated by the LFC is the one with the highest median bias-corrected abundance among the samples in which the taxon is present, also when the LFC direction is discordant with the prevalence.\
+These boxplots are descriptive. The statistical test is the one performed by ANCOMBC2 (bias-corrected log fold change, adjusted by sex and batch), which is mainly driven by the abundance of the taxon in the samples in which it is present. For this reason, the direction of the LFC may not always match the prevalence: for example, a taxon can be present in fewer samples of one group but reach higher abundances in them, resulting in a positive LFC for that group.\
+To help the interpretation, the results tables include the prevalence of each taxon in each group and a column "LFC vs prevalence": *Concordant* when the group in which the taxon is enriched (according to the LFC) is also the group with the highest prevalence, and *Discordant* otherwise (rows highlighted). Discordant taxa are not necessarily wrong, but should be interpreted with caution. In the basal and post-NAT tables, the column "Fisher p (prevalence)" compares the prevalence (presence > 0) of each taxon between Responders and Non-responders with Fisher's exact test. It is descriptive and complementary to ANCOMBC2: it evaluates whether the taxon is present in a different proportion of samples, not its abundance, it is not adjusted by sex or batch nor for multiple comparisons, and it is not shown in the paired analysis (interaction). The LFC of each taxon is also shown in the title of each boxplot panel.
 
 ### Genus
 
+Main analysis: ANCOMBC2 adjusted by sex and batch (basal and post-NAT) and by batch (paired analysis). Table of significant genera, LFC and boxplots of relative abundance and bias-corrected log abundance.
+
 #### Genus basal
-
-```{r}
-#| label: ANCOMBC2-genus-basal
-
-ancombc2_lfc_table_genus_basal <- ancombc2_lfc_table(ancombc2_df_genus_basal, ps = ps_genus_basal)
-ancombc2_lfc_table_genus_basal
-
-ancombc2_str_zero_table(ancombc2_df_genus_basal)
-
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 10
-
-ancombc2_lfc_graph(ancombc2_df_genus_basal)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 14
-
-ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, title = "Genus Basal")
-ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, values = "bias_corrected", title = "Genus Basal")
-```
-
-#### Genus post-NAT
-
-```{r}
-#| label: ANCOMBC2-genus-pre-surgery
-
-ancombc2_lfc_table_genus_pre_surgery <- ancombc2_lfc_table(ancombc2_df_genus_pre_surgery, ps = ps_genus_pre_surgery)
-ancombc2_lfc_table_genus_pre_surgery
-
-ancombc2_str_zero_table(ancombc2_df_genus_pre_surgery)
-
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 8
-
-ancombc2_lfc_graph(ancombc2_df_genus_pre_surgery)
-```
-
-```{r}
-#| fig-width: 10
-#| fig-height: 10
-
-ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, title = "Genus Post-NAT")
-ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, values = "bias_corrected", title = "Genus Post-NAT")
-```
-
-#### Genus paired
-
-```{r}
-#| label: ANCOMBC2-genus-paired
-
-ancombc2_lfc_table_genus_paired <- ancombc2_lfc_table(ancombc2_df_genus_paired)
-ancombc2_lfc_table_genus_paired
-ancombc2_lfc_graph(ancombc2_df_genus_paired)
-ancombc2_str_zero_table(ancombc2_df_genus_paired)
-ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_paired, title = "Genus Paired")
-ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_paired, values = "bias_corrected", title = "Genus Paired")
-```
-
-### Sensitivity analysis - sequencing batch
-
-DNA extraction and sequencing were performed in batches following the order of inclusion of the patients, so the batch reflects both technical variation and the time of inclusion (see section 4.c). To evaluate whether the differentially abundant genera are influenced by the batch, ANCOMBC2 was repeated adjusting by sex and batch (as a categorical variable). The tables show the genera significant (q < 0.05) in at least one of the two models; the genera significant in only one of them are highlighted. The paired analysis was also repeated adjusting by batch (moment \* response + batch, with patient as random effect), as 24 of the 47 patients had their basal and post-NAT samples sequenced in different batches.
-
-```{r}
-#| label: ANCOMBC2-genus-sensitivity-batch-basal
-#| tbl-cap: Genera differentially abundant between Responders and Non-responders at basal according to ANCOMBC2 adjusted by sex (main analysis) and by sex and batch. LFC - log fold change of Responders vs Non-responders.
-
-ancombc2_batch_table(ancombc2_genus_basal, ancombc2_genus_basal_batch, ps_genus_basal)
-```
-
-```{r}
-#| label: ANCOMBC2-genus-sensitivity-batch-pre-surgery
-#| tbl-cap: Genera differentially abundant between Responders and Non-responders at post-NAT according to ANCOMBC2 adjusted by sex (main analysis) and by sex and batch. LFC - log fold change of Responders vs Non-responders.
-
-ancombc2_batch_table(ancombc2_genus_pre_surgery, ancombc2_genus_pre_surgery_batch, ps_genus_pre_surgery)
-```
-
-The LFCs of both models were correlated (Pearson r = 0.91 at basal and 0.80 at post-NAT, over all the genera tested). At basal, only *Blautia_A_141780* remained significant after adjusting by batch (q = 0.027); the other 24 genera had q-values between 0.10 and 0.95, all with the same direction. At post-NAT, 14 of the 17 genera remained significant (the other 3 had q = 0.062, 0.144 and 0.295), and 26 genera were significant only after adjusting by batch, 5 of them with the opposite direction of the LFC (*Scardovia*, *Faecalimonas*, *Scatocola*, *CAJLXD01* and *Limosilactobacillus*). As batch 3 included only Responders at post-NAT and several batches had few samples, the genera significant only after adjusting by batch should be interpreted with caution. *Blautia_A_141780* (enriched in Responders) was the only genus significant in both models at both timepoints; *Emergencia* (enriched in Non-responders) was significant in both models at post-NAT, but not at basal after adjusting by batch (q = 0.151). In the paired analysis, *Aphodomorpha* was significant only after adjusting by batch (q = 0.002, greater increase in Non-responders), but it was present in only 14 of the 94 samples and did not pass the sensitivity analysis to the pseudo-count.
-
-#### Genus adjusted by sex and batch
-
-Results of ANCOMBC2 adjusted by sex and batch, shown as in the main analysis (section Genus): table of significant genera, LFC and boxplots of relative abundance and bias-corrected log abundance.
-
-##### Genus basal
 
 ```{r}
 #| label: ANCOMBC2-genus-basal-batch
@@ -2300,7 +2244,7 @@ ancombc2_box_plot(ancombc2_genus_basal_batch, ancombc2_df_genus_basal_batch, ps_
 ancombc2_box_plot(ancombc2_genus_basal_batch, ancombc2_df_genus_basal_batch, ps_genus_basal, values = "bias_corrected", title = "Genus Basal - adjusted by sex and batch")
 ```
 
-##### Genus post-NAT
+#### Genus post-NAT
 
 ```{r}
 #| label: ANCOMBC2-genus-pre-surgery-batch
@@ -2327,7 +2271,7 @@ ancombc2_box_plot(ancombc2_genus_pre_surgery_batch, ancombc2_df_genus_pre_surger
 ancombc2_box_plot(ancombc2_genus_pre_surgery_batch, ancombc2_df_genus_pre_surgery_batch, ps_genus_pre_surgery, values = "bias_corrected", title = "Genus Post-NAT - adjusted by sex and batch")
 ```
 
-##### Genus paired
+#### Genus paired
 
 ```{r}
 #| label: ANCOMBC2-genus-paired-batch
@@ -2339,6 +2283,97 @@ ancombc2_str_zero_table(ancombc2_df_genus_paired_batch)
 ancombc2_box_plot(ancombc2_genus_paired_batch, ancombc2_df_genus_paired_batch, ps_genus_paired, title = "Genus Paired - adjusted by batch")
 ancombc2_box_plot(ancombc2_genus_paired_batch, ancombc2_df_genus_paired_batch, ps_genus_paired, values = "bias_corrected", title = "Genus Paired - adjusted by batch")
 ```
+
+### Genus adjusted only by sex
+
+ANCOMBC2 adjusted only by sex (basal and post-NAT) and unadjusted (paired analysis), shown as in the main analysis.
+
+#### Genus basal
+
+```{r}
+#| label: ANCOMBC2-genus-basal
+
+ancombc2_lfc_table_genus_basal <- ancombc2_lfc_table(ancombc2_df_genus_basal, ps = ps_genus_basal)
+ancombc2_lfc_table_genus_basal
+
+ancombc2_str_zero_table(ancombc2_df_genus_basal)
+
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+
+ancombc2_lfc_graph(ancombc2_df_genus_basal)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 14
+
+ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, title = "Genus Basal - adjusted by sex")
+ancombc2_box_plot(ancombc2_genus_basal, ancombc2_df_genus_basal, ps_genus_basal, values = "bias_corrected", title = "Genus Basal - adjusted by sex")
+```
+
+#### Genus post-NAT
+
+```{r}
+#| label: ANCOMBC2-genus-pre-surgery
+
+ancombc2_lfc_table_genus_pre_surgery <- ancombc2_lfc_table(ancombc2_df_genus_pre_surgery, ps = ps_genus_pre_surgery)
+ancombc2_lfc_table_genus_pre_surgery
+
+ancombc2_str_zero_table(ancombc2_df_genus_pre_surgery)
+
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 8
+
+ancombc2_lfc_graph(ancombc2_df_genus_pre_surgery)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+
+ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, title = "Genus Post-NAT - adjusted by sex")
+ancombc2_box_plot(ancombc2_genus_pre_surgery, ancombc2_df_genus_pre_surgery, ps_genus_pre_surgery, values = "bias_corrected", title = "Genus Post-NAT - adjusted by sex")
+```
+
+#### Genus paired
+
+```{r}
+#| label: ANCOMBC2-genus-paired
+
+ancombc2_lfc_table_genus_paired <- ancombc2_lfc_table(ancombc2_df_genus_paired)
+ancombc2_lfc_table_genus_paired
+ancombc2_lfc_graph(ancombc2_df_genus_paired)
+ancombc2_str_zero_table(ancombc2_df_genus_paired)
+ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_paired, title = "Genus Paired - unadjusted")
+ancombc2_box_plot(ancombc2_genus_paired, ancombc2_df_genus_paired, ps_genus_paired, values = "bias_corrected", title = "Genus Paired - unadjusted")
+```
+
+### Comparison between adjustments
+
+DNA extraction and sequencing were performed in batches following the order of inclusion of the patients, so the batch reflects both technical variation and the time of inclusion (see sections 2 and 4.c). To evaluate how the adjustment by batch changes the results, the main analysis (adjusted by sex and batch) was compared with the analysis adjusted only by sex. The tables show the genera significant (q < 0.05) in at least one of the two models; the genera significant in only one of them are highlighted. In the paired analysis, the main analysis (adjusted by batch) was compared with the unadjusted analysis.
+
+```{r}
+#| label: ANCOMBC2-genus-comparison-batch-basal
+#| tbl-cap: Genera differentially abundant between Responders and Non-responders at basal according to ANCOMBC2 adjusted by sex and batch (main analysis) and adjusted only by sex. LFC - log fold change of Responders vs Non-responders.
+
+ancombc2_batch_table(ancombc2_genus_basal, ancombc2_genus_basal_batch, ps_genus_basal)
+```
+
+```{r}
+#| label: ANCOMBC2-genus-comparison-batch-pre-surgery
+#| tbl-cap: Genera differentially abundant between Responders and Non-responders at post-NAT according to ANCOMBC2 adjusted by sex and batch (main analysis) and adjusted only by sex. LFC - log fold change of Responders vs Non-responders.
+
+ancombc2_batch_table(ancombc2_genus_pre_surgery, ancombc2_genus_pre_surgery_batch, ps_genus_pre_surgery)
+```
+
+The LFCs of both models were correlated (Pearson r = 0.91 at basal and 0.80 at post-NAT, over all the genera tested). At basal, the main analysis identified only *Blautia_A_141780* (q = 0.027), which was also significant adjusted only by sex. The model adjusted only by sex identified 24 additional genera, which had q-values between 0.10 and 0.95 after adjusting by batch, all with the same direction, so the adjustment by batch mainly reduced the power (5 batches, some of them with very few samples). At post-NAT, the main analysis identified 40 genera: 14 were also significant adjusted only by sex, and 26 only after adjusting by batch, 5 of them with the opposite direction of the LFC (*Scardovia*, *Faecalimonas*, *Scatocola*, *CAJLXD01* and *Limosilactobacillus*). As batch 3 included only Responders at post-NAT and several batches had few samples, the genera significant only after adjusting by batch should be interpreted with caution. The other 3 genera significant adjusted only by sex were not significant after adjusting by batch (q = 0.062, 0.144 and 0.295). *Blautia_A_141780* (enriched in Responders) was the only genus significant in both models at both timepoints; *Emergencia* (enriched in Non-responders) was significant in both models at post-NAT, but at basal only adjusted by sex (q = 0.151 adjusted by sex and batch). In the paired analysis, *Aphodomorpha* was significant only after adjusting by batch (q = 0.002, greater increase in Non-responders), but it was present in only 14 of the 94 samples and did not pass the sensitivity analysis to the pseudo-count; no genus was significant in the unadjusted paired analysis.
 
 ## 8.PICRUSt2 functional metagenome prediction
 
@@ -2413,30 +2448,34 @@ knitr::kable(NSTI_table, digits = 4, booktabs = TRUE, format = "html",
 
 ### Metacyc - Metabolic pathways
 
-Differential abundance of the predicted MetaCyc pathways between response groups was tested with ANCOM-BC2 adjusted by sex (`response + Sex`), with FDR correction (q < 0.05), a 10% prevalence filter and detection of structural zeros. Before the analysis, pathways with a mean relative abundance below 0.001% were removed, retaining 433 of the 659 predicted pathways at basal and 426 at post-NAT. This filter was added because, without it, the pathways reported as significant had near-zero predicted abundances (median relative abundance around 2·10⁻⁶ %, with 56% of zero values) and none of them passed the ANCOM-BC2 sensitivity analysis to the pseudo-count addition. They were therefore considered artefacts of the functional prediction rather than biologically meaningful differences.
+Differential abundance of the predicted MetaCyc pathways between response groups was tested with ANCOM-BC2 adjusted by sex and sequencing batch (`response + Sex + Batch`, batch as a categorical variable; main analysis) and adjusted only by sex (`response + Sex`), with FDR correction (q < 0.05), a 10% prevalence filter and detection of structural zeros. Before the analysis, pathways with a mean relative abundance below 0.001% were removed, retaining 433 of the 659 predicted pathways at basal and 426 at post-NAT. This filter was added because, without it, the pathways reported as significant had near-zero predicted abundances (median relative abundance around 2·10⁻⁶ %, with 56% of zero values) and none of them passed the ANCOM-BC2 sensitivity analysis to the pseudo-count addition. They were therefore considered artefacts of the functional prediction rather than biologically meaningful differences.
 
-After filtering, no MetaCyc pathway was significantly different between Responders and Non-responders, neither at basal (minimum q = 0.810) nor at post-NAT (minimum q = 0.999). The tables show the 10 pathways with the lowest nominal p-value for exploratory purposes only: none of them remains significant after FDR correction, and the number of pathways with nominal p < 0.05 (11 at basal and 10 at post-NAT) is within what would be expected by chance.
+After filtering, no MetaCyc pathway was significantly different between Responders and Non-responders, neither adjusting by sex and batch (minimum q = 0.879 at basal and 1.000 at post-NAT) nor adjusting only by sex (minimum q = 0.810 and 0.999). The tables show the 10 pathways with the lowest nominal p-value in each model for exploratory purposes only: none of them remains significant after FDR correction, and the number of pathways with nominal p < 0.05 (6 at basal and 7 at post-NAT adjusting by sex and batch; 11 and 10 adjusting only by sex) is within what would be expected by chance.
 
-To assess whether the global functional profile differs between response groups, a principal coordinates analysis (PCoA) based on Bray-Curtis distances of the relative abundance of all predicted pathways was performed, with PERMANOVA (999 permutations) without adjustment and adjusted by sex (marginal effects).
+To assess whether the global functional profile differs between response groups, a principal coordinates analysis (PCoA) based on Bray-Curtis distances of the relative abundance of all predicted pathways was performed, with PERMANOVA (999 permutations) adjusted by sex and batch (main analysis), without adjustment and adjusted only by sex (marginal effects for the adjusted models).
 
 #### Basal
 
 ```{r}
 #| label: picrust-basal
 
+picrust_top_table(ancombc_picrust_basal_adjSex_batch, ps_picrust_basal, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway",
+                  caption = "MetaCyc pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex and batch, main analysis). Exploratory: none significant after FDR correction.")
+
 picrust_top_table(ancombc_picrust_basal_adjSex, ps_picrust_basal, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway",
-                  caption = "MetaCyc pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+                  caption = "MetaCyc pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted only by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
 #| fig-width: 6
-#| fig-height: 5
+#| fig-height: 6
 
 ps_picrust_basal_rel <- transform_sample_counts(ps_picrust_basal, function(x) x / sum(x))
 plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_picrust_basal_rel),
   ps = ps_picrust_basal_rel,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Bray Curtis distance - Basal")
 ```
 
@@ -2445,19 +2484,23 @@ plot_pcoa(
 ```{r}
 #| label: picrust-pre-surgery
 
+picrust_top_table(ancombc_picrust_pre_surgery_adjSex_batch, ps_picrust_pre_surgery, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway",
+                  caption = "MetaCyc pathways with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex and batch, main analysis). Exploratory: none significant after FDR correction.")
+
 picrust_top_table(ancombc_picrust_pre_surgery_adjSex, ps_picrust_pre_surgery, desc_rank = "Species", feature_label = "Predicted MetaCyc Pathway",
-                  caption = "MetaCyc pathways with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+                  caption = "MetaCyc pathways with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted only by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
 #| fig-width: 6
-#| fig-height: 5
+#| fig-height: 6
 
 ps_picrust_pre_surgery_rel <- transform_sample_counts(ps_picrust_pre_surgery, function(x) x / sum(x))
 plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_picrust_pre_surgery_rel),
   ps = ps_picrust_pre_surgery_rel,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Bray Curtis distance - Post-NAT")
 ```
 
@@ -2468,11 +2511,11 @@ The KEGG Orthology (KO) database maps molecular-level functional orthologs acros
 2. **Level 2 Categories:** Broad functional categories (e.g., Amino acid metabolism, Carbohydrate metabolism).\
 3. **Level 3 Categories:** Specific metabolic pathways (e.g., Glycolysis / Gluconeogenesis, Fatty acid metabolism).
 
-The same approach as for MetaCyc was applied at each level: ANCOM-BC2 adjusted by sex, FDR correction (q < 0.05), 10% prevalence filter, detection of structural zeros and removal of the functions with a mean relative abundance below 0.001%. The number of functions analysed was 4332 KOs at basal and 4307 at post-NAT, 45 and 44 level 2 categories, and 237 and 238 level 3 pathways.
+The same approach as for MetaCyc was applied at each level: ANCOM-BC2 adjusted by sex and batch (main analysis) and adjusted only by sex, FDR correction (q < 0.05), 10% prevalence filter, detection of structural zeros and removal of the functions with a mean relative abundance below 0.001%. The number of functions analysed was 4332 KOs at basal and 4307 at post-NAT, 45 and 44 level 2 categories, and 237 and 238 level 3 pathways.
 
-No KEGG function was significantly different between Responders and Non-responders at any level or timepoint (minimum q: KOs 0.997 at basal and 0.817 at post-NAT; level 2 0.996 and 0.993; level 3 0.990 and 0.519). For each level, the tables show the 10 functions with the lowest nominal p-value for exploratory purposes only. As for MetaCyc, a Bray-Curtis PCoA with PERMANOVA (unadjusted and adjusted by sex) is shown for each level.
+No KEGG function was significantly different between Responders and Non-responders at any level or timepoint, neither adjusting by sex and batch (minimum q: KOs 0.998 at basal and 1.000 at post-NAT; level 2 0.994 and 1.000; level 3 0.997 and 0.949) nor adjusting only by sex (KOs 0.997 and 0.817; level 2 0.996 and 0.993; level 3 0.990 and 0.519). For each level, the tables show the 10 functions with the lowest nominal p-value in each model for exploratory purposes only. As for MetaCyc, a Bray-Curtis PCoA with PERMANOVA (adjusted by sex and batch, unadjusted and adjusted only by sex) is shown for each level.
 
-Overall, the predicted functional profile of the microbiota does not differ between response groups, neither for individual functions nor globally (samples do not cluster by response in the PCoA), even though differences were found at the taxonomic level. This is consistent with the functional redundancy of the gut microbiota, in which different taxa share the same metabolic functions. It should also be considered that PICRUSt2 infers the functional potential from 16S rRNA data, so it has limited resolution to detect subtle functional differences, and that around 20% of the reads were not represented in the predictions (see NSTI section). Therefore, the predicted functions do not provide candidate biomarkers of response, which should be sought among the differentially abundant taxa.
+Overall, the predicted functional profile of the microbiota does not differ between response groups, neither for individual functions nor globally (samples do not cluster by response in the PCoA, and the PERMANOVA adjusted by sex and batch was not significant for MetaCyc or any KEGG level, p ≥ 0.129), even though differences were found at the taxonomic level. This is consistent with the functional redundancy of the gut microbiota, in which different taxa share the same metabolic functions. It should also be considered that PICRUSt2 infers the functional potential from 16S rRNA data, so it has limited resolution to detect subtle functional differences, and that around 20% of the reads were not represented in the predictions (see NSTI section). Therefore, the predicted functions do not provide candidate biomarkers of response, which should be sought among the differentially abundant taxa.
 
 #### Individual KOs
 
@@ -2481,19 +2524,23 @@ Overall, the predicted functional profile of the microbiota does not differ betw
 ```{r}
 #| label: kegg-plots-KO-basal
 
+picrust_top_table(ancombc_kegg_basal_adjSex_batch, ps_kegg_basal, desc_rank = "Species", feature_label = "KEGG Ortholog (KO)", show_id = TRUE,
+                  caption = "KEGG orthologs with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex and batch, main analysis). Exploratory: none significant after FDR correction.")
+
 picrust_top_table(ancombc_kegg_basal_adjSex, ps_kegg_basal, desc_rank = "Species", feature_label = "KEGG Ortholog (KO)", show_id = TRUE,
-                  caption = "KEGG orthologs with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+                  caption = "KEGG orthologs with the lowest nominal p-value at basal (ANCOM-BC2 adjusted only by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
 #| fig-width: 6
-#| fig-height: 5
+#| fig-height: 6
 
 ps_kegg_basal_rel <- transform_sample_counts(ps_kegg_basal, function(x) x / sum(x))
 plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_rel),
   ps = ps_kegg_basal_rel,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Bray Curtis distance - Basal")
 ```
 
@@ -2502,19 +2549,23 @@ plot_pcoa(
 ```{r}
 #| label: kegg-plots-KO-pre_surgery
 
+picrust_top_table(ancombc_kegg_pre_surgery_adjSex_batch, ps_kegg_pre_surgery, desc_rank = "Species", feature_label = "KEGG Ortholog (KO)", show_id = TRUE,
+                  caption = "KEGG orthologs with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex and batch, main analysis). Exploratory: none significant after FDR correction.")
+
 picrust_top_table(ancombc_kegg_pre_surgery_adjSex, ps_kegg_pre_surgery, desc_rank = "Species", feature_label = "KEGG Ortholog (KO)", show_id = TRUE,
-                  caption = "KEGG orthologs with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+                  caption = "KEGG orthologs with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted only by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
 #| fig-width: 6
-#| fig-height: 5
+#| fig-height: 6
 
 ps_kegg_pre_surgery_rel <- transform_sample_counts(ps_kegg_pre_surgery, function(x) x / sum(x))
 plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_rel),
   ps = ps_kegg_pre_surgery_rel,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Bray Curtis distance - Post-NAT")
 ```
 
@@ -2525,19 +2576,23 @@ plot_pcoa(
 ```{r}
 #| label: kegg-plots-level2-basal
 
+picrust_top_table(ancombc_kegg_basal_level2_adjSex_batch, ps_kegg_basal_level2, desc_rank = "Phylum", feature_label = "KEGG Level 2",
+                  caption = "KEGG level 2 categories with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex and batch, main analysis). Exploratory: none significant after FDR correction.")
+
 picrust_top_table(ancombc_kegg_basal_level2_adjSex, ps_kegg_basal_level2, desc_rank = "Phylum", feature_label = "KEGG Level 2",
-                  caption = "KEGG level 2 categories with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+                  caption = "KEGG level 2 categories with the lowest nominal p-value at basal (ANCOM-BC2 adjusted only by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
 #| fig-width: 6
-#| fig-height: 5
+#| fig-height: 6
 
 ps_kegg_basal_level2_rel <- transform_sample_counts(ps_kegg_basal_level2, function(x) x / sum(x))
 plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_level2_rel),
   ps = ps_kegg_basal_level2_rel,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Bray Curtis distance - Basal")
 ```
 
@@ -2546,19 +2601,23 @@ plot_pcoa(
 ```{r}
 #| label: kegg-plots-level2-pre_surgery
 
+picrust_top_table(ancombc_kegg_pre_surgery_level2_adjSex_batch, ps_kegg_pre_surgery_level2, desc_rank = "Phylum", feature_label = "KEGG Level 2",
+                  caption = "KEGG level 2 categories with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex and batch, main analysis). Exploratory: none significant after FDR correction.")
+
 picrust_top_table(ancombc_kegg_pre_surgery_level2_adjSex, ps_kegg_pre_surgery_level2, desc_rank = "Phylum", feature_label = "KEGG Level 2",
-                  caption = "KEGG level 2 categories with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+                  caption = "KEGG level 2 categories with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted only by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
 #| fig-width: 6
-#| fig-height: 5
+#| fig-height: 6
 
 ps_kegg_pre_surgery_level2_rel <- transform_sample_counts(ps_kegg_pre_surgery_level2, function(x) x / sum(x))
 plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_level2_rel),
   ps = ps_kegg_pre_surgery_level2_rel,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Bray Curtis distance - Post-NAT")
 ```
 
@@ -2569,19 +2628,23 @@ plot_pcoa(
 ```{r}
 #| label: kegg-plots-level3-basal
 
+picrust_top_table(ancombc_kegg_basal_level3_adjSex_batch, ps_kegg_basal_level3, desc_rank = "Class", feature_label = "KEGG Level 3",
+                  caption = "KEGG level 3 pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex and batch, main analysis). Exploratory: none significant after FDR correction.")
+
 picrust_top_table(ancombc_kegg_basal_level3_adjSex, ps_kegg_basal_level3, desc_rank = "Class", feature_label = "KEGG Level 3",
-                  caption = "KEGG level 3 pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+                  caption = "KEGG level 3 pathways with the lowest nominal p-value at basal (ANCOM-BC2 adjusted only by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
 #| fig-width: 6
-#| fig-height: 5
+#| fig-height: 6
 
 ps_kegg_basal_level3_rel <- transform_sample_counts(ps_kegg_basal_level3, function(x) x / sum(x))
 plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_basal_level3_rel),
   ps = ps_kegg_basal_level3_rel,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Bray Curtis distance - Basal")
 ```
 
@@ -2590,19 +2653,23 @@ plot_pcoa(
 ```{r}
 #| label: kegg-plots-level3-pre_surgery
 
+picrust_top_table(ancombc_kegg_pre_surgery_level3_adjSex_batch, ps_kegg_pre_surgery_level3, desc_rank = "Class", feature_label = "KEGG Level 3",
+                  caption = "KEGG level 3 pathways with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex and batch, main analysis). Exploratory: none significant after FDR correction.")
+
 picrust_top_table(ancombc_kegg_pre_surgery_level3_adjSex, ps_kegg_pre_surgery_level3, desc_rank = "Class", feature_label = "KEGG Level 3",
-                  caption = "KEGG level 3 pathways with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted by sex). Exploratory: none significant after FDR correction.")
+                  caption = "KEGG level 3 pathways with the lowest nominal p-value at post-NAT (ANCOM-BC2 adjusted only by sex). Exploratory: none significant after FDR correction.")
 ```
 
 ```{r}
 #| fig-width: 6
-#| fig-height: 5
+#| fig-height: 6
 
 ps_kegg_pre_surgery_level3_rel <- transform_sample_counts(ps_kegg_pre_surgery_level3, function(x) x / sum(x))
 plot_pcoa(
   beta_diversity_matrix = beta_diversity_bray_curtis_matrix_R(ps_kegg_pre_surgery_level3_rel),
   ps = ps_kegg_pre_surgery_level3_rel,
   adjust = "Sex",
+  adjust_batch = "Batch",
   title = "Bray Curtis distance - Post-NAT")
 ```
 
@@ -3007,13 +3074,13 @@ With the Oncogenic and non M-CHIP filter for TP53 and GNAS, the detection of ctD
 
 ## Microbiota
 
-**Diversity.** Alpha diversity (ASV level) tended to be higher in Responders. At basal, the Shannon index was higher in Responders (Wilcoxon p = 0.018; stratified by sex p = 0.023), and after stratifying by sex and sequencing batch the difference was stronger (p = 0.006) and Observed features, Chao1 and Simpson were also significant (p = 0.022–0.044). At post-NAT, Responders had a higher richness and Shannon index (Observed features p = 0.040, Chao1 p = 0.041, Shannon p = 0.026; stratified by sex p = 0.054, 0.059 and 0.034), but these differences were not maintained after adjusting by batch (p = 0.073–0.137), as Responders were more frequently sequenced in batches 3–4. The change of alpha diversity between basal and post-NAT did not differ between groups (p ≥ 0.22), neither after stratifying by the batch combination of each patient (p ≥ 0.26). In beta diversity, the response explained only 2–4% of the variation in community composition (PERMANOVA R²). No differences were observed at basal after adjusting by sex (unweighted UniFrac p = 0.062), and the differences at post-NAT adjusted by sex (Jaccard p = 0.032, unweighted UniFrac p = 0.041) were not maintained after adjusting by batch (p = 0.085 and 0.132). Treatment changed the community composition (paired PERMANOVA p ≤ 0.011 for Jaccard, Bray-Curtis and unweighted UniFrac; weighted UniFrac p = 0.072), but the magnitude of the change (distance between the basal and post-NAT samples of each patient) did not differ between response groups (p = 0.085–0.17). Therefore, the higher alpha diversity of Responders at basal is the most consistent result, whereas the differences at post-NAT may be partly explained by the batch.
+**Diversity.** Alpha diversity (ASV level) tended to be higher in Responders. In the main analysis (Wilcoxon test stratified by sex and sequencing batch), Responders had a higher alpha diversity at basal (Shannon p = 0.006; Observed features, Chao1 and Simpson p = 0.022–0.044); without the adjustment by batch, only the Shannon index was significant (unadjusted p = 0.018; stratified by sex p = 0.023). At post-NAT, no differences were observed after adjusting by sex and batch (p = 0.073–0.340), although Responders had a higher richness and Shannon index unadjusted (Observed features p = 0.040, Chao1 p = 0.041, Shannon p = 0.026; stratified by sex p = 0.054, 0.059 and 0.034), as Responders were more frequently sequenced in batches 3–4. The change of alpha diversity between basal and post-NAT did not differ between groups, neither stratifying by the batch combination of each patient (p ≥ 0.26) nor unadjusted (p ≥ 0.22). In beta diversity, the response explained only 2–4% of the variation in community composition (PERMANOVA R²), and no differences were observed after adjusting by sex and batch at either timepoint (p ≥ 0.063); the differences at post-NAT unadjusted and adjusted only by sex (Jaccard p = 0.014 and 0.032, unweighted UniFrac p = 0.024 and 0.041) were not maintained after adjusting by batch. Treatment changed the community composition (paired PERMANOVA p ≤ 0.011 for Jaccard, Bray-Curtis and unweighted UniFrac; weighted UniFrac p = 0.072), but the magnitude of the change (distance between the basal and post-NAT samples of each patient) did not differ between response groups (p = 0.085–0.17). Therefore, the higher alpha diversity of Responders at basal is the most consistent result, whereas the differences at post-NAT may be partly explained by the batch.
 
 **Core microbiome and dysbiosis.** No difference in the prevalence of the core genera remained significant after correction for multiple comparisons. *Faecalibacillus* was more prevalent in Responders at both timepoints (basal 70% vs 30%, post-NAT 65% vs 27%; nominal p ≤ 0.009). Firmicutes tended to be more abundant in Responders at basal (median 42.8% vs 35.0%, p = 0.087; stratified by sex p = 0.093), and the Firmicutes/Bacteroidetes ratio was higher in Responders at both timepoints, although not significantly (median 1.21 vs 0.85 at basal, p = 0.121; 1.48 vs 1.09 at post-NAT, p = 0.195; stratified by sex p = 0.131 and 0.223). The Bacteroides/Prevotella ratio did not differ between groups (p ≥ 0.358).
 
-**Differentially abundant taxa.** ANCOM-BC2 adjusted by sex identified 25 genera at basal and 17 at post-NAT with q < 0.05, and none in the paired analysis. None of them passed the sensitivity analysis to the pseudo-count, so they should be considered exploratory. *Blautia_A_141780* was the main candidate: it was enriched in Responders at both timepoints (LFC 2.51 at basal and 2.92 at post-NAT), it remained significant after adjusting by batch, and its prevalence was also higher in Responders (basal 65% vs 30%, Fisher p = 0.021; post-NAT 61% vs 40%, p = 0.17). *Slackia* was also enriched in Responders at both timepoints, although at basal it was not significant after adjusting by batch, and *Emergencia* was enriched in Non-responders at both timepoints, although at basal it was not significant after adjusting by batch, but its prevalence was not higher in Non-responders (basal 20% vs 30% in Responders; post-NAT 23% vs 22%), so this result is less robust. At post-NAT, *CAG-302* was enriched in Responders with a concordant and significant difference in prevalence (48% vs 20%, p = 0.041).
+**Differentially abundant taxa.** In the main analysis, ANCOM-BC2 adjusted by sex and batch identified 1 genus at basal (*Blautia_A_141780*) and 40 at post-NAT with q < 0.05, and 1 in the paired analysis adjusted by batch (*Aphodomorpha*, present in only 14 of the 94 samples). Adjusted only by sex, it identified 25 genera at basal, 17 at post-NAT and none in the unadjusted paired analysis. At basal, the adjustment by batch mainly reduced the power, as the LFCs were similar in both models, whereas at post-NAT 26 genera were significant only after adjusting by batch, some of them with the opposite direction of the LFC, so they should be interpreted with caution. None of the significant genera passed the sensitivity analysis to the pseudo-count, so they should be considered exploratory. *Blautia_A_141780* was the main candidate: it was enriched in Responders at both timepoints in both models (LFC 2.61 at basal and 3.01 at post-NAT adjusted by sex and batch; 2.51 and 2.92 adjusted only by sex), and its prevalence was also higher in Responders (basal 65% vs 30%, Fisher p = 0.021; post-NAT 61% vs 40%, p = 0.17). *Slackia* was enriched in Responders at both timepoints adjusted only by sex, but at basal it was not significant after adjusting by batch. *Emergencia* was enriched in Non-responders at post-NAT in both models (at basal, only adjusted by sex), but its prevalence was not higher in Non-responders (basal 20% vs 30% in Responders; post-NAT 23% vs 22%), so this result is less robust. At post-NAT, *CAG-302* was enriched in Responders in both models, with a concordant and significant difference in prevalence (48% vs 20%, p = 0.041).
 
-**Predicted functional profile.** PICRUSt2 predictions (MetaCyc pathways and KEGG functions) showed no differences between response groups, neither for individual functions nor globally, so they do not provide candidate biomarkers.
+**Predicted functional profile.** PICRUSt2 predictions (MetaCyc pathways and KEGG functions) showed no differences between response groups, neither adjusting by sex and batch nor adjusting only by sex, and neither for individual functions nor globally, so they do not provide candidate biomarkers.
 
 **Summary.** The differences in the gut microbiota between Responders and Non-responders are small: Responders have a higher alpha diversity at basal, independently of the sequencing batch, and *Blautia_A* is associated with a good response at basal and post-NAT, both in abundance and in prevalence. These findings are exploratory and hypothesis-generating.
 
