@@ -977,3 +977,71 @@ oncoplot_mutcount(
   anno_height = 0.5)
 
 dev.off()
+
+
+#Data integration - Response2-----
+#(mismas variables, modelos y funciones que en RECTO_report_response2.qmd, sección Selected models)
+#Curva ROC del modelo seleccionado (composite response + CD8+ density) y de la composite response sola en los mismos pacientes,
+#con el AUC aparente y el optimism-corrected (500 bootstrap) y la sensibilidad y especificidad en el punto de corte de Youden
+#(cutpointr, 1.000 bootstrap estratificados, semilla 123)
+
+##Datos y modelos-----
+
+recto_DB_integration_response2 <- read_xlsx(
+  here("Datasets_response2", "Recto_DB.xlsx"), col_names = TRUE)
+
+data_integration_response2 <- recto_DB_integration_response2 %>%
+  drop_na(response) %>%
+  transmute(
+    codigo_BB, response,
+    good        = as.integer(response == "Responders"),
+    cd8_density = cd8_density / 100,
+    composite   = case_when(response_composite == "Responders" ~ 1, !is.na(response_composite) ~ 0))
+
+comparison_cd8_response2 <- compare_firth_models(data_integration_response2, list(
+  "Composite response"                = "composite",
+  "Composite response + CD8+ density" = c("composite", "cd8_density")))
+
+youden_cd8_response2 <- map(comparison_cd8_response2$scores, ~ youden_cutpointr(.x, comparison_cd8_response2$y))
+
+
+##Curva ROC-----
+
+#Puntos de la curva ROC de cada modelo (mismo cálculo que plot_roc_models)
+roc_cd8_response2 <- imap_dfr(comparison_cd8_response2$scores, function(score, name) {
+  y <- comparison_cd8_response2$y
+  thr <- sort(unique(c(Inf, score, -Inf)), decreasing = TRUE)
+  data.frame(
+    Model = sprintf("%s\nAUC = %.2f; optimism-corrected AUC = %.2f", name,
+                    comparison_cd8_response2$models[[name]]$auc, comparison_cd8_response2$models[[name]]$auc_optcorr),
+    fpr   = sapply(thr, function(t) mean(score[y == 0] >= t)),
+    tpr   = sapply(thr, function(t) mean(score[y == 1] >= t)))})
+
+#Punto de corte óptimo (Youden) del modelo seleccionado
+youden_sel <- youden_cd8_response2[["Composite response + CD8+ density"]]
+youden_point <- data.frame(
+  fpr = 1 - as.numeric(sub(" .*", "", youden_sel[["spec"]])),
+  tpr = as.numeric(sub(" .*", "", youden_sel[["sens"]])))
+
+graph_ROC_composite_CD8 <- ggplot(roc_cd8_response2, aes(x = fpr, y = tpr, color = Model)) +
+  geom_abline(linetype = "dashed", color = "grey60") +
+  geom_path(linewidth = 1) +
+  geom_point(data = youden_point, aes(x = fpr, y = tpr), inherit.aes = FALSE, size = 3.5, color = "#147659") +
+  annotate("text", x = 0.42, y = 0.05, hjust = 0, vjust = 0,
+           label = paste0("Optimal cut-off (●, Youden index)\nSensitivity = ", youden_sel[["sens"]], "\nSpecificity = ", youden_sel[["spec"]]),
+           size = 4.5, family = "Avenir Next", color = "#147659") +
+  scale_color_manual(values = c("grey40", "#1b9e77")) +
+  coord_equal() +
+  labs(x = "1 - Specificity", y = "Sensitivity") +
+  theme_classic() +
+  theme(
+    axis.text    = element_text(family = "Avenir Next", size = 13),
+    axis.title   = element_text(family = "Avenir Next", size = 14, face = "bold"),
+    legend.text  = element_text(family = "Avenir Next", size = 12, margin = margin(b = 6)),
+    legend.title = element_blank(),
+    legend.position = "bottom",
+    legend.direction = "vertical")
+
+ggsave(here("Analisis", "graphs", "graphs_response2", "ROC_composite_CD8.png"),
+       graph_ROC_composite_CD8,
+       width = 6.5, height = 7.5, dpi = 300, bg = "white")
