@@ -305,7 +305,7 @@ iwalk(graphs_diversity_alpha, ~ ggsave(
 #Microbiota - Response2-----
 #(misma agrupación y datos que en RECTO_report_response2.qmd)
 
-dir.create(here("Analisis", "graphs", "graphs_response2"), showWarnings = FALSE, recursive = TRUE)
+#dir.create(here("Analisis", "graphs", "graphs_response2"), showWarnings = FALSE, recursive = TRUE)
 
 
 ##Cargar datasets-----
