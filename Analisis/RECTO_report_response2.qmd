@@ -2877,7 +2877,7 @@ Table_nuria_cambios %>%
 
 **This is an exploratory analysis.** The aim was to evaluate whether a small number of biomarkers, measured with different techniques, could identify, alone or combined, the patients who will respond to neoadjuvant therapy.
 
-**Statistical model.** Firth's penalized logistic regression (R package logistf) was used, as it reduces the overestimation of the coefficients of the standard logistic regression when the number of events is small. The discrimination of each model was evaluated with the AUC, and internally validated with the optimism-corrected AUC (500 bootstrap samples). With 20–26 Responders, depending on the variables available for each patient, and following the recommendation of around 10 events per variable, models included **a maximum of two variables**.
+**Statistical model.** Firth's penalized logistic regression (R package logistf) was used, as it reduces the overestimation of the coefficients of the standard logistic regression when the number of events is small. The discrimination of each model was evaluated with the AUC, and internally validated with the optimism-corrected AUC (500 bootstrap samples). The optimism-corrected AUC was obtained with Harrell's bootstrap method: in each bootstrap sample (patients drawn with replacement), the model was fitted again and its AUC was calculated in the bootstrap sample and in the original data; the optimism is the mean difference between both AUCs, and the optimism-corrected AUC is the apparent AUC (model fitted and evaluated in all the patients) minus the optimism. When the model includes only a binary variable, such as the composite response alone, the order of the patients does not depend on the fitted coefficient, so the optimism is practically 0 and the optimism-corrected AUC is equal to the apparent AUC. With 20–26 Responders, depending on the variables available for each patient, and following the recommendation of around 10 events per variable, models included **a maximum of two variables**.
 
 ## Supplementary table
 
@@ -3043,11 +3043,11 @@ Nine variables were associated with the response (p \< 0.05) and were evaluated 
 
 ## Selected models
 
-The composite response by MRI and endoscopy is the clinical assessment of the response at the end of neoadjuvant therapy, so it was used as the reference model, and each candidate variable was added to it separately (a maximum of two variables per model). For each candidate, the composite response alone and the composite response combined with the candidate were fitted in the same patients (those with the candidate variable available), and the model with the candidate was compared with the composite response alone, to evaluate whether the candidate improves the clinical assessment. The discrimination of each model was evaluated with the AUC and the optimism-corrected AUC (500 bootstrap samples), and the AUC 95% CI and the 95% CI of the difference in AUC between both models were obtained with 1,000 stratified bootstrap samples. A model was selected when it significantly improved the composite response alone, that is, when the 95% CI of the AUC difference did not include 0. Selected models are highlighted in green.
+The composite response by MRI and endoscopy is the clinical assessment of the response at the end of neoadjuvant therapy, so it was used as the reference model, and each candidate variable was added to it separately (a maximum of two variables per model). For each candidate, the composite response alone and the composite response combined with the candidate were fitted in the same patients (those with the candidate variable available), and the model with the candidate was compared with the composite response alone, to evaluate whether the candidate improves the clinical assessment. The discrimination of each model was evaluated with the AUC and the optimism-corrected AUC (500 bootstrap samples), and the AUC 95% CI and the 95% CI of the difference in AUC between both models were obtained with 1,000 bootstrap samples stratified by response group, using the same samples for both models (paired bootstrap). The 95% CI of the optimism-corrected AUC was obtained by subtracting the optimism of each model from the limits of the bootstrap 95% CI of the AUC. A model was selected when it significantly improved the composite response alone, that is, when the 95% CI of the AUC difference did not include 0. Selected models are highlighted in green.
 
 ```{r}
 #| label: tbl-data-integration-models
-#| tbl-cap: "Firth's logistic regression models to predict being a Responder: composite response alone and composite response combined with each candidate variable, in the same patients. OR: odds ratio of being a Responder per unit of each variable with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples. AUC and AUC difference with 95% bootstrap CI (1,000 stratified samples). Selected models (95% CI of the AUC difference not including 0) are highlighted in green."
+#| tbl-cap: "Firth's logistic regression models to predict being a Responder: composite response alone and composite response combined with each candidate variable, in the same patients. OR: odds ratio of being a Responder per unit of each variable with its 95% profile penalized likelihood CI. LR test p: likelihood ratio test of the model against the model without variables. AUC optimism-corrected: AUC corrected by the optimism estimated in 500 bootstrap samples, with its 95% CI (bootstrap 95% CI of the AUC minus the optimism). AUC and AUC difference with 95% bootstrap CI (1,000 stratified samples). Selected models (95% CI of the AUC difference not including 0) are highlighted in green."
 
 #Cada candidata combinada con la composite, comparada con la composite sola en los mismos pacientes
 selected_vars <- setdiff(candidates_integration, "composite")
@@ -3068,7 +3068,7 @@ selected_table <- imap_dfr(comparison_results, function(res, v) {
         `P-value` = signif(P_val, 2),
         `LR test p` = signif(m$p_lr, 2),
         `AUC (95% CI)` = res$table$`AUC (95% CI)`[res$table$Model == model],
-        `AUC optimism-corrected` = round(m$auc_optcorr, 2),
+        `AUC optimism-corrected (95% CI)` = res$auc_optcorr_ci[[model]],
         `AUC difference vs composite response (95% CI)` = res$table$`AUC difference vs model 1 (95% CI)`[res$table$Model == model])})}) %>%
   #Modelo seleccionado: límite inferior del IC 95% de la diferencia de AUC por encima de 0
   mutate(selected = as.numeric(str_extract(`AUC difference vs composite response (95% CI)`, "(?<=\\()[-+0-9.]+")) > 0,
@@ -3076,7 +3076,7 @@ selected_table <- imap_dfr(comparison_results, function(res, v) {
 
 #El candidato va como cabecera de grupo y las columnas de cada modelo se fusionan por modelo
 selected_table %>%
-  select(Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, `AUC (95% CI)`, `AUC optimism-corrected`, `AUC difference vs composite response (95% CI)`) %>%
+  select(Model, `n (Responders)`, Variable, `OR (95% CI)`, `P-value`, `LR test p`, `AUC (95% CI)`, `AUC optimism-corrected (95% CI)`, `AUC difference vs composite response (95% CI)`) %>%
   kable(booktabs = TRUE, format = "html", align = "lllcccccc", row.names = FALSE) %>%
   kableExtra::kable_styling(
     bootstrap_options = c("striped", "hover", "condensed", "responsive"),
@@ -3087,11 +3087,11 @@ selected_table %>%
   kableExtra::pack_rows(index = table(factor(selected_table$Candidate, levels = unique(selected_table$Candidate))), indent = FALSE)
 ```
 
-The sensitivity (proportion of Responders correctly identified) and the specificity (proportion of Non-responders correctly identified) of each model were calculated at the optimal cut-off point, defined as the point that maximizes the Youden index (sensitivity + specificity - 1), with the R package cutpointr. The cut-off point is expressed as the predicted probability of being a Responder of each model; for the composite response alone, which is a binary variable, the cut-off point corresponds to a complete or near-complete response. The AUC, the cut-off point, the sensitivity and the specificity were estimated with their 95% CI with 1,000 bootstrap samples stratified by response group (seed 123), in which the optimal cut-off point was re-estimated in each sample. The positive and negative predictive values were not calculated, as they depend on the proportion of Responders in the cohort.
+The sensitivity (proportion of Responders correctly identified) and the specificity (proportion of Non-responders correctly identified) of each model were calculated at the optimal cut-off point, defined as the point that maximizes the Youden index (sensitivity + specificity - 1), with the R package cutpointr. The cut-off point is expressed as the predicted probability of being a Responder of each model; for the composite response alone, which is a binary variable, the cut-off point corresponds to a complete or near-complete response. The AUC, the cut-off point, the sensitivity and the specificity were estimated with their 95% CI with 1,000 bootstrap samples stratified by response group (seed 123), in which the optimal cut-off point was re-estimated in each sample. To evaluate whether adding a candidate improves the sensitivity or the specificity of the composite response alone, the difference in sensitivity and in specificity between both models was estimated with its 95% CI with 1,000 bootstrap samples stratified by response group (seed 123), using the same samples for both models (paired bootstrap) and re-estimating the optimal cut-off point of each model in each sample; an improvement was considered significant when the 95% CI of the difference did not include 0. As each model has its own optimal cut-off point, an increase in sensitivity can come with a decrease in specificity, so both differences should be interpreted together. The positive and negative predictive values were not calculated, as they depend on the proportion of Responders in the cohort.
 
 ```{r}
 #| label: tbl-data-integration-youden
-#| tbl-cap: "AUC and sensitivity and specificity at the optimal cut-off point (Youden index) of the composite response alone and the composite response combined with each candidate variable, in the same patients. The cut-off point is the predicted probability of being a Responder (binary: complete or near-complete response). Values with 95% bootstrap CI (cutpointr, 1,000 stratified samples, seed 123). Selected models are highlighted in green."
+#| tbl-cap: "AUC and sensitivity and specificity at the optimal cut-off point (Youden index) of the composite response alone and the composite response combined with each candidate variable, in the same patients. The cut-off point is the predicted probability of being a Responder (binary: complete or near-complete response). Values with 95% bootstrap CI (cutpointr, 1,000 stratified samples, seed 123). Sensitivity and specificity differences vs the composite response alone with 95% CI (paired bootstrap, 1,000 stratified samples, seed 123). Selected models are highlighted in green."
 
 #AUC, punto de corte de Youden, sensibilidad y especificidad de cada modelo (cutpointr, bootstrap con semilla)
 youden_table <- imap_dfr(comparison_results, function(res, v) {
@@ -3105,12 +3105,17 @@ youden_table <- imap_dfr(comparison_results, function(res, v) {
     `Sensitivity (95% CI)` = map_chr(youden, "sens"),
     `Specificity (95% CI)` = map_chr(youden, "spec"),
     `Youden index` = map_chr(youden, "youden"),
-    check.names = FALSE, row.names = NULL)}) %>%
+    check.names = FALSE, row.names = NULL) %>%
+    #Diferencia de sensibilidad y especificidad frente a la composite sola (bootstrap pareado)
+    mutate(dif = list(c(sens = "", spec = ""), youden_diff_boot(res$scores[[2]], res$scores[[1]], res$y)),
+           `Sensitivity difference vs composite response (95% CI)` = map_chr(dif, "sens"),
+           `Specificity difference vs composite response (95% CI)` = map_chr(dif, "spec")) %>%
+    select(-dif)}) %>%
   left_join(selected_table %>% distinct(Candidate, Model, selected), by = c("Candidate", "Model"))
 
 youden_table %>%
   select(-Candidate, -selected) %>%
-  kable(booktabs = TRUE, format = "html", align = "lcccccc", row.names = FALSE) %>%
+  kable(booktabs = TRUE, format = "html", align = "lcccccccc", row.names = FALSE) %>%
   kableExtra::kable_styling(
     bootstrap_options = c("striped", "hover", "condensed", "responsive"),
     full_width = FALSE, position = "center", font_size = 11) %>%
@@ -3129,7 +3134,7 @@ In the same patients as each candidate, the composite response alone had an AUC 
 
 When a candidate was added, the composite response was no longer significant in the models with the TIL variables, the MRI diffusion kurtosis and *Coprococcus_A* (p = 0.061–0.087), whereas it remained significant in the models with the MRI volume change, *Blautia_A*, the CD11b+PDL1+ change and *CAG-302* (p ≤ 0.027), which indicates that the TIL variables, the kurtosis and *Coprococcus_A* share part of the information of the composite response, while the MRI volume change and *Blautia_A* provide complementary information. Given the number of Responders (20–24), these comparisons only have power to detect large improvements, so the trends observed cannot be ruled out and should be confirmed in a larger cohort.
 
-**Sensitivity and specificity.** The composite response alone had a moderate sensitivity (0.54–0.62) and a high specificity (0.77–0.85), with a Youden index between 0.31 and 0.40. Adding a candidate increased the Youden index in all the models, mainly by increasing the sensitivity, except in those with *CAG-302* and *Coprococcus_A*, which had the same Youden index as the composite response alone (0.33). In the selected model, the composite response + CD8+ density, the optimal cut-off point was a predicted probability of 0.40 (95% CI 0.29–0.52), with a sensitivity of 0.79 (95% CI 0.62–1.00) and a specificity of 0.73 (95% CI 0.43–0.93), compared with 0.54 and 0.77 for the composite response alone in the same patients (Youden index 0.52 vs 0.31). The composite response + MRI volume change had the highest Youden index (0.56; sensitivity 0.75 and specificity 0.81), whereas the composite response + ISB low reached the highest sensitivity (0.92) at the cost of a low specificity (0.43). The 95% CIs were wide in all the models and the cut-off points varied between bootstrap samples, so these values describe the performance of the models in this cohort and the cut-off points should not be applied to new patients.
+**Sensitivity and specificity.** The composite response alone had a moderate sensitivity (0.54–0.62) and a high specificity (0.77–0.85), with a Youden index between 0.31 and 0.40. Adding a candidate increased the Youden index in all the models, mainly by increasing the sensitivity, except in those with *CAG-302* and *Coprococcus_A*, which had the same Youden index as the composite response alone (0.33). In the selected model, the composite response + CD8+ density, the optimal cut-off point was a predicted probability of 0.40 (95% CI 0.29–0.52), with a sensitivity of 0.79 (95% CI 0.62–1.00) and a specificity of 0.73 (95% CI 0.43–0.93), compared with 0.54 and 0.77 for the composite response alone in the same patients (Youden index 0.52 vs 0.31). The CD8+ density was the only candidate that significantly improved the sensitivity of the composite response alone (+0.25, 95% CI +0.04 to +0.62), without a significant loss of specificity (-0.03, 95% CI -0.30 to +0.17); the CD4/CD8 ratio (+0.25, 95% CI +0.00 to +0.54) and the MRI volume change (+0.21, 95% CI +0.00 to +0.50) showed a similar increase in sensitivity, with the lower limit of the CI at 0. No candidate significantly improved the specificity. The composite response + MRI volume change had the highest Youden index (0.56; sensitivity 0.75 and specificity 0.81), whereas the composite response + ISB low reached the highest sensitivity (0.92) at the cost of a low specificity (0.43). The 95% CIs were wide in all the models and the cut-off points varied between bootstrap samples, so these values describe the performance of the models in this cohort and the cut-off points should not be applied to new patients.
 
 # Conclusions
 

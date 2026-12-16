@@ -3070,6 +3070,11 @@ compare_firth_models <- function(df, models_vars, outcome = "good", B = 1000, se
     `AUC difference vs model 1 (95% CI)` = sapply(seq_along(models), diff_ci, ref = 1),
     `AUC difference vs model 2 (95% CI)` = sapply(seq_along(models), diff_ci, ref = 2),
     check.names = FALSE, row.names = NULL)
+  #IC 95% del AUC optimism-corrected: IC bootstrap del AUC desplazado por el optimismo medio de cada modelo
+  auc_optcorr_ci <- sapply(seq_along(models), function(i) {
+    optimism <- models[[i]]$auc - models[[i]]$auc_optcorr
+    sprintf("%.2f (%.2f–%.2f)", models[[i]]$auc_optcorr, quantile(boot[i, ], 0.025) - optimism, quantile(boot[i, ], 0.975) - optimism)})
+  names(auc_optcorr_ci) <- names(models_vars)
   youden <- map(scores, ~ youden_boot(plogis(.x), y, B = B, seed = seed))
   table_cutoff <- data.frame(
     Model = names(models_vars),
@@ -3080,4 +3085,21 @@ compare_firth_models <- function(df, models_vars, outcome = "good", B = 1000, se
     `PPV (95% CI)` = map_chr(youden, "ppv"),
     `NPV (95% CI)` = map_chr(youden, "npv"),
     check.names = FALSE, row.names = NULL)
-  list(table = table, table_cutoff = table_cutoff, models = models, scores = scores, y = y, data = df_cmp)}
+  list(table = table, table_cutoff = table_cutoff, auc_optcorr_ci = auc_optcorr_ci, models = models, scores = scores, y = y, data = df_cmp)}
+
+
+#Diferencia de sensibilidad y especificidad en el punto de corte óptimo (índice de Youden, cutpointr) entre dos modelos
+#en los mismos pacientes: bootstrap pareado estratificado (mismas muestras para los dos modelos), con el corte de cada
+#modelo re-estimado en cada muestra (in-bag) e IC 95% de percentiles
+youden_diff_boot <- function(score, score_ref, y, B = 1000, seed = 123) {
+  cp_metrics <- function(s, y) {
+    cp <- cutpointr(data.frame(score = plogis(s), y = y), score, y, pos_class = 1, direction = ">=",
+                    method = maximize_metric, metric = youden, break_ties = mean, silent = TRUE)
+    c(sens = unlist(cp$sensitivity)[1], spec = unlist(cp$specificity)[1]) %>% unname() %>% set_names(c("sens", "spec"))}
+  dif <- cp_metrics(score, y) - cp_metrics(score_ref, y)
+  set.seed(seed)
+  dif_boot <- replicate(B, {
+    idx <- c(sample(which(y == 1), replace = TRUE), sample(which(y == 0), replace = TRUE))
+    cp_metrics(score[idx], y[idx]) - cp_metrics(score_ref[idx], y[idx])})
+  diff_ci <- function(metric) sprintf("%+.2f (%+.2f to %+.2f)", dif[[metric]], quantile(dif_boot[metric, ], 0.025), quantile(dif_boot[metric, ], 0.975))
+  c(sens = diff_ci("sens"), spec = diff_ci("spec"))}
