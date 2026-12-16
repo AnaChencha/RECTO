@@ -163,13 +163,13 @@ cytometry_log2_wide <- cytometry_changes %>%
   filter(is.finite(log2_ratio)) %>%
   pivot_wider(names_from = Cells, values_from = log2_ratio, names_glue = "{Cells}_log2_ratio")
 
-orden_columnas <- as.vector(t(outer(unique(cytometry_long$Cells), c("_Basal", "_Fin_RT", "_Post_NAT", "_log2_ratio"), paste0)))
+orden_columnas <- as.vector(t(outer(sort(unique(cytometry_long$Cells)), c("_Basal", "_Fin_RT", "_Post_NAT", "_log2_ratio"), paste0)))
 
 Table_cytometry <- citometry_wide %>%
   left_join(cytometry_log2_wide, by = "codigo_BB") %>%
   drop_na(response) %>%
-  select(response, sexo, esquema2, any_of(orden_columnas)) %>%
-  rename(Sex = sexo, Response = response, Scheme = esquema2) %>%
+  select(response, sexo, any_of(orden_columnas)) %>%
+  rename(Sex = sexo, Response = response) %>%
   tbl_summary(by = Sex, type = list(where(is.numeric) ~ "continuous",
                                         all_dichotomous() ~ "categorical")) %>% 
   add_p() %>% 
