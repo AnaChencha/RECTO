@@ -46,6 +46,9 @@ citometry_wide <- read_xlsx(
 cytometry_long <- read_xlsx(
   here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_dataset", col_names = TRUE)
 
+cytometry_changes <- read_xlsx(
+  here("Datasets", "RECTO_cytometry.xlsx"), sheet = "cytometry_changes", col_names = TRUE)
+
 ps_ASVs <- readRDS(
   here("Datasets", "ps_ASVs.rds"))
 ps_ASVs_basal <- readRDS(
@@ -153,11 +156,19 @@ MRI_table
 
 ```{r}
 #| label: Table-cytometry-sex
-#| tbl-cap: Basal, post-radiotherapy (RT) post-neoadjuvant therapy (post-NAT) cytometry biomarkers
+#| tbl-cap: Basal, post-radiotherapy (RT) post-neoadjuvant therapy (post-NAT) cytometry biomarkers and change between basal and post-NAT (log2 ratio Post-NAT/Basal, only patients with paired samples)
 
-Table_cytometry <- citometry_wide %>% 
-  drop_na(response) %>% 
-  select(-codigo_BB) %>% 
+cytometry_log2_wide <- cytometry_changes %>%
+  select(codigo_BB, Cells, log2_ratio) %>%
+  filter(is.finite(log2_ratio)) %>%
+  pivot_wider(names_from = Cells, values_from = log2_ratio, names_glue = "{Cells}_log2_ratio")
+
+orden_columnas <- as.vector(t(outer(unique(cytometry_long$Cells), c("_Basal", "_Fin_RT", "_Post_NAT", "_log2_ratio"), paste0)))
+
+Table_cytometry <- citometry_wide %>%
+  left_join(cytometry_log2_wide, by = "codigo_BB") %>%
+  drop_na(response) %>%
+  select(response, sexo, esquema2, any_of(orden_columnas)) %>%
   rename(Sex = sexo, Response = response, Scheme = esquema2) %>%
   tbl_summary(by = Sex, type = list(where(is.numeric) ~ "continuous",
                                         all_dichotomous() ~ "categorical")) %>% 
