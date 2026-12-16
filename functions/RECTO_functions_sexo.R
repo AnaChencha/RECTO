@@ -54,6 +54,39 @@ plot_alpha_diversity <- function(physeq,
 }
 
 
+# Function: tabla alpha-diversity (mediana (Q1, Q3) y p de Wilcoxon)
+# Usa las mismas muestras y el mismo test que plot_alpha_diversity
+
+table_alpha_diversity <- function(physeq,
+                                  x_var = "Sex",
+                                  color_var = "response",
+                                  measures = c("Chao1", "Shannon", "Simpson", "InvSimpson")) {
+
+  # 1. Calcular índices de diversidad alfa
+  alpha_df <- estimate_richness(physeq, measures = measures) %>%
+    rownames_to_column("sample")
+
+  # 2. Extraer metadatos y unirlos
+  metadata <- data.frame(sample_data(physeq)) %>%
+    rownames_to_column("sample")
+
+  alpha_extended <- alpha_df %>%
+    left_join(metadata, by = "sample") %>%
+    drop_na(all_of(color_var), all_of(x_var)) %>%
+    select(all_of(x_var), all_of(measures))
+
+  # 3. Generar la tabla
+  alpha_table <- alpha_extended %>%
+    tbl_summary(by = all_of(x_var),
+                type = list(where(is.numeric) ~ "continuous"),
+                statistic = list(all_continuous() ~ "{median} ({p25}, {p75})"),
+                digits = list(all_continuous() ~ 2)) %>%
+    add_p(test = list(all_continuous() ~ "wilcox.test"))
+
+  return(alpha_table)
+}
+
+
 # Function: beta-divesity
 
 ## Jaccard distance
@@ -156,7 +189,8 @@ plot_pcoa_sex <- function(beta_diversity_matrix, ps, title = "", columna_sexo = 
   formula_permanova <- as.formula(paste("df_clean ~", columna_sexo))
   p_val <- adonis2(formula_permanova, data = df)
   p_format <- round(p_val[1, "Pr(>F)"], 3)
-  
+  r2_format <- round(p_val[1, "R2"], 3)
+
   # 5. Calcular los centroides por sexo
   centroids <- pcoa_plot_data %>%
     group_by(.data[[columna_sexo]]) %>%
@@ -177,7 +211,7 @@ plot_pcoa_sex <- function(beta_diversity_matrix, ps, title = "", columna_sexo = 
     labs(
       x = paste0("PC1 (", var_pc1, "%)"), 
       y = paste0("PC2 (", var_pc2, "%)"),
-      subtitle = paste0("PERMANOVA test, p = ", p_format),
+      subtitle = paste0("PERMANOVA test, R² = ", r2_format, ", p = ", p_format),
       color = "Sexo") +
     ggtitle(title) +
     theme_classic() +
