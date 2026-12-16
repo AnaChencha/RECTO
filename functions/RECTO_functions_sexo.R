@@ -87,6 +87,58 @@ table_alpha_diversity <- function(physeq,
 }
 
 
+# Function: tabla del cambio de alpha-diversity entre basal y pre_surgery (mediana (Q1, Q3) y p de Wilcoxon)
+# Mismo cálculo que alpha_diversity_change_R (RECTO_functions.R):
+# Shannon y Simpson: pre_surgery - basal; resto (Chao1, InvSimpson): log2(pre_surgery / basal)
+
+table_alpha_diversity_change <- function(physeq,
+                                         x_var = "Sex",
+                                         color_var = "response",
+                                         measures = c("Chao1", "Shannon", "Simpson", "InvSimpson")) {
+
+  # 1. Calcular índices de diversidad alfa
+  alpha_df <- estimate_richness(physeq, measures = measures) %>%
+    rownames_to_column("sample")
+
+  # 2. Extraer metadatos, unirlos y quedarse con los pacientes con las dos muestras
+  metadata <- data.frame(sample_data(physeq)) %>%
+    rownames_to_column("sample")
+
+  alpha_paired <- alpha_df %>%
+    left_join(metadata, by = "sample") %>%
+    drop_na(all_of(color_var), all_of(x_var), moment) %>%
+    group_by(patient_id) %>%
+    filter(n_distinct(moment) == 2) %>%
+    ungroup() %>%
+    select(patient_id, all_of(x_var), moment, all_of(measures)) %>%
+    pivot_longer(cols = all_of(measures), names_to = "alpha_index", values_to = "value") %>%
+    pivot_wider(names_from = moment, values_from = value)
+
+  # 3. Calcular el cambio de cada índice
+  alpha_change <- alpha_paired %>%
+    mutate(change = if_else(alpha_index %in% c("Shannon", "Simpson"),
+                            pre_surgery - basal,
+                            log2(pre_surgery / basal)),
+           alpha_index = if_else(alpha_index %in% c("Shannon", "Simpson"),
+                                 paste0(alpha_index, " (Post-NAT - Basal)"),
+                                 paste0(alpha_index, " log2(Post-NAT / Basal)")),
+           alpha_index = factor(alpha_index, levels = unique(alpha_index))) %>%
+    select(patient_id, all_of(x_var), alpha_index, change) %>%
+    pivot_wider(names_from = alpha_index, values_from = change) %>%
+    select(-patient_id)
+
+  # 4. Generar la tabla
+  alpha_change_table <- alpha_change %>%
+    tbl_summary(by = all_of(x_var),
+                type = list(where(is.numeric) ~ "continuous"),
+                statistic = list(all_continuous() ~ "{median} ({p25}, {p75})"),
+                digits = list(all_continuous() ~ 2)) %>%
+    add_p(test = list(all_continuous() ~ "wilcox.test"))
+
+  return(alpha_change_table)
+}
+
+
 # Function: beta-divesity
 
 ## Jaccard distance

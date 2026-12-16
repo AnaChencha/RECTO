@@ -248,6 +248,18 @@ table_alpha_diversity(
 )
 ```
 
+**Specie change (Post-NAT - Basal)**
+
+```{r}
+#| label: tbl-Alpha-diversity-specie-change-sex
+#| tbl-cap: Change of alpha diversity between basal and post-NAT by sex (Specie, patients with paired samples). Chao1 and InvSimpson - log2(Post-NAT / Basal); Shannon and Simpson - Post-NAT - Basal. Median (Q1, Q3), Wilcoxon rank-sum test
+
+table_alpha_diversity_change(
+  physeq = ps_specie_paired,
+  x_var = "Sex"
+)
+```
+
 **Genus basal**
 
 ```{r}
@@ -288,6 +300,18 @@ plot_alpha_diversity(
 
 table_alpha_diversity(
   physeq = ps_genus_pre_surgery,
+  x_var = "Sex"
+)
+```
+
+**Genus change (Post-NAT - Basal)**
+
+```{r}
+#| label: tbl-Alpha-diversity-genus-change-sex
+#| tbl-cap: Change of alpha diversity between basal and post-NAT by sex (Genus, patients with paired samples). Chao1 and InvSimpson - log2(Post-NAT / Basal); Shannon and Simpson - Post-NAT - Basal. Median (Q1, Q3), Wilcoxon rank-sum test
+
+table_alpha_diversity_change(
+  physeq = ps_genus_paired,
   x_var = "Sex"
 )
 ```
