@@ -325,18 +325,28 @@ beta_bray_basal_sexo <- beta_diversity_bray_curtis_matrix_R(ps_specie_basal)
 
 
 beta_jaccard_basal_sexo <- beta_diversity_jaccard_matrix_R(ps_specie_basal)  
+
+
+beta_wunifrac_basal_sexo <- beta_diversity_unifrac_matrix_R(ps_specie_basal, method = "wunifrac")
+
+
+beta_unifrac_basal_sexo <- beta_diversity_unifrac_matrix_R(ps_specie_basal, method = "unifrac")
 ```
 
 ```{r}
 #| label: Beta-diversity-specie-basal-sex
 #| fig-width: 10
-#| fig-height: 5
+#| fig-height: 10
 
 plot_bray_basal_sex <- plot_pcoa_sex(beta_bray_basal_sexo, ps_specie_basal, title = "Bray-curtis distance")
 
 plot_jaccard_basal_sex <- plot_pcoa_sex(beta_jaccard_basal_sexo, ps_specie_basal, title = "Jaccard distance")
 
-plot_bray_basal_sex | plot_jaccard_basal_sex
+plot_wunifrac_basal_sex <- plot_pcoa_sex(beta_wunifrac_basal_sexo, ps_specie_basal, title = "Weighted Unifrac distance")
+
+plot_unifrac_basal_sex <- plot_pcoa_sex(beta_unifrac_basal_sexo, ps_specie_basal, title = "Unweighted Unifrac distance")
+
+(plot_bray_basal_sex | plot_jaccard_basal_sex) / (plot_wunifrac_basal_sex | plot_unifrac_basal_sex)
 ```
 
 
@@ -347,18 +357,28 @@ beta_bray_pre_surgery_sexo <- beta_diversity_bray_curtis_matrix_R(ps_specie_pre_
 
 
 beta_jaccard_pre_surgery_sexo <- beta_diversity_jaccard_matrix_R(ps_specie_pre_surgery)  
+
+
+beta_wunifrac_pre_surgery_sexo <- beta_diversity_unifrac_matrix_R(ps_specie_pre_surgery, method = "wunifrac")
+
+
+beta_unifrac_pre_surgery_sexo <- beta_diversity_unifrac_matrix_R(ps_specie_pre_surgery, method = "unifrac")
 ```
 
 ```{r}
 #| label: Beta-diversity-specie-pre-surgery-sex 
 #| fig-width: 10
-#| fig-height: 5
+#| fig-height: 10
 
 plot_bray_pre_surgery_sex <- plot_pcoa_sex(beta_bray_pre_surgery_sexo, ps_specie_pre_surgery, title = "Bray-curtis distance")
 
 plot_jaccard_pre_surgery_sex <- plot_pcoa_sex(beta_jaccard_pre_surgery_sexo, ps_specie_pre_surgery, title = "Jaccard distance")
 
-plot_bray_pre_surgery_sex | plot_jaccard_pre_surgery_sex
+plot_wunifrac_pre_surgery_sex <- plot_pcoa_sex(beta_wunifrac_pre_surgery_sexo, ps_specie_pre_surgery, title = "Weighted Unifrac distance")
+
+plot_unifrac_pre_surgery_sex <- plot_pcoa_sex(beta_unifrac_pre_surgery_sexo, ps_specie_pre_surgery, title = "Unweighted Unifrac distance")
+
+(plot_bray_pre_surgery_sex | plot_jaccard_pre_surgery_sex) / (plot_wunifrac_pre_surgery_sex | plot_unifrac_pre_surgery_sex)
 ```
 
 **Genus basal**
@@ -368,18 +388,28 @@ beta_bray_basal_genus_sexo <- beta_diversity_bray_curtis_matrix_R(ps_genus_basal
 
 
 beta_jaccard_basal_genus_sexo <- beta_diversity_jaccard_matrix_R(ps_genus_basal)  
+
+
+beta_wunifrac_basal_genus_sexo <- beta_diversity_unifrac_matrix_R(ps_genus_basal, method = "wunifrac")
+
+
+beta_unifrac_basal_genus_sexo <- beta_diversity_unifrac_matrix_R(ps_genus_basal, method = "unifrac")
 ```
 
 ```{r}
 #| label: Beta-diversity-genus-basal-sex
 #| fig-width: 10
-#| fig-height: 5
+#| fig-height: 10
 
 plot_bray_basal_genus_sex <- plot_pcoa_sex(beta_bray_basal_genus_sexo, ps_genus_basal, title = "Bray-curtis distance")
 
 plot_jaccard_basal_genus_sex <- plot_pcoa_sex(beta_jaccard_basal_genus_sexo, ps_genus_basal, title = "Jaccard distance")
 
-plot_bray_basal_genus_sex | plot_jaccard_basal_genus_sex
+plot_wunifrac_basal_genus_sex <- plot_pcoa_sex(beta_wunifrac_basal_genus_sexo, ps_genus_basal, title = "Weighted Unifrac distance")
+
+plot_unifrac_basal_genus_sex <- plot_pcoa_sex(beta_unifrac_basal_genus_sexo, ps_genus_basal, title = "Unweighted Unifrac distance")
+
+(plot_bray_basal_genus_sex | plot_jaccard_basal_genus_sex) / (plot_wunifrac_basal_genus_sex | plot_unifrac_basal_genus_sex)
 ```
 
 **Genus pre-surgery**
@@ -389,18 +419,28 @@ beta_bray_pre_surgery_genus_sexo <- beta_diversity_bray_curtis_matrix_R(ps_genus
 
 
 beta_jaccard_pre_surgery_genus_sexo <- beta_diversity_jaccard_matrix_R(ps_genus_pre_surgery)  
+
+
+beta_wunifrac_pre_surgery_genus_sexo <- beta_diversity_unifrac_matrix_R(ps_genus_pre_surgery, method = "wunifrac")
+
+
+beta_unifrac_pre_surgery_genus_sexo <- beta_diversity_unifrac_matrix_R(ps_genus_pre_surgery, method = "unifrac")
 ```
 
 ```{r}
 #| label: Beta-diversity-genus-pre_surgery-sex
 #| fig-width: 10
-#| fig-height: 5
+#| fig-height: 10
 
 plot_bray_pre_surgery_genus_sex <- plot_pcoa_sex(beta_bray_pre_surgery_genus_sexo, ps_genus_pre_surgery, title = "Bray-curtis distance")
 
 plot_jaccard_pre_surgery_genus_sex <- plot_pcoa_sex(beta_jaccard_pre_surgery_genus_sexo, ps_genus_pre_surgery, title = "Jaccard distance")
 
-plot_bray_pre_surgery_genus_sex | plot_jaccard_pre_surgery_genus_sex
+plot_wunifrac_pre_surgery_genus_sex <- plot_pcoa_sex(beta_wunifrac_pre_surgery_genus_sexo, ps_genus_pre_surgery, title = "Weighted Unifrac distance")
+
+plot_unifrac_pre_surgery_genus_sex <- plot_pcoa_sex(beta_unifrac_pre_surgery_genus_sexo, ps_genus_pre_surgery, title = "Unweighted Unifrac distance")
+
+(plot_bray_pre_surgery_genus_sex | plot_jaccard_pre_surgery_genus_sex) / (plot_wunifrac_pre_surgery_genus_sex | plot_unifrac_pre_surgery_genus_sex)
 ```
 
 ## Abundance comparisons

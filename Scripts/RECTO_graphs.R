@@ -360,6 +360,28 @@ ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC
        width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_batch_only_pre_surgery$data), dpi = 300, bg = "white")
 
 
+##LFC ANCOM-BC2 - géneros significativos entre sexos (RECTO_report_sexdifferences)-----
+#Las funciones de sexo se cargan en un entorno aparte porque algunas tienen el mismo nombre que en RECTO_functions.R
+
+funciones_sexo <- new.env()
+source(here::here("functions", "RECTO_functions_sexo.R"), local = funciones_sexo)
+
+ancombc2_df_genus_basal_sex <- readRDS(
+  here("Datasets", "ancombc2_df_genus_basal_sex.rds"))
+ancombc2_df_genus_pre_surgery_sex <- readRDS(
+  here("Datasets", "ancombc2_df_genus_pre_surgery_sex.rds"))
+
+ancombc2_lfc_graph_sex_basal <- funciones_sexo$ancombc2_lfc_graph(ancombc2_df_genus_basal_sex, order = "LFC", title = "Basal")
+ancombc2_lfc_graph_sex_pre_surgery <- funciones_sexo$ancombc2_lfc_graph(ancombc2_df_genus_pre_surgery_sex, order = "LFC", title = "Post-NAT")
+
+ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC_sex_basal.png"),
+       ancombc2_lfc_graph_sex_basal,
+       width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_sex_basal$data), dpi = 300, bg = "white")
+ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC_postNAT.png"),
+       ancombc2_lfc_graph_sex_pre_surgery,
+       width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_sex_pre_surgery$data), dpi = 300, bg = "white")
+
+
 ##Árboles filogenéticos coloreados por phylum-----
 #(no dependen de ANCOM-BC2, por lo que no cambian con el ajuste)
 

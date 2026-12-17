@@ -205,6 +205,38 @@ beta_diversity_bray_curtis_matrix_R <- function(ps) {
   
   return(bray_output)}
 
+## Unifrac (weighted: method = "wunifrac"; unweighted: method = "unifrac")
+
+beta_diversity_unifrac_matrix_R <- function(ps, method = "") {
+  metadata_selected <- data.frame(sample_data(ps)) %>%
+    rownames_to_column("sample") %>%
+    drop_na(response)
+
+  ps_clean <- prune_samples(metadata_selected$sample, ps)
+  ps_clean <- prune_taxa(taxa_sums(ps_clean) > 0, ps_clean)
+
+  unifrac_matrix_R <- distance(ps_clean, method = method)
+  pcoa_R <- pcoa(unifrac_matrix_R, correction = "lingoes")
+
+  eigvals <- if ("Corr_eig" %in% colnames(pcoa_R$values)) {
+    pcoa_R$values$Corr_eig}
+  else {
+    pcoa_R$values$Eigenvalues}
+
+  var_explained <- round((eigvals / sum(eigvals)) * 100, 2)
+
+  unifrac_output <- list(
+    matrix = unifrac_matrix_R,
+    pcoa = list(
+      data = list(
+        Vectors = data.frame(pcoa_R$vectors) %>%
+          rownames_to_column("SampleID") %>%
+          rename(PC1 = Axis.1, PC2 = Axis.2),
+        Eigvals = eigvals,
+        VarExplained = var_explained)))
+
+  return(unifrac_output)}
+
 
 ## Plot PCoA--------
 
@@ -302,27 +334,30 @@ ancombc2_lfc_table <- function(df_sig) {
       font_size = 11)}
 
 
-ancombc2_lfc_graph <- function(df_sig) {
+# order = "abs": ordena por |LFC|; order = "LFC": ordena por el valor del LFC (de Female a Male)
+# Colores iguales que en la beta-diversidad: Female = magenta4 (LFC < 0), Male = darkorange (LFC > 0)
+ancombc2_lfc_graph <- function(df_sig, order = "abs", title = "") {
   if (is.null(df_sig) || nrow(df_sig) == 0) {
     return(ggplot() + theme_void() + labs(subtitle = "No statistically significant results"))}
-  
+
   df_plot <- df_sig %>%
     filter(!is.na(LFC)) %>%
     mutate(
-      direct = ifelse(LFC > 0, "Positive LFC", "Negative LFC"),
-      Taxon = fct_reorder(Taxon, abs(LFC), .desc = FALSE))
-  
+      direct = ifelse(LFC > 0, "Enriched in Male", "Enriched in Female"),
+      Taxon = if (order == "LFC") fct_reorder(Taxon, LFC) else fct_reorder(Taxon, abs(LFC), .desc = FALSE))
+
   if (nrow(df_plot) == 0) {
     return(ggplot() + theme_void() + labs(subtitle = "No statistically significant results"))}
-  
+
   ggplot(df_plot, aes(x = Taxon, y = LFC, fill = direct)) +
     geom_bar(stat = "identity", width = 0.65, color = "black", alpha = 0.85) +
     geom_hline(yintercept = 0, linetype = "dashed", color = "grey40", linewidth = 0.4) +
-    coord_flip() + 
-    scale_fill_manual(values = c("Negative LFC" = "#A51515", "Positive LFC" = "#1b9e77")) +
+    coord_flip() +
+    scale_fill_manual(values = c("Enriched in Female" = "magenta4", "Enriched in Male" = "darkorange")) +
     theme_classic() +
+    ggtitle(title) +
     labs(
-      x = "Taxon", 
+      x = "Taxon",
       y = "Log Fold Change (LFC)",
       fill = "Direction of change") +
     theme(
