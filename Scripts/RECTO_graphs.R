@@ -377,7 +377,7 @@ ancombc2_lfc_graph_sex_pre_surgery <- funciones_sexo$ancombc2_lfc_graph(ancombc2
 ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC_sex_basal.png"),
        ancombc2_lfc_graph_sex_basal,
        width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_sex_basal$data), dpi = 300, bg = "white")
-ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC_postNAT.png"),
+ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC_sex_postNAT.png"),
        ancombc2_lfc_graph_sex_pre_surgery,
        width = 7, height = 2.5 + 0.25 * nrow(ancombc2_lfc_graph_sex_pre_surgery$data), dpi = 300, bg = "white")
 
