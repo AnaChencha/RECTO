@@ -1002,68 +1002,170 @@ dev.off()
 
 
 #Data integration - Response2-----
-#(mismas variables, modelos y funciones que en RECTO_report_response2.qmd, sección Selected models)
-#Curva ROC del modelo seleccionado (composite response + CD8+ density) y de la composite response sola en los mismos pacientes,
-#con el AUC aparente y el optimism-corrected (500 bootstrap) y la sensibilidad y especificidad en el punto de corte de Youden
-#(cutpointr, 1.000 bootstrap estratificados, semilla 123)
+#(mismas variables, modelos y funciones que en RECTO_report_response2.qmd, secciones Supplementary table y Selected models)
+#Una curva ROC por candidata (p < 0.05 en la regresión de Firth univariante): composite response sola (gris) y
+#composite response + candidata (verde) en los mismos pacientes, con el AUC optimism-corrected (o-c AUC, 500 bootstrap)
+#y la sensibilidad y especificidad en el punto de corte de Youden (cutpointr, 1.000 bootstrap estratificados, semilla 123)
+#IC 95% del o-c AUC: IC bootstrap del AUC (1.000 muestras estratificadas) menos el optimism (auc_optcorr_ci de compare_firth_models)
+#Las figuras se guardan sin leyenda; ROC_legend.png es la de CD8+ density con la leyenda (común a todas)
 
-##Datos y modelos-----
+dir.create(here("Analisis", "graphs", "graphs_response2", "ROC_curves"), showWarnings = FALSE, recursive = TRUE)
 
-recto_DB_integration_response2 <- read_xlsx(
-  here("Datasets_response2", "Recto_DB.xlsx"), col_names = TRUE)
 
-data_integration_response2 <- recto_DB_integration_response2 %>%
+##Datos-----
+#Mismo código que el chunk data-integration-df (usa recto_DB_response2, cytometry_long_response2,
+#cytometry_changes_response2, ps_genus_basal_response2 y ps_genus_pre_surgery_response2 de las secciones anteriores)
+
+var_labels_integration <- c(
+  emvi               = "EMVI",
+  difusion_curtosis1 = "MRI diffusion kurtosis",
+  cd8_density        = "CD8+ density (per 100 cells/mm2)",
+  log_ratio_CD4_CD8  = "log(CD4/CD8 ratio)",
+  ISB_low            = "ISB low (vs intermediate-high)",
+  klrg1_basal        = "KLRG1-CD28+ basal (%)",
+  klrg1pos_basal     = "KLRG1+CD28- basal (%)",
+  blautia_basal      = "Blautia_A present (basal)",
+  composite          = "Composite response (MRI and endoscopy)",
+  log_volume_2       = "log(MRI tumour volume post-NAT, cm3)",
+  volume_change      = "MRI volume change (per 10%)",
+  dif_median_por     = "MRI diffusion median change (per 10%)",
+  cd11_change        = "CD11b+PDL1+ change (log2 ratio)",
+  cag302_post        = "CAG-302 present (post-NAT)",
+  coprococcus_post   = "Coprococcus_A present (post-NAT)")
+
+vars_basal_integration <- names(var_labels_integration)[1:8]
+vars_postNAT_integration <- names(var_labels_integration)[9:15]
+
+cytometry_integration_response2 <- cytometry_long_response2 %>%
+  filter(Cells %in% c("klrg1neg_cd28pos", "klrg1pos_cd28neg"), moment == "Basal") %>%
+  mutate(variable = if_else(Cells == "klrg1neg_cd28pos", "klrg1_basal", "klrg1pos_basal")) %>%
+  select(codigo_BB, variable, per) %>%
+  pivot_wider(names_from = variable, values_from = per) %>%
+  full_join(cytometry_changes_response2 %>%
+              filter(Cells == "cd11pos_pdl1pos") %>%
+              select(codigo_BB, cd11_change = log2_ratio),
+            by = "codigo_BB")
+
+blautia_taxa_response2 <- taxa_names(ps_genus_basal_response2)[tax_table(ps_genus_basal_response2)[, "Genus"] == "Blautia_A_141780"]
+
+microbiota_integration_response2 <- data.frame(
+  codigo_BB     = sample_data(ps_genus_basal_response2)$patient_id,
+  blautia_basal = as.integer(colSums(abundances(ps_genus_basal_response2)[blautia_taxa_response2, , drop = FALSE]) > 0))
+
+#Géneros post-NAT enriquecidos en Responders (ANCOM-BC2 ajustado por sexo + batch)
+cag302_taxa_response2 <- taxa_names(ps_genus_pre_surgery_response2)[tax_table(ps_genus_pre_surgery_response2)[, "Genus"] == "CAG-302"]
+coprococcus_taxa_response2 <- taxa_names(ps_genus_pre_surgery_response2)[tax_table(ps_genus_pre_surgery_response2)[, "Genus"] == "Coprococcus_A_121497"]
+
+microbiota_integration_post_response2 <- data.frame(
+  codigo_BB        = sample_data(ps_genus_pre_surgery_response2)$patient_id,
+  cag302_post      = as.integer(colSums(abundances(ps_genus_pre_surgery_response2)[cag302_taxa_response2, , drop = FALSE]) > 0),
+  coprococcus_post = as.integer(colSums(abundances(ps_genus_pre_surgery_response2)[coprococcus_taxa_response2, , drop = FALSE]) > 0))
+
+data_integration_response2 <- recto_DB_response2 %>%
   drop_na(response) %>%
   transmute(
     codigo_BB, response,
-    good        = as.integer(response == "Responders"),
-    cd8_density = cd8_density / 100,
-    composite   = case_when(response_composite == "Responders" ~ 1, !is.na(response_composite) ~ 0))
+    good          = as.integer(response == "Responders"),
+    emvi          = case_when(EMVI == "1.si" ~ 1, !is.na(EMVI) ~ 0),
+    difusion_curtosis1,
+    cd8_density   = cd8_density / 100,
+    log_ratio_CD4_CD8 = log(ratio_CD4_CD8),
+    ISB_low       = case_when(ISB_category == "ISB low" ~ 1, !is.na(ISB_category) ~ 0),
+    composite     = case_when(response_composite == "Responders" ~ 1, !is.na(response_composite) ~ 0),
+    log_volume_2  = log(as.numeric(volumen_cm3_2)),
+    volume_change = as.numeric(diferencia_volumen) / 10,
+    dif_median_por = dif_median_por / 10) %>%
+  left_join(cytometry_integration_response2, by = "codigo_BB") %>%
+  left_join(microbiota_integration_response2, by = "codigo_BB") %>%
+  left_join(microbiota_integration_post_response2, by = "codigo_BB")
 
-comparison_cd8_response2 <- compare_firth_models(data_integration_response2, list(
-  "Composite response"                = "composite",
-  "Composite response + CD8+ density" = c("composite", "cd8_density")))
 
-youden_cd8_response2 <- map(comparison_cd8_response2$scores, ~ youden_cutpointr(.x, comparison_cd8_response2$y))
+##Modelos-----
+
+#Candidatas: variables con p < 0.05 en la regresión de Firth univariante (como candidates_integration en el informe)
+univariate_integration_response2 <- bind_rows(
+  firth_univariate(data_integration_response2, vars_basal_integration),
+  firth_univariate(data_integration_response2, vars_postNAT_integration))
+
+selected_vars_response2 <- univariate_integration_response2 %>%
+  filter(P_val < 0.05, Variable != "composite") %>%
+  pull(Variable)
+
+#Cada candidata combinada con la composite, comparada con la composite sola en los mismos pacientes
+comparison_results_response2 <- map(set_names(selected_vars_response2), ~ compare_firth_models(data_integration_response2, list(
+  "Composite response" = "composite",
+  "Composite response + selected variable" = c("composite", .x))))
 
 
-##Curva ROC-----
+##Curvas ROC-----
 
-#Puntos de la curva ROC de cada modelo (mismo cálculo que plot_roc_models)
-roc_cd8_response2 <- imap_dfr(comparison_cd8_response2$scores, function(score, name) {
-  y <- comparison_cd8_response2$y
-  thr <- sort(unique(c(Inf, score, -Inf)), decreasing = TRUE)
-  data.frame(
-    Model = sprintf("%s\nAUC = %.2f; optimism-corrected AUC = %.2f", name,
-                    comparison_cd8_response2$models[[name]]$auc, comparison_cd8_response2$models[[name]]$auc_optcorr),
-    fpr   = sapply(thr, function(t) mean(score[y == 0] >= t)),
-    tpr   = sapply(thr, function(t) mean(score[y == 1] >= t)))})
+#Títulos de cada gráfico (géneros en cursiva, ISB con la B en subíndice)
+titulos_ROC <- list(
+  difusion_curtosis1 = expression(bold("MRI diffusion kurtosis")),
+  cd8_density        = expression(bold("CD8+ density")),
+  log_ratio_CD4_CD8  = expression(bold("CD4/CD8 ratio")),
+  ISB_low            = expression(bold(IS[B]~"low")),
+  blautia_basal      = expression(bolditalic("Blautia_A")),
+  volume_change      = expression(bold("MRI volume change")),
+  cd11_change        = expression(bold("CD11b+PDL1+ change")),
+  cag302_post        = expression(bolditalic("CAG-302")),
+  coprococcus_post   = expression(bolditalic("Coprococcus_A")))
 
-#Punto de corte óptimo (Youden) del modelo seleccionado
-youden_sel <- youden_cd8_response2[["Composite response + CD8+ density"]]
-youden_point <- data.frame(
-  fpr = 1 - as.numeric(sub(" .*", "", youden_sel[["spec"]])),
-  tpr = as.numeric(sub(" .*", "", youden_sel[["sens"]])))
+#o-c AUC con IC 95% (auc_optcorr_ci de compare_firth_models, igual que en la tabla del informe)
+oc_auc_text <- function(res, model) {
+  res$auc_optcorr_ci[[model]]}
 
-graph_ROC_composite_CD8 <- ggplot(roc_cd8_response2, aes(x = fpr, y = tpr, color = Model)) +
-  geom_abline(linetype = "dashed", color = "grey60") +
-  geom_path(linewidth = 1) +
-  geom_point(data = youden_point, aes(x = fpr, y = tpr), inherit.aes = FALSE, size = 3.5, color = "#147659") +
-  annotate("text", x = 0.42, y = 0.05, hjust = 0, vjust = 0,
-           label = paste0("Optimal cut-off (●, Youden index)\nSensitivity = ", youden_sel[["sens"]], "\nSpecificity = ", youden_sel[["spec"]]),
-           size = 4.5, family = "Avenir Next", color = "#147659") +
-  scale_color_manual(values = c("grey40", "#1b9e77")) +
-  coord_equal() +
-  labs(x = "1 - Specificity", y = "Sensitivity") +
-  theme_classic() +
-  theme(
-    axis.text    = element_text(family = "Avenir Next", size = 13),
-    axis.title   = element_text(family = "Avenir Next", size = 14, face = "bold"),
-    legend.text  = element_text(family = "Avenir Next", size = 12, margin = margin(b = 6)),
-    legend.title = element_blank(),
-    legend.position = "bottom",
-    legend.direction = "vertical")
+roc_plot_selected <- function(res, title) {
+  y <- res$y
+  #Puntos de la curva ROC de cada modelo (mismo cálculo que plot_roc_models)
+  df_roc <- imap_dfr(res$scores, function(score, name) {
+    thr <- sort(unique(c(Inf, score, -Inf)), decreasing = TRUE)
+    data.frame(
+      Model = name,
+      fpr   = sapply(thr, function(t) mean(score[y == 0] >= t)),
+      tpr   = sapply(thr, function(t) mean(score[y == 1] >= t)))}) %>%
+    mutate(Model = factor(Model, levels = c("Composite response", "Composite response + selected variable")))
 
-ggsave(here("Analisis", "graphs", "graphs_response2", "ROC_composite_CD8.png"),
-       graph_ROC_composite_CD8,
-       width = 6.5, height = 7.5, dpi = 300, bg = "white")
+  #Punto de corte óptimo (Youden) del modelo con la candidata
+  youden_sel <- youden_cutpointr(res$scores[["Composite response + selected variable"]], y)
+  youden_point <- data.frame(
+    fpr = 1 - as.numeric(sub(" .*", "", youden_sel[["spec"]])),
+    tpr = as.numeric(sub(" .*", "", youden_sel[["sens"]])))
+
+  ggplot(df_roc, aes(x = fpr, y = tpr, color = Model)) +
+    geom_abline(linetype = "dashed", color = "grey60") +
+    geom_path(linewidth = 1) +
+    geom_point(data = youden_point, aes(x = fpr, y = tpr), inherit.aes = FALSE, size = 3.5, color = "#147659") +
+    annotate("text", x = 0.40, y = 0.04, hjust = 0, vjust = 0,
+             label = paste0("o-c AUC = ", oc_auc_text(res, "Composite response + selected variable"),
+                            "\nSensitivity = ", youden_sel[["sens"]],
+                            "\nSpecificity = ", youden_sel[["spec"]]),
+             size = 4.2, family = "Avenir Next", color = "#147659") +
+    scale_color_manual(values = c("Composite response" = "grey40", "Composite response + selected variable" = "#1b9e77")) +
+    coord_equal() +
+    labs(title = title, x = "1 - Specificity", y = "Sensitivity",
+         caption = paste0("n = ", length(y), " (", sum(y), " Responders); composite response o-c AUC = ",
+                          oc_auc_text(res, "Composite response"))) +
+    theme_classic() +
+    theme(
+      axis.text    = element_text(family = "Avenir Next", size = 13),
+      axis.title   = element_text(family = "Avenir Next", size = 14, face = "bold"),
+      plot.title   = element_text(family = "Avenir Next", size = 16, hjust = 0.5),
+      plot.caption = element_text(family = "Avenir Next", size = 11, hjust = 0.5),
+      plot.caption.position = "plot",
+      legend.text  = element_text(family = "Avenir Next", size = 13, margin = margin(r = 15)),
+      legend.title = element_blank(),
+      legend.position = "none")}
+
+graphs_ROC_response2 <- imap(comparison_results_response2, ~ roc_plot_selected(.x, titulos_ROC[[.y]]))
+
+iwalk(graphs_ROC_response2, ~ ggsave(
+  here("Analisis", "graphs", "graphs_response2", "ROC_curves", paste0("ROC_", .y, ".png")), .x,
+  width = 6.5, height = 6.5, dpi = 300, bg = "white"))
+
+#Copia de CD8+ density con la leyenda en una sola línea, para recortarla al montar la figura
+ggsave(here("Analisis", "graphs", "graphs_response2", "ROC_curves", "ROC_legend.png"),
+       graphs_ROC_response2$cd8_density +
+         guides(color = guide_legend(nrow = 1)) +
+         theme(legend.position = "bottom", legend.direction = "horizontal"),
+       width = 8, height = 7, dpi = 300, bg = "white")
