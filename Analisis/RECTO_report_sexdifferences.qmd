@@ -260,7 +260,7 @@ table_alpha_diversity(
 
 ```{r}
 #| label: tbl-Alpha-diversity-ASVs-change-sex
-#| tbl-cap: Change of alpha diversity between basal and post-NAT by sex (ASVs rarefied, patients with paired samples). Chao1 and InvSimpson - log2(Post-NAT / Basal); Shannon and Simpson - Post-NAT - Basal. Median (Q1, Q3), Wilcoxon rank-sum test
+#| tbl-cap: Change of alpha diversity between basal and post-NAT by sex (ASVs rarefied, patients with paired samples). Observed features, Chao1 and Faith's PD - log2(Post-NAT / Basal); Shannon and Simpson - Post-NAT - Basal. Median (Q1, Q3), Wilcoxon rank-sum test
 
 table_alpha_diversity_change(
   physeq = ps_ASVs_paired_rarefied,

@@ -11,16 +11,38 @@ my_comparisons <- list(c("Non-responders", "Responders"))
 my_comparisons_2 <- list(c("Female", "Male"))
 
 
+# Function: índices de alpha-diversity (mismos que en RECTO_report_response2)
+# Observed, Chao1, Shannon y Simpson con estimate_richness; Faith_PD con picante::pd (igual que en RECTO_functions.R)
+
+alpha_diversity_indices <- function(physeq, measures = c("Observed", "Chao1", "Shannon", "Simpson", "Faith_PD")) {
+  
+  alpha_df <- estimate_richness(physeq, measures = setdiff(measures, "Faith_PD")) %>%
+    rownames_to_column("sample") %>% 
+    select(sample, all_of(setdiff(measures, "Faith_PD")))
+  
+  if ("Faith_PD" %in% measures) {
+    otu_table_ps <- as(otu_table(physeq), "matrix")
+    if (taxa_are_rows(physeq)) {
+      otu_table_ps <- t(otu_table_ps)}
+    faith_df <- picante::pd(samp = otu_table_ps, tree = phy_tree(physeq), include.root = TRUE) %>%
+      rownames_to_column("sample") %>%
+      select(sample, Faith_PD = PD)
+    alpha_df <- alpha_df %>% 
+      left_join(faith_df, by = "sample")}
+  
+  return(alpha_df)
+}
+
+
 plot_alpha_diversity <- function(physeq, 
                                  x_var = "Sex", 
                                  color_var = "response", 
                                  comparisons = my_comparisons, # Por defecto usa Female vs Male
                                  color_values = c("Non-responders" = "#A51515", "Responders" = "#1b9e77"),
-                                 measures = c("Chao1", "Shannon", "Simpson", "InvSimpson")) {
+                                 measures = c("Observed", "Chao1", "Shannon", "Simpson", "Faith_PD")) {
   
   # 1. Calcular índices de diversidad alfa
-  alpha_df <- estimate_richness(physeq, measures = measures) %>%
-    rownames_to_column("sample")
+  alpha_df <- alpha_diversity_indices(physeq, measures = measures)
   
   # 2. Extraer metadatos y unirlos
   metadata <- data.frame(sample_data(physeq)) %>% 
@@ -33,7 +55,8 @@ plot_alpha_diversity <- function(physeq,
       cols = all_of(measures),
       names_to = "alpha_index", 
       values_to = "value"
-    )
+    ) %>% 
+    mutate(alpha_index = factor(alpha_index, levels = measures))
   
   # 3. Generar el gráfico
   p <- ggplot(alpha_extended, aes(x = .data[[x_var]], y = value, color = .data[[color_var]])) + 
@@ -60,11 +83,10 @@ plot_alpha_diversity <- function(physeq,
 table_alpha_diversity <- function(physeq,
                                   x_var = "Sex",
                                   color_var = "response",
-                                  measures = c("Chao1", "Shannon", "Simpson", "InvSimpson")) {
+                                  measures = c("Observed", "Chao1", "Shannon", "Simpson", "Faith_PD")) {
 
   # 1. Calcular índices de diversidad alfa
-  alpha_df <- estimate_richness(physeq, measures = measures) %>%
-    rownames_to_column("sample")
+  alpha_df <- alpha_diversity_indices(physeq, measures = measures)
 
   # 2. Extraer metadatos y unirlos
   metadata <- data.frame(sample_data(physeq)) %>%
@@ -89,16 +111,15 @@ table_alpha_diversity <- function(physeq,
 
 # Function: tabla del cambio de alpha-diversity entre basal y pre_surgery (mediana (Q1, Q3) y p de Wilcoxon)
 # Mismo cálculo que alpha_diversity_change_R (RECTO_functions.R):
-# Shannon y Simpson: pre_surgery - basal; resto (Chao1, InvSimpson): log2(pre_surgery / basal)
+# Shannon y Simpson: pre_surgery - basal; resto (Observed, Chao1, Faith_PD): log2(pre_surgery / basal)
 
 table_alpha_diversity_change <- function(physeq,
                                          x_var = "Sex",
                                          color_var = "response",
-                                         measures = c("Chao1", "Shannon", "Simpson", "InvSimpson")) {
+                                         measures = c("Observed", "Chao1", "Shannon", "Simpson", "Faith_PD")) {
 
   # 1. Calcular índices de diversidad alfa
-  alpha_df <- estimate_richness(physeq, measures = measures) %>%
-    rownames_to_column("sample")
+  alpha_df <- alpha_diversity_indices(physeq, measures = measures)
 
   # 2. Extraer metadatos, unirlos y quedarse con los pacientes con las dos muestras
   metadata <- data.frame(sample_data(physeq)) %>%
