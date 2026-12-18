@@ -302,6 +302,28 @@ iwalk(graphs_diversity_alpha, ~ ggsave(
   width = 5, height = 5.5, dpi = 300, bg = "white"))
 
 
+#Anotación de p en los gráficos de cajas - Response2-----
+#(se usa en diversidad alfa, TILs y citometría)
+
+#Línea horizontal entre Non-responders y Responders y, encima, "p" y "p-adjusted" con la p en cursiva (plotmath).
+#linetype: "dashed" (discontinua) o "solid" (continua)
+#y_line es la altura de la línea, y_gap la separación entre la línea y "p-adjusted" e y_text la separación entre las dos
+#filas de texto (en unidades del eje; para el eje logarítmico se pasan los valores ya transformados y se vuelven
+#a la escala original con trans_inv)
+#x_start y x_end son los extremos de la línea (por defecto de la caja de Non-responders a la de Responders);
+#con p_adj = NULL solo se escribe "p" (gráficos de cambio de citometría).
+p_annot_line <- function(p, p_adj, y_line, y_gap, y_text, trans_inv = identity, linetype = "dashed",
+                         x_start = 1, x_end = 2){
+  x_mid <- (x_start + x_end) / 2
+  label_p <- annotate("text", x = x_mid, y = trans_inv(y_line + y_gap + if (is.null(p_adj)) 0 else y_text), vjust = 0,
+                      parse = TRUE, size = 5, family = "Avenir Next", label = paste0('italic(p)~"= ', sprintf("%.3f", p), '"'))
+  list(
+    annotate("segment", x = x_start, xend = x_end, y = trans_inv(y_line), yend = trans_inv(y_line), linewidth = 0.5, color = "grey20", linetype = linetype),
+    if (!is.null(p_adj)) annotate("text", x = x_mid, y = trans_inv(y_line + y_gap), vjust = 0, parse = TRUE, size = 5, family = "Avenir Next",
+                                  label = paste0('italic(p)*"-adjusted = ', sprintf("%.3f", p_adj), '"')),
+    label_p)}
+
+
 #Microbiota - Response2-----
 #(misma agrupación y datos que en RECTO_report_response2.qmd)
 
@@ -398,7 +420,7 @@ ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "Tree_phylum
 
 ##Diversidad alfa (ASVs, rarefacción a 92.637 lecturas)-----
 #Mismo formato que los gráficos de citometría (cytometry_response_plot)
-#Solo se muestra la p-adjusted (análisis principal):
+#p - Wilcoxon sin ajustar; p-adjusted (análisis principal):
 #Basal/Post-NAT: p-adjusted - Wilcoxon estratificado por sexo + batch (coin, 10.000 permutaciones;
 #se quitan los estratos con un solo grupo de respuesta), mismo código que el chunk de sensibilidad por batch del informe
 #Cambio: log2(Post-NAT/Basal) para Observed, Chao1 y Faith's PD; Post-NAT - Basal para Shannon y Simpson
@@ -492,16 +514,11 @@ alpha_change_p_response2 <- alpha_change_response2 %>%
              as.numeric()})) %>%
   select(Cells, p.value, p.value_batch)
 
-p_labels_moment_alpha <- function(metric){
-  alpha_p_response2 %>%
-    filter(Cells == metric) %>%
-    mutate(x_pos = if_else(moment == "Basal", 1, 2),
-           label = paste0("p-adjusted = ", sprintf("%.3f", p.value_sex_batch))) %>%
-    select(x_pos, label)}
+p_moment_alpha <- function(metric, mom){
+  alpha_p_response2 %>% filter(Cells == metric, moment == mom)}
 
-p_labels_change_alpha <- function(metric){
-  tibble(x_pos = 1.5,
-         label = paste0("p-adjusted = ", sprintf("%.3f", alpha_change_p_response2$p.value_batch[alpha_change_p_response2$Cells == metric])))}
+p_change_alpha <- function(metric){
+  alpha_change_p_response2 %>% filter(Cells == metric)}
 
 metricas_alpha <- c("Observed" = "Observed features",
                     "Chao1"    = "Chao1",
@@ -509,28 +526,44 @@ metricas_alpha <- c("Observed" = "Observed features",
                     "Simpson"  = "Simpson index",
                     "Faith_PD" = "Faith's PD")
 
-graphs_alpha_B_PT <- purrr::imap(metricas_alpha, ~ cytometry_response_plot(
-  df       = alpha_datos_response2,
-  cells    = .y,
-  x        = "moment",
-  per      = "value",
-  p_labels = p_labels_moment_alpha(.y),
-  title    = .x,
-  y_lab    = .x) +
-    theme(legend.position = "top"))
+#Sin título ni leyenda (la leyenda se recorta de TILs_legend_horizontal/vertical.png de CIC_TILs)
+#Línea discontinua entre Non-responders y Responders con "p" y "p-adjusted" en cursiva encima (p_annot_line);
+#en basal/post-NAT una línea en cada momento, entre los centros de las dos cajas (position_dodge 0.8 -> +-0.2)
+graphs_alpha_B_PT <- purrr::imap(metricas_alpha, ~ {
+  y_range <- range(alpha_datos_response2$value[alpha_datos_response2$Cells == .y], na.rm = TRUE)
+  annot_moment <- function(mom, x_pos){
+    p_annot_line(p_moment_alpha(.y, mom)$p.value, p_moment_alpha(.y, mom)$p.value_sex_batch,
+                 y_line = y_range[2] + 0.12 * diff(y_range), y_gap = 0.025 * diff(y_range), y_text = 0.085 * diff(y_range),
+                 x_start = x_pos - 0.2, x_end = x_pos + 0.2)}
+  cytometry_response_plot(
+    df       = alpha_datos_response2,
+    cells    = .y,
+    x        = "moment",
+    per      = "value",
+    p_labels = NULL,
+    title    = NULL,
+    y_lab    = .x) +
+    annot_moment("Basal", 1) +
+    annot_moment("Post-NAT", 2) +
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.31))) +
+    theme(legend.position = "none")})
 
-graphs_alpha_change <- purrr::imap(metricas_alpha, ~ cytometry_response_plot(
-  df       = alpha_change_response2,
-  cells    = .y,
-  x        = "response",
-  per      = "change",
-  p_labels = p_labels_change_alpha(.y),
-  title    = paste(.x, "change"),
-  y_lab    = paste0(.x, "\n", if (.y %in% c("Shannon", "Simpson")) "Post-NAT - Basal" else "log2(Post-NAT/Basal)")) +
+graphs_alpha_change <- purrr::imap(metricas_alpha, ~ {
+  y_range <- range(alpha_change_response2$change[alpha_change_response2$Cells == .y], na.rm = TRUE)
+  cytometry_response_plot(
+    df       = alpha_change_response2,
+    cells    = .y,
+    x        = "response",
+    per      = "change",
+    p_labels = NULL,
+    title    = NULL,
+    y_lab    = paste0(.x, "\n", if (.y %in% c("Shannon", "Simpson")) "Post-NAT - Basal" else "log2(Post-NAT/Basal)")) +
     geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
+    p_annot_line(p_change_alpha(.y)$p.value, p_change_alpha(.y)$p.value_batch,
+                 y_line = y_range[2] + 0.12 * diff(y_range), y_gap = 0.025 * diff(y_range), y_text = 0.085 * diff(y_range)) +
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.31))) +
     scale_x_discrete(labels = c("Non-responders" = "Non-\nresponders", "Responders" = "Responders")) +
-    theme(legend.position = "none",
-          plot.title.position = "plot"))
+    theme(legend.position = "none")})
 
 iwalk(graphs_alpha_B_PT, ~ ggsave(
   here("Analisis", "graphs", "graphs_response2", "microbiome", paste0("alpha_", .y, "_basal_postNAT.png")), .x,
@@ -581,24 +614,6 @@ TILs_datos_response2 <- recto_DB_response2 %>%
   pivot_longer(!c("codigo_BB", "response"), names_to = "Cells", values_to = "value") %>%
   drop_na(value)
 
-#Línea horizontal entre Non-responders y Responders y, encima, "p" y "p-adjusted" con la p en cursiva (plotmath).
-#linetype: "dashed" (discontinua) o "solid" (continua)
-#y_line es la altura de la línea, y_gap la separación entre la línea y "p-adjusted" e y_text la separación entre las dos
-#filas de texto (en unidades del eje; para el eje logarítmico se pasan los valores ya transformados y se vuelven
-#a la escala original con trans_inv)
-#x_start y x_end son los extremos de la línea (por defecto de la caja de Non-responders a la de Responders);
-#con p_adj = NULL solo se escribe "p" (gráficos de cambio de citometría). También se usa en la sección de citometría.
-p_annot_TILs <- function(p, p_adj, y_line, y_gap, y_text, trans_inv = identity, linetype = "dashed",
-                         x_start = 1, x_end = 2){
-  x_mid <- (x_start + x_end) / 2
-  label_p <- annotate("text", x = x_mid, y = trans_inv(y_line + y_gap + if (is.null(p_adj)) 0 else y_text), vjust = 0,
-                      parse = TRUE, size = 5, family = "Avenir Next", label = paste0('italic(p)~"= ', sprintf("%.3f", p), '"'))
-  list(
-    annotate("segment", x = x_start, xend = x_end, y = trans_inv(y_line), yend = trans_inv(y_line), linewidth = 0.5, color = "grey20", linetype = linetype),
-    if (!is.null(p_adj)) annotate("text", x = x_mid, y = trans_inv(y_line + y_gap), vjust = 0, parse = TRUE, size = 5, family = "Avenir Next",
-                                  label = paste0('italic(p)*"-adjusted = ', sprintf("%.3f", p_adj), '"')),
-    label_p)}
-
 p_TILs <- function(parameter){
   TILs_ajustes_response2 %>% filter(parameter == !!parameter)}
 
@@ -621,7 +636,7 @@ graphs_TILs <- purrr::imap(poblaciones_TILs, ~ {
     p_labels = NULL,
     title    = NULL,
     y_lab    = .x) +
-    p_annot_TILs(p_TILs(.y)$p.value, p_TILs(.y)$p.value_strat,
+    p_annot_line(p_TILs(.y)$p.value, p_TILs(.y)$p.value_strat,
                  y_line = y_range[2] + 0.12 * diff(y_range), y_gap = 0.025 * diff(y_range), y_text = 0.085 * diff(y_range)) +
     scale_y_continuous(expand = expansion(mult = c(0.05, 0.31))) +
     theme(legend.position = "none")})
@@ -637,7 +652,7 @@ graphs_TILs$ratio_CD4_CD8 <- cytometry_response_plot(
   p_labels = NULL,
   title    = NULL,
   y_lab    = "CD4/CD8 ratio (log scale)") +
-  p_annot_TILs(p_TILs("ratio_CD4_CD8")$p.value, p_TILs("ratio_CD4_CD8")$p.value_strat,
+  p_annot_line(p_TILs("ratio_CD4_CD8")$p.value, p_TILs("ratio_CD4_CD8")$p.value_strat,
                y_line = y_range_ratio[2] + 0.12 * diff(y_range_ratio), y_gap = 0.025 * diff(y_range_ratio),
                y_text = 0.085 * diff(y_range_ratio), trans_inv = function(y) 10^y) +
   scale_y_log10(expand = expansion(mult = c(0.05, 0.31))) +
@@ -690,7 +705,7 @@ ISB_graph_datos <- recto_DB_response2 %>%
 graph_ISB_category <- ggplot(ISB_graph_datos, aes(x = response, y = per, fill = ISB_category)) +
   geom_col(width = 0.75, color = "grey30", linewidth = 0.4) +
   geom_text(aes(label = paste0(sprintf("%.1f", per), "% (n = ", n, ")")), position = position_stack(vjust = 0.5), size = 4.2, family = "Avenir Next") +
-  p_annot_TILs(ISB_p_response2, ISB_cmh_response2$p.value, y_line = 104, y_gap = 2.5, y_text = 7) +
+  p_annot_line(ISB_p_response2, ISB_cmh_response2$p.value, y_line = 104, y_gap = 2.5, y_text = 7) +
   scale_fill_manual(values = c("ISB low" = "#C6DBEF", "ISB intermediate" = "#6BAED6", "ISB high" = "#08519C"),
                     breaks = c("ISB low", "ISB intermediate", "ISB high"),
                     labels = c(expression(IS[B]~low), expression(IS[B]~intermediate), expression(IS[B]~high))) +
@@ -777,7 +792,7 @@ p_change_cyt <- function(cells){
 
 ##Gráficos basal/post-NAT y cambio log2(Post-NAT/Basal)-----
 #Sin título ni leyenda (la leyenda se recorta de TILs_legend_horizontal/vertical.png de CIC_TILs)
-#Línea discontinua entre Non-responders y Responders con "p" en cursiva encima (p_annot_TILs, sección de TILs);
+#Línea discontinua entre Non-responders y Responders con "p" en cursiva encima (p_annot_line);
 #en basal/post-NAT una línea en cada momento, entre los centros de las dos cajas (position_dodge 0.8 -> +-0.2)
 
 graphs_B_PT_response2 <- cytometry_B_PT_response2 %>%
@@ -790,7 +805,7 @@ poblaciones_cytometry <- c("klrg1pos_cd28neg" = "KLRG1+CD28-",
 graphs_cytometry_B_PT <- purrr::imap(poblaciones_cytometry, ~ {
   y_range <- range(graphs_B_PT_response2$per[graphs_B_PT_response2$Cells == .y])
   annot_moment <- function(mom, x_pos){
-    p_annot_TILs(p_moment_cyt(.y, mom)$p.value, p_moment_cyt(.y, mom)$p.value_strat,
+    p_annot_line(p_moment_cyt(.y, mom)$p.value, p_moment_cyt(.y, mom)$p.value_strat,
                  y_line = y_range[2] + 0.12 * diff(y_range), y_gap = 0.025 * diff(y_range), y_text = 0.085 * diff(y_range),
                  x_start = x_pos - 0.2, x_end = x_pos + 0.2)}
   cytometry_response_plot(
@@ -817,7 +832,7 @@ graphs_cytometry_change <- purrr::imap(poblaciones_cytometry, ~ {
     title    = NULL,
     y_lab    = paste0("%", .x, "\nlog2(Post-NAT/Basal)")) +
     geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
-    p_annot_TILs(p_change_cyt(.y), NULL,
+    p_annot_line(p_change_cyt(.y), NULL,
                  y_line = y_range[2] + 0.12 * diff(y_range), y_gap = 0.025 * diff(y_range), y_text = 0.085 * diff(y_range)) +
     scale_y_continuous(expand = expansion(mult = c(0.05, 0.22))) +
     scale_x_discrete(labels = c("Non-responders" = "Non-\nresponders", "Responders" = "Responders")) +
