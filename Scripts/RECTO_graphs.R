@@ -581,10 +581,26 @@ TILs_datos_response2 <- recto_DB_response2 %>%
   pivot_longer(!c("codigo_BB", "response"), names_to = "Cells", values_to = "value") %>%
   drop_na(value)
 
-p_labels_TILs <- function(parameter){
-  df_p <- TILs_ajustes_response2 %>% filter(parameter == !!parameter)
-  tibble(x_pos = 1.5,
-         label = paste0("p = ", sprintf("%.3f", df_p$p.value), "\np-adjusted = ", sprintf("%.3f", df_p$p.value_strat)))}
+#Línea horizontal entre Non-responders y Responders y, encima, "p" y "p-adjusted" con la p en cursiva (plotmath).
+#linetype: "dashed" (discontinua) o "solid" (continua)
+#y_line es la altura de la línea, y_gap la separación entre la línea y "p-adjusted" e y_text la separación entre las dos
+#filas de texto (en unidades del eje; para el eje logarítmico se pasan los valores ya transformados y se vuelven
+#a la escala original con trans_inv)
+#x_start y x_end son los extremos de la línea (por defecto de la caja de Non-responders a la de Responders);
+#con p_adj = NULL solo se escribe "p" (gráficos de cambio de citometría). También se usa en la sección de citometría.
+p_annot_TILs <- function(p, p_adj, y_line, y_gap, y_text, trans_inv = identity, linetype = "dashed",
+                         x_start = 1, x_end = 2){
+  x_mid <- (x_start + x_end) / 2
+  label_p <- annotate("text", x = x_mid, y = trans_inv(y_line + y_gap + if (is.null(p_adj)) 0 else y_text), vjust = 0,
+                      parse = TRUE, size = 5, family = "Avenir Next", label = paste0('italic(p)~"= ', sprintf("%.3f", p), '"'))
+  list(
+    annotate("segment", x = x_start, xend = x_end, y = trans_inv(y_line), yend = trans_inv(y_line), linewidth = 0.5, color = "grey20", linetype = linetype),
+    if (!is.null(p_adj)) annotate("text", x = x_mid, y = trans_inv(y_line + y_gap), vjust = 0, parse = TRUE, size = 5, family = "Avenir Next",
+                                  label = paste0('italic(p)*"-adjusted = ', sprintf("%.3f", p_adj), '"')),
+    label_p)}
+
+p_TILs <- function(parameter){
+  TILs_ajustes_response2 %>% filter(parameter == !!parameter)}
 
 
 ##Gráficos de densidades y ratio CD4/CD8-----
@@ -594,33 +610,52 @@ poblaciones_TILs <- c("cd3_density"  = "CD3 density (cells/mm²)",
                       "cd8_density"  = "CD8 density (cells/mm²)",
                       "cd15_density" = "CD15 density (cells/mm²)")
 
-graphs_TILs <- purrr::imap(poblaciones_TILs, ~ cytometry_response_plot(
-  df       = TILs_datos_response2,
-  cells    = .y,
-  x        = "response",
-  per      = "value",
-  p_labels = p_labels_TILs(.y),
-  title    = "",
-  y_lab    = .x) +
-    theme(legend.position = "none"))
+#Sin título (title = NULL, para que no quede el espacio en blanco) y sin leyenda
+graphs_TILs <- purrr::imap(poblaciones_TILs, ~ {
+  y_range <- range(TILs_datos_response2$value[TILs_datos_response2$Cells == .y])
+  cytometry_response_plot(
+    df       = TILs_datos_response2,
+    cells    = .y,
+    x        = "response",
+    per      = "value",
+    p_labels = NULL,
+    title    = NULL,
+    y_lab    = .x) +
+    p_annot_TILs(p_TILs(.y)$p.value, p_TILs(.y)$p.value_strat,
+                 y_line = y_range[2] + 0.12 * diff(y_range), y_gap = 0.025 * diff(y_range), y_text = 0.085 * diff(y_range)) +
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.31))) +
+    theme(legend.position = "none")})
 
 #Ratio CD4/CD8 en escala logarítmica (valores muy asimétricos, máximo ~39)
+y_range_ratio <- log10(range(TILs_datos_response2$value[TILs_datos_response2$Cells == "ratio_CD4_CD8"]))
+
 graphs_TILs$ratio_CD4_CD8 <- cytometry_response_plot(
   df       = TILs_datos_response2,
   cells    = "ratio_CD4_CD8",
   x        = "response",
   per      = "value",
   p_labels = NULL,
-  title    = "",
+  title    = NULL,
   y_lab    = "CD4/CD8 ratio (log scale)") +
-  annotate("text", x = 1.5, y = max(TILs_datos_response2$value[TILs_datos_response2$Cells == "ratio_CD4_CD8"]) * 2,
-           label = p_labels_TILs("ratio_CD4_CD8")$label, size = 5, family = "Avenir Next") +
-  scale_y_log10(expand = expansion(mult = c(0.05, 0.1))) +
+  p_annot_TILs(p_TILs("ratio_CD4_CD8")$p.value, p_TILs("ratio_CD4_CD8")$p.value_strat,
+               y_line = y_range_ratio[2] + 0.12 * diff(y_range_ratio), y_gap = 0.025 * diff(y_range_ratio),
+               y_text = 0.085 * diff(y_range_ratio), trans_inv = function(y) 10^y) +
+  scale_y_log10(expand = expansion(mult = c(0.05, 0.31))) +
   theme(legend.position = "none")
 
 iwalk(graphs_TILs, ~ ggsave(
   here("Analisis", "graphs", "graphs_response2", "CIC_TILs", paste0("TILs_", .y, ".png")), .x,
   width = 5, height = 5.5, dpi = 300, bg = "white"))
+
+#Copias con la leyenda (la misma para todos los gráficos de cajas), para recortarla al montar la figura:
+#horizontal en una línea y vertical en dos líneas
+ggsave(here("Analisis", "graphs", "graphs_response2", "CIC_TILs", "TILs_legend_horizontal.png"),
+       graphs_TILs$cd8_density + theme(legend.position = "bottom", legend.direction = "horizontal"),
+       width = 5, height = 6, dpi = 300, bg = "white")
+
+ggsave(here("Analisis", "graphs", "graphs_response2", "CIC_TILs", "TILs_legend_vertical.png"),
+       graphs_TILs$cd8_density + theme(legend.position = "right", legend.direction = "vertical"),
+       width = 7, height = 5.5, dpi = 300, bg = "white")
 
 
 ##ISB category-----
@@ -655,13 +690,11 @@ ISB_graph_datos <- recto_DB_response2 %>%
 graph_ISB_category <- ggplot(ISB_graph_datos, aes(x = response, y = per, fill = ISB_category)) +
   geom_col(width = 0.75, color = "grey30", linewidth = 0.4) +
   geom_text(aes(label = paste0(sprintf("%.1f", per), "% (n = ", n, ")")), position = position_stack(vjust = 0.5), size = 4.2, family = "Avenir Next") +
-  annotate("text", x = 1.5, y = 112,
-           label = paste0("p = ", sprintf("%.3f", ISB_p_response2), "\np-adjusted = ", sprintf("%.3f", ISB_cmh_response2$p.value)),
-           size = 5, family = "Avenir Next") +
+  p_annot_TILs(ISB_p_response2, ISB_cmh_response2$p.value, y_line = 104, y_gap = 2.5, y_text = 7) +
   scale_fill_manual(values = c("ISB low" = "#C6DBEF", "ISB intermediate" = "#6BAED6", "ISB high" = "#08519C"),
                     breaks = c("ISB low", "ISB intermediate", "ISB high"),
                     labels = c(expression(IS[B]~low), expression(IS[B]~intermediate), expression(IS[B]~high))) +
-  scale_y_continuous(breaks = seq(0, 100, 25), limits = c(0, 120), expand = expansion(mult = c(0, 0.02))) +
+  scale_y_continuous(breaks = seq(0, 100, 25), limits = c(0, 122), expand = expansion(mult = c(0, 0.02))) +
   labs(x = "", y = expression(bold(IS[B]~"category (% of patients)"))) +
   theme_classic() +
   theme(
@@ -670,11 +703,20 @@ graph_ISB_category <- ggplot(ISB_graph_datos, aes(x = response, y = per, fill = 
     axis.title      = element_text(family = "Avenir Next", size = 15, face = "bold"),
     legend.text     = element_text(family = "Avenir Next", size = 13),
     legend.title    = element_blank(),
-    legend.position = "bottom")
+    legend.position = "none")
 
 ggsave(here("Analisis", "graphs", "graphs_response2", "CIC_TILs", "TILs_ISB_category.png"),
        graph_ISB_category,
-       width = 5, height = 6, dpi = 300, bg = "white")
+       width = 5, height = 5.5, dpi = 300, bg = "white")
+
+#Copias con la leyenda, para recortarla al montar la figura: horizontal en una línea y vertical
+ggsave(here("Analisis", "graphs", "graphs_response2", "CIC_TILs", "TILs_ISB_category_legend_horizontal.png"),
+       graph_ISB_category + theme(legend.position = "bottom", legend.direction = "horizontal"),
+       width = 6, height = 6, dpi = 300, bg = "white")
+
+ggsave(here("Analisis", "graphs", "graphs_response2", "CIC_TILs", "TILs_ISB_category_legend_vertical.png"),
+       graph_ISB_category + theme(legend.position = "right", legend.direction = "vertical"),
+       width = 7.5, height = 5.5, dpi = 300, bg = "white")
 
 
 #Cytometry - Response2-----
@@ -726,19 +768,17 @@ citometria_cambios_BvsPT_response2 <- changes_BvsPT_response2 %>%
   unnest(test) %>%
   select(Cells, p.value)
 
-p_labels_moment_cyt <- function(cells){
-  cytometry_wilcox_response2 %>%
-    filter(Cells == cells) %>%
-    mutate(x_pos = if_else(moment == "Basal", 1, 2),
-           label = paste0("p = ", sprintf("%.3f", p.value), "\np-adjusted = ", sprintf("%.3f", p.value_strat))) %>%
-    select(x_pos, label)}
+p_moment_cyt <- function(cells, mom){
+  cytometry_wilcox_response2 %>% filter(Cells == cells, moment == mom)}
 
-p_labels_change_cyt <- function(cells){
-  tibble(x_pos = 1.5,
-         label = paste0("p = ", sprintf("%.3f", citometria_cambios_BvsPT_response2$p.value[citometria_cambios_BvsPT_response2$Cells == cells])))}
+p_change_cyt <- function(cells){
+  citometria_cambios_BvsPT_response2$p.value[citometria_cambios_BvsPT_response2$Cells == cells]}
 
 
 ##Gráficos basal/post-NAT y cambio log2(Post-NAT/Basal)-----
+#Sin título ni leyenda (la leyenda se recorta de TILs_legend_horizontal/vertical.png de CIC_TILs)
+#Línea discontinua entre Non-responders y Responders con "p" en cursiva encima (p_annot_TILs, sección de TILs);
+#en basal/post-NAT una línea en cada momento, entre los centros de las dos cajas (position_dodge 0.8 -> +-0.2)
 
 graphs_B_PT_response2 <- cytometry_B_PT_response2 %>%
   mutate(moment = factor(moment, levels = c("Basal", "Post_NAT"), labels = c("Basal", "Post-NAT")))
@@ -747,28 +787,41 @@ poblaciones_cytometry <- c("klrg1pos_cd28neg" = "KLRG1+CD28-",
                            "klrg1neg_cd28pos" = "KLRG1-CD28+",
                            "cd11pos_pdl1pos"  = "CD11b+PDL1+")
 
-graphs_cytometry_B_PT <- purrr::imap(poblaciones_cytometry, ~ cytometry_response_plot(
-  df       = graphs_B_PT_response2,
-  cells    = .y,
-  x        = "moment",
-  per      = "per",
-  p_labels = p_labels_moment_cyt(.y),
-  title    = .x,
-  y_lab    = paste0("%", .x, " \n(from single viable cells)")) +
-    theme(legend.position = "top"))
+graphs_cytometry_B_PT <- purrr::imap(poblaciones_cytometry, ~ {
+  y_range <- range(graphs_B_PT_response2$per[graphs_B_PT_response2$Cells == .y])
+  annot_moment <- function(mom, x_pos){
+    p_annot_TILs(p_moment_cyt(.y, mom)$p.value, p_moment_cyt(.y, mom)$p.value_strat,
+                 y_line = y_range[2] + 0.12 * diff(y_range), y_gap = 0.025 * diff(y_range), y_text = 0.085 * diff(y_range),
+                 x_start = x_pos - 0.2, x_end = x_pos + 0.2)}
+  cytometry_response_plot(
+    df       = graphs_B_PT_response2,
+    cells    = .y,
+    x        = "moment",
+    per      = "per",
+    p_labels = NULL,
+    title    = NULL,
+    y_lab    = paste0("%", .x, " \n(from single viable cells)")) +
+    annot_moment("Basal", 1) +
+    annot_moment("Post_NAT", 2) +
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.31))) +
+    theme(legend.position = "none")})
 
-graphs_cytometry_change <- purrr::imap(poblaciones_cytometry, ~ cytometry_response_plot(
-  df       = changes_BvsPT_response2,
-  cells    = .y,
-  x        = "response",
-  per      = "log2_ratio",
-  p_labels = p_labels_change_cyt(.y),
-  title    = paste(.x, "change"),
-  y_lab    = paste0("%", .x, "\nlog2(Post-NAT/Basal)")) +
+graphs_cytometry_change <- purrr::imap(poblaciones_cytometry, ~ {
+  y_range <- range(changes_BvsPT_response2$log2_ratio[changes_BvsPT_response2$Cells == .y])
+  cytometry_response_plot(
+    df       = changes_BvsPT_response2,
+    cells    = .y,
+    x        = "response",
+    per      = "log2_ratio",
+    p_labels = NULL,
+    title    = NULL,
+    y_lab    = paste0("%", .x, "\nlog2(Post-NAT/Basal)")) +
     geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
+    p_annot_TILs(p_change_cyt(.y), NULL,
+                 y_line = y_range[2] + 0.12 * diff(y_range), y_gap = 0.025 * diff(y_range), y_text = 0.085 * diff(y_range)) +
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.22))) +
     scale_x_discrete(labels = c("Non-responders" = "Non-\nresponders", "Responders" = "Responders")) +
-    theme(legend.position = "none",
-          plot.title.position = "plot"))
+    theme(legend.position = "none")})
 
 iwalk(graphs_cytometry_B_PT, ~ ggsave(
   here("Analisis", "graphs", "graphs_response2", "cytometry", paste0("cytometry_", .y, "_basal_postNAT.png")), .x,
