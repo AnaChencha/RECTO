@@ -352,6 +352,10 @@ ancombc2_genus_basal_batch_response2 <- readRDS(
   here("Datasets_response2", "ancombc2_genus_basal_batch.rds"))
 ancombc2_genus_pre_surgery_batch_response2 <- readRDS(
   here("Datasets_response2", "ancombc2_genus_pre_surgery_batch.rds"))
+ancombc2_df_genus_basal_batch_response2 <- readRDS(
+  here("Datasets_response2", "ancombc2_df_genus_basal_batch.rds"))
+ancombc2_df_genus_pre_surgery_batch_response2 <- readRDS(
+  here("Datasets_response2", "ancombc2_df_genus_pre_surgery_batch.rds"))
 
 
 ##LFC ANCOM-BC2 - géneros significativos ajustando por sexo y por sexo + batch-----
@@ -371,8 +375,11 @@ ggsave(here("Analisis", "graphs", "graphs_response2", "LFC_ANCOMBC2_sex_batch_po
 
 dir.create(here("Analisis", "graphs", "graphs_response2", "microbiome"), showWarnings = FALSE, recursive = TRUE)
 
-ancombc2_lfc_graph_batch_only_basal <- ancombc2_lfc_graph_batch(ancombc2_genus_basal_response2, ancombc2_genus_basal_batch_response2, ps_genus_basal_response2, model = "batch", title = "Basal")
-ancombc2_lfc_graph_batch_only_pre_surgery <- ancombc2_lfc_graph_batch(ancombc2_genus_pre_surgery_response2, ancombc2_genus_pre_surgery_batch_response2, ps_genus_pre_surgery_response2, model = "batch", title = "Post-NAT")
+#Nombres de los géneros: negrita si la prevalencia (presencia > 0) difiere entre grupos (Fisher p < 0.05) y rojo si el LFC
+#y la prevalencia son discordantes (como las columnas "Fisher p (prevalence)" y "LFC vs prevalence" de las tablas de
+#ANCOM-BC2 ajustado por sexo + batch del informe)
+ancombc2_lfc_graph_batch_only_basal <- ancombc2_lfc_graph_batch(ancombc2_genus_basal_response2, ancombc2_genus_basal_batch_response2, ps_genus_basal_response2, model = "batch", df_sig = ancombc2_df_genus_basal_batch_response2, title = "Basal")
+ancombc2_lfc_graph_batch_only_pre_surgery <- ancombc2_lfc_graph_batch(ancombc2_genus_pre_surgery_response2, ancombc2_genus_pre_surgery_batch_response2, ps_genus_pre_surgery_response2, model = "batch", df_sig = ancombc2_df_genus_pre_surgery_batch_response2, title = "Post-NAT")
 
 ggsave(here("Analisis", "graphs", "graphs_response2", "microbiome", "LFC_ANCOMBC2_batch_basal.png"),
        ancombc2_lfc_graph_batch_only_basal,
@@ -578,8 +585,9 @@ iwalk(graphs_alpha_change, ~ ggsave(
 #ajustado por sexo + batch ("PERMANOVA adjusted", test marginal; análisis principal), mismo código y semilla que el chunk
 #Diversity-sensitivity-batch del informe. Subtítulo en cursiva y en negro
 #Cambio: distancia entre la muestra basal y la post-NAT de cada paciente (como plot_paired_distance), con el formato de
-#los gráficos de citometría: p - Wilcoxon (línea discontinua, p_annot_line) y PERMANOVA pareado (basal vs post-NAT,
-#permutaciones dentro de cada paciente) en el subtítulo, en cursiva y en negro
+#los gráficos de citometría (sin título ni subtítulo, para que las cajas queden alineadas con las de citometría):
+#p - Wilcoxon (línea discontinua, p_annot_line). El PERMANOVA pareado (basal vs post-NAT, permutaciones dentro de
+#cada paciente) no se muestra en el gráfico (va en el pie de figura); se imprime en la consola (p_paired_beta_response2)
 
 metricas_beta <- c("Jaccard"     = "Jaccard distance",
                    "Bray_Curtis" = "Bray Curtis distance",
@@ -664,10 +672,11 @@ graphs_beta_change <- purrr::imap(metricas_beta, ~ {
                  y_line = y_range[2] + 0.12 * diff(y_range), y_gap = 0.025 * diff(y_range), y_text = 0.085 * diff(y_range)) +
     scale_y_continuous(expand = expansion(mult = c(0.05, 0.25))) +
     scale_x_discrete(labels = c("Non-responders" = "Non-\nresponders", "Responders" = "Responders")) +
-    labs(subtitle = paste0("Paired PERMANOVA\n(basal vs post-NAT), p = ", sprintf("%.3f", beta_change_response2[[.y]]$p_paired))) +
-    subtitulo_negro +
-    theme(legend.position = "none",
-          plot.subtitle = element_text(size = 13))})
+    theme(legend.position = "none")})
+
+#p del PERMANOVA pareado (basal vs post-NAT) de cada métrica, para el pie de figura
+p_paired_beta_response2 <- purrr::map_dbl(beta_change_response2, "p_paired")
+p_paired_beta_response2
 
 iwalk(graphs_beta_change, ~ ggsave(
   here("Analisis", "graphs", "graphs_response2", "microbiome", paste0("beta_", .y, "_change.png")), .x,

@@ -2255,7 +2255,7 @@ ancombc2_batch_table <- function(ancom_sex, ancom_batch, ps, rank = "Genus", tar
 #model = "both": taxones significativos (diff) en los dos modelos (sexo y sexo + batch); se muestra el LFC del modelo ajustado por sexo + batch
 #model = "batch": taxones significativos en el modelo ajustado por sexo + batch; se muestra su LFC
 #Ordenados por LFC: primero los positivos (el mayor arriba) y después los negativos
-ancombc2_lfc_graph_batch <- function(ancom_sex, ancom_batch, ps, model = "both", rank = "Genus", target = "responseResponders", title = "") {
+ancombc2_lfc_graph_batch <- function(ancom_sex, ancom_batch, ps, model = "both", rank = "Genus", target = "responseResponders", df_sig = NULL, group = "response", title = "") {
 
   tax_df <- data.frame(tax_table(ps)) %>%
     rownames_to_column("taxon") %>%
@@ -2278,6 +2278,32 @@ ancombc2_lfc_graph_batch <- function(ancom_sex, ancom_batch, ps, model = "both",
       mutate(LFC = lfc_batch)
     subtitle_text <- "Significant adjusting by sex + batch"}
 
+  #Con df_sig (process_ancombc2 del modelo sexo + batch): mismo cálculo que ancombc2_lfc_table.
+  #Negrita: prevalencia (presencia > 0) distinta entre grupos (Fisher p < 0.05)
+  #Rojo: LFC y prevalencia discordantes (el grupo enriquecido según el LFC no es el de mayor prevalencia)
+  if (!is.null(df_sig)) {
+    prev_cols <- grep("^Prev_Pct_", colnames(df_sig), value = TRUE)
+    grupos <- str_remove(prev_cols, "^Prev_Pct_")
+    sd_ps <- data.frame(sample_data(ps))
+    otu_ps <- as(otu_table(ps), "matrix")
+    if (!taxa_are_rows(ps)) otu_ps <- t(otu_ps)
+    taxon_ps <- as.character(tax_table(ps)[, rank])
+    prev_df <- df_sig %>%
+      filter(!is.na(LFC)) %>%
+      mutate(
+        enriched_group = str_remove(Biomarker_Status, "^Enriched in "),
+        prev_enriched = ifelse(enriched_group == grupos[1], .data[[prev_cols[1]]], .data[[prev_cols[2]]]),
+        prev_other    = ifelse(enriched_group == grupos[1], .data[[prev_cols[2]]], .data[[prev_cols[1]]]),
+        concordance   = ifelse(prev_enriched >= prev_other, "Concordant", "Discordant"),
+        fisher_p = map_dbl(Taxon, function(tx) {
+          presente <- colSums(otu_ps[taxon_ps %in% tx, , drop = FALSE]) > 0
+          grupo <- sd_ps[colnames(otu_ps), group]
+          keep <- grupo %in% grupos
+          tabla <- table(factor(grupo[keep], levels = grupos), factor(presente[keep], levels = c(FALSE, TRUE)))
+          fisher.test(tabla)$p.value})) %>%
+      select(Taxon, concordance, fisher_p)
+    df_plot <- df_plot %>% left_join(prev_df, by = "Taxon")}
+
   df_plot <- df_plot %>%
     arrange(LFC) %>%
     mutate(
@@ -2287,7 +2313,7 @@ ancombc2_lfc_graph_batch <- function(ancom_sex, ancom_batch, ps, model = "both",
   if (nrow(df_plot) == 0) {
     return(ggplot() + theme_void() + labs(subtitle = "No statistically significant results"))}
 
-  ggplot(df_plot, aes(x = Taxon, y = LFC, fill = direct)) +
+  lfc_plot <- ggplot(df_plot, aes(x = Taxon, y = LFC, fill = direct)) +
     geom_bar(stat = "identity", width = 0.65, color = "black", alpha = 0.85) +
     geom_hline(yintercept = 0, linetype = "dashed", color = "grey40", linewidth = 0.4) +
     coord_flip() +
@@ -2307,7 +2333,19 @@ ancombc2_lfc_graph_batch <- function(ancom_sex, ancom_batch, ps, model = "both",
       axis.text.y     = element_text(family = "Avenir Next", face = "italic", size = 9, color = "black"),
       legend.title    = element_text(family = "Avenir Next", face = "bold", size = 9),
       legend.text     = element_text(family = "Avenir Next", size = 8),
-      legend.position = "bottom")}
+      legend.position = "bottom")
+
+  if (!is.null(df_sig)) {
+    #Etiquetas en HTML (ggtext): cursiva siempre, negrita si Fisher p < 0.05, rojo si es discordante
+    etiquetas <- df_plot %>%
+      mutate(label = paste0("<i>", Taxon, "</i>"),
+             label = ifelse(!is.na(fisher_p) & fisher_p < 0.05, paste0("<b>", label, "</b>"), label),
+             label = ifelse(!is.na(concordance) & concordance == "Discordant", paste0("<span style='color:#D7191C'>", label, "</span>"), label))
+    lfc_plot <- lfc_plot +
+      scale_x_discrete(labels = setNames(etiquetas$label, as.character(etiquetas$Taxon))) +
+      theme(axis.text.y = ggtext::element_markdown(family = "Avenir Next", face = "plain", size = 9, color = "black"))}
+
+  return(lfc_plot)}
 
 
 
