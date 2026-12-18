@@ -573,6 +573,107 @@ iwalk(graphs_alpha_change, ~ ggsave(
   width = 3.5, height = 5.5, dpi = 300, bg = "white"))
 
 
+##Diversidad beta (ASVs, rarefacción a 92.637 lecturas)-----
+#PCoA basal y post-NAT: mismo gráfico que plot_pcoa del informe, con R² y p del PERMANOVA sin ajustar ("PERMANOVA") y
+#ajustado por sexo + batch ("PERMANOVA adjusted", test marginal; análisis principal), mismo código y semilla que el chunk
+#Diversity-sensitivity-batch del informe. Subtítulo en cursiva y en negro
+#Cambio: distancia entre la muestra basal y la post-NAT de cada paciente (como plot_paired_distance), con el formato de
+#los gráficos de citometría: p - Wilcoxon (línea discontinua, p_annot_line) y PERMANOVA pareado (basal vs post-NAT,
+#permutaciones dentro de cada paciente) en el subtítulo, en cursiva y en negro
+
+metricas_beta <- c("Jaccard"     = "Jaccard distance",
+                   "Bray_Curtis" = "Bray Curtis distance",
+                   "wUniFrac"    = "Unifrac weighted",
+                   "uUniFrac"    = "Unifrac unweighted")
+
+matriz_beta <- function(metric, ps){
+  switch(metric,
+         "Jaccard"     = beta_diversity_jaccard_matrix_R(ps),
+         "Bray_Curtis" = beta_diversity_bray_curtis_matrix_R(ps),
+         "wUniFrac"    = filogenetic_diversity_unifrac_matrix_R(ps, method = "wunifrac"),
+         "uUniFrac"    = filogenetic_diversity_unifrac_matrix_R(ps, method = "unifrac"))}
+
+subtitulo_negro <- theme(plot.subtitle = element_text(family = "Avenir Next", face = "italic", size = 10, hjust = 0.5, colour = "black"))
+
+ps_beta_response2 <- list(basal = ps_ASVs_basal_rarefied_response2, postNAT = ps_ASVs_pre_surgery_rarefied_response2)
+momentos_beta <- c(basal = "Basal", postNAT = "Post-NAT")
+
+graphs_beta_PCoA <- list()
+for (metric in names(metricas_beta)) {
+  for (mom in names(ps_beta_response2)) {
+    beta_matrix <- matriz_beta(metric, ps_beta_response2[[mom]])
+    metadata_beta <- data.frame(sample_data(ps_beta_response2[[mom]]))[labels(beta_matrix$matrix), ] %>%
+      mutate(Batch = factor(Batch))
+    matriz_permanova <- beta_matrix$matrix
+    set.seed(123)
+    permanova_unadjusted <- adonis2(matriz_permanova ~ response, data = metadata_beta)
+    set.seed(123)
+    permanova_sex_batch <- adonis2(matriz_permanova ~ Sex + Batch + response, data = metadata_beta, by = "margin")
+    subtitulo_beta <- paste0("PERMANOVA, R² = ", sprintf("%.3f", permanova_unadjusted[1, "R2"]),
+                             ", p = ", sprintf("%.3f", permanova_unadjusted[1, "Pr(>F)"]),
+                             "\nPERMANOVA adjusted, R² = ", sprintf("%.3f", permanova_sex_batch["response", "R2"]),
+                             ", p = ", sprintf("%.3f", permanova_sex_batch["response", "Pr(>F)"]))
+    graphs_beta_PCoA[[paste0(metric, "_", mom)]] <- plot_pcoa(
+      beta_diversity_matrix = beta_matrix,
+      ps = ps_beta_response2[[mom]],
+      title = paste0(metricas_beta[[metric]], " - ", momentos_beta[[mom]])) +
+      labs(subtitle = subtitulo_beta) +
+      subtitulo_negro}}
+
+iwalk(graphs_beta_PCoA, ~ ggsave(
+  here("Analisis", "graphs", "graphs_response2", "microbiome", paste0("beta_", .y, ".png")), .x,
+  width = 5, height = 5, dpi = 300, bg = "white"))
+
+#Cambio: distancia basal - post-NAT de cada paciente (mismo código que plot_paired_distance)
+beta_change_response2 <- purrr::imap(metricas_beta, ~ {
+  beta_matrix <- matriz_beta(.y, ps_ASVs_paired_rarefied_response2)
+  distance_matrix <- as.matrix(beta_matrix$matrix)
+  df <- tibble(sample = rownames(distance_matrix)) %>%
+    left_join(data.frame(sample_data(ps_ASVs_paired_rarefied_response2)) %>% rownames_to_column("sample"), by = "sample") %>%
+    drop_na(response) %>%
+    column_to_rownames("sample")
+  df_clean <- as.dist(distance_matrix[rownames(df), rownames(df)])
+  set.seed(123)
+  p_paired <- adonis2(df_clean ~ moment, data = df, strata = df$patient_id)[1, "Pr(>F)"]
+  df_distance <- df %>%
+    rownames_to_column("sample") %>%
+    group_by(patient_id) %>%
+    filter(n_distinct(moment) == 2) %>%
+    summarize(
+      distance = distance_matrix[sample[moment == "basal"], sample[moment == "pre_surgery"]],
+      response = dplyr::first(response),
+      .groups = "drop") %>%
+    mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+           Cells = .y)
+  list(df = df_distance,
+       p_paired = p_paired,
+       p_wilcox = wilcox.test(distance ~ response, data = df_distance)$p.value)})
+
+graphs_beta_change <- purrr::imap(metricas_beta, ~ {
+  df_distance <- beta_change_response2[[.y]]$df
+  y_range <- range(df_distance$distance, na.rm = TRUE)
+  cytometry_response_plot(
+    df       = df_distance,
+    cells    = .y,
+    x        = "response",
+    per      = "distance",
+    p_labels = NULL,
+    title    = NULL,
+    y_lab    = paste0(.x, "\n(basal vs post-NAT)")) +
+    p_annot_line(beta_change_response2[[.y]]$p_wilcox, NULL,
+                 y_line = y_range[2] + 0.12 * diff(y_range), y_gap = 0.025 * diff(y_range), y_text = 0.085 * diff(y_range)) +
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.25))) +
+    scale_x_discrete(labels = c("Non-responders" = "Non-\nresponders", "Responders" = "Responders")) +
+    labs(subtitle = paste0("Paired PERMANOVA\n(basal vs post-NAT), p = ", sprintf("%.3f", beta_change_response2[[.y]]$p_paired))) +
+    subtitulo_negro +
+    theme(legend.position = "none",
+          plot.subtitle = element_text(size = 13))})
+
+iwalk(graphs_beta_change, ~ ggsave(
+  here("Analisis", "graphs", "graphs_response2", "microbiome", paste0("beta_", .y, "_change.png")), .x,
+  width = 3.5, height = 5.5, dpi = 300, bg = "white"))
+
+
 #TILs - Response2-----
 #(misma agrupación, datos y tests que en RECTO_report_response2.qmd)
 #p - Wilcoxon; p-adjusted - Wilcoxon estratificado por sexo (coin, 10.000 permutaciones)
