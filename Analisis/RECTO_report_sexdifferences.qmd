@@ -57,6 +57,12 @@ ps_ASVs_pre_surgery <- readRDS(
   here("Datasets", "ps_ASVs_pre_surgery.rds"))
 ps_ASVs_paired <- readRDS(
   here("Datasets", "ps_ASVs_paired.rds"))
+ps_ASVs_basal_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_basal_rarefied.rds"))
+ps_ASVs_pre_surgery_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_pre_surgery_rarefied.rds"))
+ps_ASVs_paired_rarefied <- readRDS(
+  here("Datasets", "ps_ASVs_paired_rarefied.rds"))
 
 
 ps_specie_basal <- readRDS(
@@ -203,244 +209,127 @@ Table_TILs
 
 ## Alpha diversity
 
-**Specie basal**
+Alpha and beta diversity were calculated at ASV level, with the ASV table rarefied to 92,637 reads (the same data used in RECTO_report_response2).
+
+**ASVs basal**
 
 ```{r}
-#| label: Alpha-diversity-specie-basal-sex
+#| label: Alpha-diversity-ASVs-basal-sex
 
 plot_alpha_diversity(
-  physeq = ps_specie_basal,
+  physeq = ps_ASVs_basal_rarefied,
   x_var = "Sex",
   comparisons = my_comparisons_2
 )
 ```
 
 ```{r}
-#| label: tbl-Alpha-diversity-specie-basal-sex
-#| tbl-cap: Alpha diversity by sex (Specie basal). Median (Q1, Q3), Wilcoxon rank-sum test
+#| label: tbl-Alpha-diversity-ASVs-basal-sex
+#| tbl-cap: Alpha diversity by sex (ASVs basal, rarefied). Median (Q1, Q3), Wilcoxon rank-sum test
 
 table_alpha_diversity(
-  physeq = ps_specie_basal,
+  physeq = ps_ASVs_basal_rarefied,
   x_var = "Sex"
 )
 ```
 
 
-**Specie pre-surgery**
+**ASVs pre-surgery**
 
 ```{r}
-#| label: Alpha-diversity-specie-pre-surgery-sex
+#| label: Alpha-diversity-ASVs-pre-surgery-sex
 
 plot_alpha_diversity(
-  physeq = ps_specie_pre_surgery,
+  physeq = ps_ASVs_pre_surgery_rarefied,
   x_var = "Sex",
   comparisons = my_comparisons_2
 )
 ```
 
 ```{r}
-#| label: tbl-Alpha-diversity-specie-pre-surgery-sex
-#| tbl-cap: Alpha diversity by sex (Specie pre-surgery). Median (Q1, Q3), Wilcoxon rank-sum test
+#| label: tbl-Alpha-diversity-ASVs-pre-surgery-sex
+#| tbl-cap: Alpha diversity by sex (ASVs pre-surgery, rarefied). Median (Q1, Q3), Wilcoxon rank-sum test
 
 table_alpha_diversity(
-  physeq = ps_specie_pre_surgery,
+  physeq = ps_ASVs_pre_surgery_rarefied,
   x_var = "Sex"
 )
 ```
 
-**Specie change (Post-NAT - Basal)**
+**ASVs change (Post-NAT - Basal)**
 
 ```{r}
-#| label: tbl-Alpha-diversity-specie-change-sex
-#| tbl-cap: Change of alpha diversity between basal and post-NAT by sex (Specie, patients with paired samples). Chao1 and InvSimpson - log2(Post-NAT / Basal); Shannon and Simpson - Post-NAT - Basal. Median (Q1, Q3), Wilcoxon rank-sum test
+#| label: tbl-Alpha-diversity-ASVs-change-sex
+#| tbl-cap: Change of alpha diversity between basal and post-NAT by sex (ASVs rarefied, patients with paired samples). Chao1 and InvSimpson - log2(Post-NAT / Basal); Shannon and Simpson - Post-NAT - Basal. Median (Q1, Q3), Wilcoxon rank-sum test
 
 table_alpha_diversity_change(
-  physeq = ps_specie_paired,
-  x_var = "Sex"
-)
-```
-
-**Genus basal**
-
-```{r}
-#| label: Alpha-diversity-genus-basal-sex
-
-plot_alpha_diversity(
-  physeq = ps_genus_basal,
-  x_var = "Sex",
-  comparisons = my_comparisons_2
-)
-```
-
-```{r}
-#| label: tbl-Alpha-diversity-genus-basal-sex
-#| tbl-cap: Alpha diversity by sex (Genus basal). Median (Q1, Q3), Wilcoxon rank-sum test
-
-table_alpha_diversity(
-  physeq = ps_genus_basal,
-  x_var = "Sex"
-)
-```
-
-**Genus pre-surgery**
-
-```{r}
-#| label: Alpha-diversity-genus-pre-surgery-sex
-
-plot_alpha_diversity(
-  physeq = ps_genus_pre_surgery,
-  x_var = "Sex",
-  comparisons = my_comparisons_2
-)
-```
-
-```{r}
-#| label: tbl-Alpha-diversity-genus-pre-surgery-sex
-#| tbl-cap: Alpha diversity by sex (Genus pre-surgery). Median (Q1, Q3), Wilcoxon rank-sum test
-
-table_alpha_diversity(
-  physeq = ps_genus_pre_surgery,
-  x_var = "Sex"
-)
-```
-
-**Genus change (Post-NAT - Basal)**
-
-```{r}
-#| label: tbl-Alpha-diversity-genus-change-sex
-#| tbl-cap: Change of alpha diversity between basal and post-NAT by sex (Genus, patients with paired samples). Chao1 and InvSimpson - log2(Post-NAT / Basal); Shannon and Simpson - Post-NAT - Basal. Median (Q1, Q3), Wilcoxon rank-sum test
-
-table_alpha_diversity_change(
-  physeq = ps_genus_paired,
+  physeq = ps_ASVs_paired_rarefied,
   x_var = "Sex"
 )
 ```
 
 ## Beta diversity
 
-**Specie basal**
+**ASVs basal**
 
 ```{r}
-beta_bray_basal_sexo <- beta_diversity_bray_curtis_matrix_R(ps_specie_basal)
+beta_bray_basal_ASVs_sexo <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_basal_rarefied)
 
 
-beta_jaccard_basal_sexo <- beta_diversity_jaccard_matrix_R(ps_specie_basal)  
+beta_jaccard_basal_ASVs_sexo <- beta_diversity_jaccard_matrix_R(ps_ASVs_basal_rarefied)  
 
 
-beta_wunifrac_basal_sexo <- beta_diversity_unifrac_matrix_R(ps_specie_basal, method = "wunifrac")
+beta_wunifrac_basal_ASVs_sexo <- beta_diversity_unifrac_matrix_R(ps_ASVs_basal_rarefied, method = "wunifrac")
 
 
-beta_unifrac_basal_sexo <- beta_diversity_unifrac_matrix_R(ps_specie_basal, method = "unifrac")
+beta_unifrac_basal_ASVs_sexo <- beta_diversity_unifrac_matrix_R(ps_ASVs_basal_rarefied, method = "unifrac")
 ```
 
 ```{r}
-#| label: Beta-diversity-specie-basal-sex
+#| label: Beta-diversity-ASVs-basal-sex
 #| fig-width: 10
 #| fig-height: 10
 
-plot_bray_basal_sex <- plot_pcoa_sex(beta_bray_basal_sexo, ps_specie_basal, title = "Bray-curtis distance")
+plot_bray_basal_ASVs_sex <- plot_pcoa_sex(beta_bray_basal_ASVs_sexo, ps_ASVs_basal_rarefied, title = "Bray-curtis distance")
 
-plot_jaccard_basal_sex <- plot_pcoa_sex(beta_jaccard_basal_sexo, ps_specie_basal, title = "Jaccard distance")
+plot_jaccard_basal_ASVs_sex <- plot_pcoa_sex(beta_jaccard_basal_ASVs_sexo, ps_ASVs_basal_rarefied, title = "Jaccard distance")
 
-plot_wunifrac_basal_sex <- plot_pcoa_sex(beta_wunifrac_basal_sexo, ps_specie_basal, title = "Weighted Unifrac distance")
+plot_wunifrac_basal_ASVs_sex <- plot_pcoa_sex(beta_wunifrac_basal_ASVs_sexo, ps_ASVs_basal_rarefied, title = "Weighted Unifrac distance")
 
-plot_unifrac_basal_sex <- plot_pcoa_sex(beta_unifrac_basal_sexo, ps_specie_basal, title = "Unweighted Unifrac distance")
+plot_unifrac_basal_ASVs_sex <- plot_pcoa_sex(beta_unifrac_basal_ASVs_sexo, ps_ASVs_basal_rarefied, title = "Unweighted Unifrac distance")
 
-(plot_bray_basal_sex | plot_jaccard_basal_sex) / (plot_wunifrac_basal_sex | plot_unifrac_basal_sex)
+(plot_bray_basal_ASVs_sex | plot_jaccard_basal_ASVs_sex) / (plot_wunifrac_basal_ASVs_sex | plot_unifrac_basal_ASVs_sex)
 ```
 
-
-**Specie pre-surgery**
+**ASVs pre-surgery**
 
 ```{r}
-beta_bray_pre_surgery_sexo <- beta_diversity_bray_curtis_matrix_R(ps_specie_pre_surgery)
+beta_bray_pre_surgery_ASVs_sexo <- beta_diversity_bray_curtis_matrix_R(ps_ASVs_pre_surgery_rarefied)
 
 
-beta_jaccard_pre_surgery_sexo <- beta_diversity_jaccard_matrix_R(ps_specie_pre_surgery)  
+beta_jaccard_pre_surgery_ASVs_sexo <- beta_diversity_jaccard_matrix_R(ps_ASVs_pre_surgery_rarefied)  
 
 
-beta_wunifrac_pre_surgery_sexo <- beta_diversity_unifrac_matrix_R(ps_specie_pre_surgery, method = "wunifrac")
+beta_wunifrac_pre_surgery_ASVs_sexo <- beta_diversity_unifrac_matrix_R(ps_ASVs_pre_surgery_rarefied, method = "wunifrac")
 
 
-beta_unifrac_pre_surgery_sexo <- beta_diversity_unifrac_matrix_R(ps_specie_pre_surgery, method = "unifrac")
+beta_unifrac_pre_surgery_ASVs_sexo <- beta_diversity_unifrac_matrix_R(ps_ASVs_pre_surgery_rarefied, method = "unifrac")
 ```
 
 ```{r}
-#| label: Beta-diversity-specie-pre-surgery-sex 
+#| label: Beta-diversity-ASVs-pre-surgery-sex
 #| fig-width: 10
 #| fig-height: 10
 
-plot_bray_pre_surgery_sex <- plot_pcoa_sex(beta_bray_pre_surgery_sexo, ps_specie_pre_surgery, title = "Bray-curtis distance")
+plot_bray_pre_surgery_ASVs_sex <- plot_pcoa_sex(beta_bray_pre_surgery_ASVs_sexo, ps_ASVs_pre_surgery_rarefied, title = "Bray-curtis distance")
 
-plot_jaccard_pre_surgery_sex <- plot_pcoa_sex(beta_jaccard_pre_surgery_sexo, ps_specie_pre_surgery, title = "Jaccard distance")
+plot_jaccard_pre_surgery_ASVs_sex <- plot_pcoa_sex(beta_jaccard_pre_surgery_ASVs_sexo, ps_ASVs_pre_surgery_rarefied, title = "Jaccard distance")
 
-plot_wunifrac_pre_surgery_sex <- plot_pcoa_sex(beta_wunifrac_pre_surgery_sexo, ps_specie_pre_surgery, title = "Weighted Unifrac distance")
+plot_wunifrac_pre_surgery_ASVs_sex <- plot_pcoa_sex(beta_wunifrac_pre_surgery_ASVs_sexo, ps_ASVs_pre_surgery_rarefied, title = "Weighted Unifrac distance")
 
-plot_unifrac_pre_surgery_sex <- plot_pcoa_sex(beta_unifrac_pre_surgery_sexo, ps_specie_pre_surgery, title = "Unweighted Unifrac distance")
+plot_unifrac_pre_surgery_ASVs_sex <- plot_pcoa_sex(beta_unifrac_pre_surgery_ASVs_sexo, ps_ASVs_pre_surgery_rarefied, title = "Unweighted Unifrac distance")
 
-(plot_bray_pre_surgery_sex | plot_jaccard_pre_surgery_sex) / (plot_wunifrac_pre_surgery_sex | plot_unifrac_pre_surgery_sex)
-```
-
-**Genus basal**
-
-```{r}
-beta_bray_basal_genus_sexo <- beta_diversity_bray_curtis_matrix_R(ps_genus_basal)
-
-
-beta_jaccard_basal_genus_sexo <- beta_diversity_jaccard_matrix_R(ps_genus_basal)  
-
-
-beta_wunifrac_basal_genus_sexo <- beta_diversity_unifrac_matrix_R(ps_genus_basal, method = "wunifrac")
-
-
-beta_unifrac_basal_genus_sexo <- beta_diversity_unifrac_matrix_R(ps_genus_basal, method = "unifrac")
-```
-
-```{r}
-#| label: Beta-diversity-genus-basal-sex
-#| fig-width: 10
-#| fig-height: 10
-
-plot_bray_basal_genus_sex <- plot_pcoa_sex(beta_bray_basal_genus_sexo, ps_genus_basal, title = "Bray-curtis distance")
-
-plot_jaccard_basal_genus_sex <- plot_pcoa_sex(beta_jaccard_basal_genus_sexo, ps_genus_basal, title = "Jaccard distance")
-
-plot_wunifrac_basal_genus_sex <- plot_pcoa_sex(beta_wunifrac_basal_genus_sexo, ps_genus_basal, title = "Weighted Unifrac distance")
-
-plot_unifrac_basal_genus_sex <- plot_pcoa_sex(beta_unifrac_basal_genus_sexo, ps_genus_basal, title = "Unweighted Unifrac distance")
-
-(plot_bray_basal_genus_sex | plot_jaccard_basal_genus_sex) / (plot_wunifrac_basal_genus_sex | plot_unifrac_basal_genus_sex)
-```
-
-**Genus pre-surgery**
-
-```{r}
-beta_bray_pre_surgery_genus_sexo <- beta_diversity_bray_curtis_matrix_R(ps_genus_pre_surgery)
-
-
-beta_jaccard_pre_surgery_genus_sexo <- beta_diversity_jaccard_matrix_R(ps_genus_pre_surgery)  
-
-
-beta_wunifrac_pre_surgery_genus_sexo <- beta_diversity_unifrac_matrix_R(ps_genus_pre_surgery, method = "wunifrac")
-
-
-beta_unifrac_pre_surgery_genus_sexo <- beta_diversity_unifrac_matrix_R(ps_genus_pre_surgery, method = "unifrac")
-```
-
-```{r}
-#| label: Beta-diversity-genus-pre_surgery-sex
-#| fig-width: 10
-#| fig-height: 10
-
-plot_bray_pre_surgery_genus_sex <- plot_pcoa_sex(beta_bray_pre_surgery_genus_sexo, ps_genus_pre_surgery, title = "Bray-curtis distance")
-
-plot_jaccard_pre_surgery_genus_sex <- plot_pcoa_sex(beta_jaccard_pre_surgery_genus_sexo, ps_genus_pre_surgery, title = "Jaccard distance")
-
-plot_wunifrac_pre_surgery_genus_sex <- plot_pcoa_sex(beta_wunifrac_pre_surgery_genus_sexo, ps_genus_pre_surgery, title = "Weighted Unifrac distance")
-
-plot_unifrac_pre_surgery_genus_sex <- plot_pcoa_sex(beta_unifrac_pre_surgery_genus_sexo, ps_genus_pre_surgery, title = "Unweighted Unifrac distance")
-
-(plot_bray_pre_surgery_genus_sex | plot_jaccard_pre_surgery_genus_sex) / (plot_wunifrac_pre_surgery_genus_sex | plot_unifrac_pre_surgery_genus_sex)
+(plot_bray_pre_surgery_ASVs_sex | plot_jaccard_pre_surgery_ASVs_sex) / (plot_wunifrac_pre_surgery_ASVs_sex | plot_unifrac_pre_surgery_ASVs_sex)
 ```
 
 ## Abundance comparisons
