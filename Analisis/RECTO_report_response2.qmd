@@ -1964,11 +1964,11 @@ plot_unifrac_unweighted_diversity_matrix_R_ASVs_paired <- plot_paired_distance(
 
 ### c)Adjustment by sequencing batch
 
-The samples were sequenced in 5 batches, which correspond to the sequencing dates and therefore to the order of inclusion of the patients. The batch was strongly associated with the microbiota: alpha diversity differed between batches (Kruskal-Wallis p < 0.001 for Observed features and p = 0.003 for Shannon at basal; p < 0.001 at post-NAT), and the batch explained around 11% of the variation in community composition (PERMANOVA Jaccard ~ batch, R² = 0.107, p = 0.001, at both moments), more than the response. The distribution of the batches was similar between response groups at basal (Fisher p = 0.68), but less balanced at post-NAT (p = 0.22), where 11 of the 23 Responders were sequenced in batches 3–4, compared with 9 of the 30 Non-responders. For this reason, the comparisons of alpha diversity (Wilcoxon test stratified by sex and batch, using each combination of sex and batch as a stratum) and beta diversity (PERMANOVA, marginal test, with batch as a categorical variable) were adjusted by sex and batch (main analysis), and compared with the analyses adjusted only by sex and unadjusted. The three analyses are shown in the figures of sections a) and b) and summarised in the following table. In the stratified Wilcoxon test, the strata that include only one response group do not contribute to the comparison and were excluded (5 of the 50 basal samples and 4 of the 53 post-NAT samples). In the change of alpha diversity between basal and post-NAT, the batch is not cancelled out within each patient, because the two samples of 24 of the 47 patients with paired samples were sequenced in different batches; this change was compared with the Wilcoxon test stratified by the batch combination of each patient (basal -> post-NAT), shown in the figure of section a). The strata with patients from only one response group do not contribute to the comparison and were excluded (10 of the 47 patients), so this analysis includes 37 patients. The other paired analyses (paired PERMANOVA and distance between the basal and post-NAT samples of each patient) were not adjusted by batch. Since the batch is also related to the time of inclusion, and therefore to changes in clinical practice over time, this adjustment may also remove part of a real effect; for this reason, the analyses adjusted only by sex and unadjusted are also shown.
+The samples were sequenced in 5 batches, which correspond to the sequencing dates and therefore to the order of inclusion of the patients. The batch was strongly associated with the microbiota: alpha diversity differed between batches (Kruskal-Wallis p < 0.001 for Observed features and p = 0.003 for Shannon at basal; p < 0.001 at post-NAT), and the batch explained around 11% of the variation in community composition (PERMANOVA Jaccard ~ batch, R² = 0.107, p = 0.001, at both moments), more than the response. The distribution of the batches was similar between response groups at basal (Fisher p = 0.68), but less balanced at post-NAT (p = 0.22), where 11 of the 23 Responders were sequenced in batches 3–4, compared with 9 of the 30 Non-responders. For this reason, the comparisons of alpha diversity (Wilcoxon test stratified by sex and batch, using each combination of sex and batch as a stratum) and beta diversity (PERMANOVA, marginal test, with batch as a categorical variable) were adjusted by sex and batch (main analysis), and compared with the analyses adjusted only by sex and unadjusted. The three analyses are shown in the figures of sections a) and b) and summarised in the following table. In the stratified Wilcoxon test, the strata that include only one response group do not contribute to the comparison and were excluded (5 of the 50 basal samples and 4 of the 53 post-NAT samples). In the change of alpha diversity between basal and post-NAT, the batch is not cancelled out within each patient, because the two samples of 24 of the 47 patients with paired samples were sequenced in different batches; this change was compared with the Wilcoxon test stratified by the batch combination of each patient (basal -> post-NAT), shown in the figure of section a) and summarised, with the median (Q1, Q3) of the change in each group, in the second table below. The strata with patients from only one response group do not contribute to the comparison and were excluded (10 of the 47 patients), so this analysis includes 37 patients. The other paired analyses (paired PERMANOVA and distance between the basal and post-NAT samples of each patient) were not adjusted by batch. Since the batch is also related to the time of inclusion, and therefore to changes in clinical practice over time, this adjustment may also remove part of a real effect; for this reason, the analyses adjusted only by sex and unadjusted are also shown.
 
 ```{r}
 #| label: Diversity-sensitivity-batch
-#| tbl-cap: Alpha and beta diversity between response groups adjusted by sex and sequencing batch (main analysis), adjusted only by sex and unadjusted. Median (Q1, Q3) of each alpha diversity metric in Non-responders and Responders (all the samples of each moment). p-value of response in the Wilcoxon test stratified by sex and batch or by sex (approximate permutation distribution, 10,000 resamples) or unadjusted (alpha diversity), and in the PERMANOVA (beta diversity; marginal test for the adjusted models). p-values \< 0.05 are highlighted in green.
+#| tbl-cap: Alpha and beta diversity between response groups adjusted by sex and sequencing batch (main analysis), adjusted only by sex and unadjusted. Median (Q1, Q3) of each alpha diversity metric in Non-responders and Responders (all the samples of each moment). p-value of response in the Wilcoxon test stratified by sex and batch or by sex (approximate permutation distribution, 10,000 resamples) or unadjusted (alpha diversity; in the test stratified by sex and batch, the strata with samples from only one response group were excluded, leaving 45 of the 50 basal samples and 49 of the 53 post-NAT samples; the test stratified by sex and the unadjusted test include all the samples), and in the PERMANOVA (beta diversity; marginal test for the adjusted models). p-values \< 0.05 are highlighted in green.
 
 #Mediana (Q1, Q3) con los decimales de cada métrica
 median_q1_q3 <- function(x, metric) {
@@ -2057,6 +2057,80 @@ Table_batch %>%
   kableExtra::column_spec(7, background = p_color(Table_batch$p_sex)) %>%
   kableExtra::column_spec(8, background = p_color(Table_batch$p_unadjusted)) %>%
   kableExtra::collapse_rows(columns = 1:2, valign = "top")
+```
+
+```{r}
+#| label: Alpha-diversity-change-batch
+#| tbl-cap: Change of alpha diversity between basal and post-NAT in patients with paired samples (log2(post-NAT / basal) for Observed features, Chao1 and Faith's PD; post-NAT - basal for Shannon and Simpson). Median (Q1, Q3) of the change in Non-responders and Responders (all the 47 patients with paired samples). p-value of response in the Wilcoxon test stratified by the batch combination of each patient (basal -> post-NAT; main analysis; strata with patients from only one response group excluded, 37 of the 47 patients; approximate permutation distribution, 10,000 resamples) and in the unadjusted Wilcoxon test. The change was not adjusted by sex, as it is calculated within each patient. p-values \< 0.05 are highlighted in green.
+
+#Combinación de batch (basal -> post-NAT) de cada paciente, como en alpha_diversity_change_R
+batch_paired_change <- data.frame(sample_data(ps_ASVs_paired_rarefied)) %>%
+  drop_na(response) %>%
+  distinct(patient_id, moment, .keep_all = TRUE) %>%
+  select(patient_id, moment, Batch) %>%
+  pivot_wider(names_from = moment, values_from = Batch) %>%
+  mutate(Strata = paste(basal, pre_surgery, sep = "->")) %>%
+  select(patient_id, Strata)
+
+otu_paired_change <- as(otu_table(ps_ASVs_paired_rarefied), "matrix")
+if (taxa_are_rows(ps_ASVs_paired_rarefied)) {
+  otu_paired_change <- t(otu_paired_change)}
+
+alpha_change_batch <- tibble(Metric = c("Observed", "Chao1", "Shannon", "Simpson", "Faith's PD")) %>%
+  mutate(
+    data = purrr::map(Metric, ~ {
+      if(.x == "Faith's PD"){
+        alpha_df <- picante::pd(samp = otu_paired_change, tree = phy_tree(ps_ASVs_paired_rarefied), include.root = TRUE) %>%
+          rownames_to_column("sample") %>%
+          select(sample, value = PD)}
+      else {
+        alpha_df <- estimate_richness(ps_ASVs_paired_rarefied, measures = .x) %>%
+          rownames_to_column("sample") %>%
+          select(sample, value = all_of(.x))}
+      alpha_df %>%
+        left_join(data.frame(sample_data(ps_ASVs_paired_rarefied)) %>% rownames_to_column("sample"), by = "sample") %>%
+        drop_na(response) %>%
+        group_by(patient_id) %>%
+        filter(n_distinct(moment) == 2) %>%
+        ungroup() %>%
+        select(patient_id, response, moment, value) %>%
+        pivot_wider(names_from = moment, values_from = value) %>%
+        mutate(response = factor(response, levels = c("Non-responders", "Responders")),
+               change = if (.x %in% c("Shannon", "Simpson")) pre_surgery - basal else log2(pre_surgery / basal))}),
+    Change = ifelse(Metric %in% c("Shannon", "Simpson"), "Post-NAT - Basal", "log2(Post-NAT / Basal)"),
+    p_unadjusted = purrr::map_dbl(data, ~ wilcox.test(change ~ response, data = .x)$p.value),
+    p_batch = purrr::map_dbl(data, ~ {set.seed(123)
+      #Los estratos (combinación de batch) con un solo grupo de respuesta no aportan a la comparación y se quitan
+      coin::wilcox_test(change ~ response | Strata,
+                        data = .x %>%
+                          left_join(batch_paired_change, by = "patient_id") %>%
+                          group_by(Strata) %>%
+                          filter(n_distinct(response) == 2) %>%
+                          ungroup() %>%
+                          mutate(Strata = factor(Strata)),
+                        distribution = coin::approximate(nresample = 10000)) %>%
+        coin::pvalue() %>%
+        as.numeric()}),
+    #Mediana (Q1, Q3) del cambio en cada grupo de respuesta, con todos los pacientes pareados
+    digits = ifelse(Metric == "Simpson", 3, 2),
+    median_nr = purrr::pmap_chr(list(data, digits), ~ {
+      q <- quantile(..1$change[..1$response == "Non-responders"], c(0.5, 0.25, 0.75), na.rm = TRUE)
+      paste0(formatC(q[1], format = "f", digits = ..2), " (", formatC(q[2], format = "f", digits = ..2), ", ",
+             formatC(q[3], format = "f", digits = ..2), ")")}),
+    median_r = purrr::pmap_chr(list(data, digits), ~ {
+      q <- quantile(..1$change[..1$response == "Responders"], c(0.5, 0.25, 0.75), na.rm = TRUE)
+      paste0(formatC(q[1], format = "f", digits = ..2), " (", formatC(q[2], format = "f", digits = ..2), ", ",
+             formatC(q[3], format = "f", digits = ..2), ")")})) %>%
+  select(Metric, Change, median_nr, median_r, p_batch, p_unadjusted) %>%
+  mutate(across(c(p_batch, p_unadjusted), ~ ifelse(.x < 0.001, "<0.001", sprintf("%.3f", round(.x, 3)))))
+
+alpha_change_batch %>%
+  knitr::kable(col.names = c("Metric", "Change", "Non-responders", "Responders", "Stratified by batch (basal -> post-NAT)", "Unadjusted"),
+               align = "llcccc", booktabs = TRUE, format = "html") %>%
+  kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) %>%
+  kableExtra::add_header_above(c(" " = 2, "Median (Q1, Q3)" = 2, "p-value response" = 2)) %>%
+  kableExtra::column_spec(5, background = p_color(alpha_change_batch$p_batch)) %>%
+  kableExtra::column_spec(6, background = p_color(alpha_change_batch$p_unadjusted))
 ```
 
 Adjusted by sex and batch (main analysis), Responders had a higher alpha diversity at basal: Observed features (p = 0.022), Chao1 (p = 0.044), Shannon (p = 0.006) and Simpson (p = 0.033), but not Faith's PD (p = 0.085). These differences were weaker without the adjustment by batch (stratified only by sex: p = 0.112, 0.174, 0.023 and 0.110; unadjusted: p = 0.099, 0.152, 0.018 and 0.103), so the higher alpha diversity of Responders at basal is not explained by the batch. At post-NAT, no metric differed between response groups adjusting by sex and batch (p = 0.073–0.340), whereas Observed features, Chao1 and Shannon were higher in Responders unadjusted (p = 0.040, 0.041 and 0.026), and Shannon also stratified only by sex (p = 0.034; Observed features p = 0.054, Chao1 p = 0.059), so the higher alpha diversity of Responders at post-NAT may be partly explained by the batch, as Responders were more frequently sequenced in batches 3–4. In beta diversity, no differences in community composition were observed adjusting by sex and batch, neither at basal (p = 0.063–0.165) nor at post-NAT (p = 0.085–0.415). The differences at post-NAT unadjusted (Jaccard p = 0.014, unweighted UniFrac p = 0.024) and adjusted only by sex (p = 0.032 and 0.041), and in unweighted UniFrac at basal unadjusted (p = 0.043), were not maintained after adjusting by batch. The change of alpha diversity between basal and post-NAT did not differ between response groups, neither stratifying by the batch combination of each patient (p = 0.26–1.00) nor unadjusted (p ≥ 0.22).
